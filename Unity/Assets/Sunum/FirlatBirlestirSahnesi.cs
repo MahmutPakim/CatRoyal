@@ -23,15 +23,6 @@ namespace CatRoyal.Sunum
 
         private const float UstSerit = 96f;
 
-        private static readonly Color[] SeviyeRenkleri =
-        {
-            new Color(0.95f, 0.45f, 0.45f), new Color(0.98f, 0.70f, 0.35f), new Color(0.97f, 0.88f, 0.40f),
-            new Color(0.55f, 0.85f, 0.45f), new Color(0.40f, 0.80f, 0.85f), new Color(0.45f, 0.60f, 0.95f),
-            new Color(0.70f, 0.50f, 0.92f), new Color(0.93f, 0.52f, 0.80f),
-        };
-
-        private static readonly Color GizliRenk = new Color(0.42f, 0.44f, 0.50f);
-
         private readonly Dictionary<int, MasaNesnesiGorunumu> _gorunumler = new Dictionary<int, MasaNesnesiGorunumu>();
         private readonly Collider2D[] _yakinlar = new Collider2D[32];
 
@@ -92,8 +83,8 @@ namespace CatRoyal.Sunum
             Duvar(new Vector2(-kalinlik / 2f, Yukseklik), new Vector2(kalinlik, Yukseklik * 2f));
             Duvar(new Vector2(Genislik + (kalinlik / 2f), Yukseklik), new Vector2(kalinlik, Yukseklik * 2f));
 
-            Sekil("Masa", SekilUretici.Kare, new Vector2(Genislik / 2f, Yukseklik / 2f), new Vector2(Genislik + 0.3f, Yukseklik + 0.3f), new Color(0.15f, 0.17f, 0.23f), -2);
-            Sekil("Kaybetme çizgisi", SekilUretici.Kare, new Vector2(Genislik / 2f, (float)_veri.KaybetmeCizgisi), new Vector2(Genislik, 0.06f), new Color(0.95f, 0.30f, 0.30f, 0.8f), -1);
+            Sekil("Masa", GorselKatalogu.MiniOyunMasasi(), new Vector2(Genislik / 2f, Yukseklik / 2f), new Vector2(Genislik + 0.3f, Yukseklik + 0.3f), -2);
+            Sekil("Kaybetme çizgisi", GorselKatalogu.MiniOyunKaybetmeCizgisi(), new Vector2(Genislik / 2f, (float)_veri.KaybetmeCizgisi), new Vector2(Genislik, 0.06f), -1);
 
             foreach (var nesne in _oyun.Nesneler.OrderBy(n => n.Kimlik))
             {
@@ -102,7 +93,7 @@ namespace CatRoyal.Sunum
 
             var onizleme = NesneGovdesi("Sıradaki", out _onizlemeGovde, out _onizlemeYazi);
             _onizleme = onizleme.transform;
-            _ipucu = Sekil("İpucu", SekilUretici.Halka, Vector2.zero, Vector2.one, new Color(1f, 1f, 1f, 0.9f), 3).transform;
+            _ipucu = Sekil("İpucu", GorselKatalogu.MiniOyunIpucu(), Vector2.zero, Vector2.one, 3).transform;
             _ipucu.gameObject.SetActive(false);
         }
 
@@ -116,15 +107,28 @@ namespace CatRoyal.Sunum
             carpistirici.sharedMaterial = _malzeme;
         }
 
-        private SpriteRenderer Sekil(string ad, Sprite sprite, Vector2 merkez, Vector2 boyut, Color renk, int sira)
+        /// <summary>
+        /// Katalogdan gelen görseli verilen boyutta çizer. Dokuz dilimli dosya boyuta uzar; öteki görsellerde boyut,
+        /// görselin kendi ölçeğiyle çarpılır.
+        /// </summary>
+        private SpriteRenderer Sekil(string ad, GorselKarsiligi gorsel, Vector2 merkez, Vector2 boyut, int sira)
         {
             var cizici = new GameObject(ad).AddComponent<SpriteRenderer>();
             cizici.transform.SetParent(transform, false);
             cizici.transform.position = merkez;
-            cizici.transform.localScale = new Vector3(boyut.x, boyut.y, 1f);
-            cizici.sprite = sprite;
-            cizici.color = renk;
+            cizici.sprite = gorsel.Sprite;
+            cizici.color = gorsel.Renk;
             cizici.sortingOrder = sira;
+            if (gorsel.DosyaVar && gorsel.DokuzDilim)
+            {
+                cizici.drawMode = SpriteDrawMode.Sliced;
+                cizici.size = boyut;
+            }
+            else
+            {
+                cizici.transform.localScale = new Vector3(boyut.x * gorsel.Olcek, boyut.y * gorsel.Olcek, 1f);
+            }
+
             return cizici;
         }
 
@@ -134,7 +138,6 @@ namespace CatRoyal.Sunum
             var kok = new GameObject(ad);
             kok.transform.SetParent(transform, false);
             govde = kok.AddComponent<SpriteRenderer>();
-            govde.sprite = SekilUretici.Daire;
             govde.sortingOrder = 1;
 
             yazi = new GameObject("Seviye").AddComponent<TextMesh>();
@@ -149,11 +152,17 @@ namespace CatRoyal.Sunum
             return kok;
         }
 
-        /// <summary>Nesne <paramref name="yaricap"/> kadar görünecek biçimde ölçeklenir (doku yarıçapı: <see cref="DokuYaricapi"/>).</summary>
+        /// <summary>
+        /// Nesne <paramref name="yaricap"/> kadar görünecek biçimde ölçeklenir (doku yarıçapı: <see cref="DokuYaricapi"/>).
+        /// Görselin dosyası varsa seviye çizimin içindedir ve yazı gizlenir; yer tutucuda seviye yazıyla gösterilir.
+        /// </summary>
         private static void Boya(SpriteRenderer govde, TextMesh yazi, int seviye, bool gizli, float yaricap)
         {
-            govde.transform.localScale = Vector3.one * (yaricap / DokuYaricapi);
-            govde.color = gizli ? GizliRenk : SeviyeRenkleri[(seviye - 1) % SeviyeRenkleri.Length];
+            var gorsel = gizli ? GorselKatalogu.MiniOyunGizli() : GorselKatalogu.MiniOyunNesnesi(seviye);
+            govde.sprite = gorsel.Sprite;
+            govde.transform.localScale = Vector3.one * (yaricap / DokuYaricapi) * gorsel.Olcek;
+            govde.color = gorsel.Renk;
+            yazi.gameObject.SetActive(!gorsel.DosyaVar);
             yazi.text = gizli ? "?" : seviye.ToString();
         }
 

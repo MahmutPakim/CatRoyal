@@ -15,16 +15,6 @@ namespace CatRoyal.Sunum
     /// </summary>
     public sealed class TahtaGorunumu : MonoBehaviour
     {
-        private static readonly Color[] TasRenkleri =
-        {
-            new Color(0.90f, 0.26f, 0.26f),
-            new Color(0.26f, 0.52f, 0.95f),
-            new Color(0.30f, 0.78f, 0.38f),
-            new Color(0.97f, 0.82f, 0.22f),
-            new Color(0.68f, 0.40f, 0.90f),
-            new Color(0.98f, 0.58f, 0.20f),
-        };
-
         private readonly Dictionary<int, GameObject> _taslar = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, Konum> _tasKonumlari = new Dictionary<int, Konum>();
         private readonly List<GameObject> _hucreSusleri = new List<GameObject>();
@@ -140,39 +130,31 @@ namespace CatRoyal.Sunum
                 }
 
                 var merkez = DunyaKonumu(konum);
-                var zeminRengi = new Color(0.16f, 0.18f, 0.24f);
+                _hucreSusleri.Add(Sekil("Hucre", GorselKatalogu.HucreZemini(), merkez, -1, _zeminKoku));
+
+                // Zemin katmanı hücre zemininin üstüne çizilir; katman sayısı dosyada gösterilmiyorsa noktalarla.
                 if (hucre.AltKatman != null)
                 {
-                    zeminRengi = hucre.AltKatman.Tanim.Yayilir ? new Color(0.20f, 0.42f, 0.30f) : new Color(0.55f, 0.43f, 0.26f);
-                }
-
-                var zemin = Sekil("Hucre", SekilUretici.Kare, zeminRengi, merkez, 0.96f, 0, _zeminKoku);
-                _hucreSusleri.Add(zemin);
-                if (hucre.AltKatman != null && !hucre.AltKatman.Tanim.Yayilir)
-                {
-                    NoktalariEkle(zemin.transform, hucre.AltKatman.Katman, new Color(1f, 0.95f, 0.8f, 0.9f), 1, -0.36f);
+                    var altGorsel = GorselKatalogu.Katman(hucre.AltKatman.Tanim, hucre.AltKatman.Katman);
+                    var alt = Sekil("AltKatman", altGorsel, merkez, 0, _zeminKoku);
+                    _hucreSusleri.Add(alt);
+                    if (!hucre.AltKatman.Tanim.Yayilir && !altGorsel.KatmanliDosya)
+                    {
+                        NoktalariEkle(alt.transform, hucre.AltKatman.Katman, NoktaTuru.AltKatman, 1, -0.36f);
+                    }
                 }
 
                 if (hucre.UstKatman != null)
                 {
-                    var ust = Sekil("UstKatman", UstKatmanSekli(hucre.UstKatman.Tanim), UstKatmanRengi(hucre.UstKatman.Tanim), merkez, 0.98f, 20, _ustKoku);
-                    NoktalariEkle(ust.transform, hucre.UstKatman.Katman, Color.white, 21, 0.36f);
+                    var ustGorsel = GorselKatalogu.Katman(hucre.UstKatman.Tanim, hucre.UstKatman.Katman);
+                    var ust = Sekil("UstKatman", ustGorsel, merkez, 20, _ustKoku);
+                    if (!ustGorsel.KatmanliDosya)
+                    {
+                        NoktalariEkle(ust.transform, hucre.UstKatman.Katman, NoktaTuru.UstKatman, 21, 0.36f);
+                    }
+
                     _hucreSusleri.Add(ust);
                 }
-            }
-        }
-
-        private static Sprite UstKatmanSekli(KatmanTanimi tanim) =>
-            tanim.Arketip == KatmanArketipi.Kilit ? SekilUretici.Cerceve : SekilUretici.Kare;
-
-        private static Color UstKatmanRengi(KatmanTanimi tanim)
-        {
-            switch (tanim.Arketip)
-            {
-                case KatmanArketipi.Kilit: return new Color(0.85f, 0.88f, 0.95f, 1f);
-                case KatmanArketipi.YapiskanKaplama: return new Color(1f, 0.55f, 0.75f, 0.55f);
-                case KatmanArketipi.Ortu: return new Color(0.20f, 0.26f, 0.45f, 1f);
-                default: return new Color(1f, 1f, 1f, 0.55f);
             }
         }
 
@@ -186,36 +168,23 @@ namespace CatRoyal.Sunum
             }
 
             GameObject nesne;
-            switch (tas.Tur)
+            if (tas.Tur == TasTuru.Normal)
             {
-                case TasTuru.Normal:
-                    nesne = Sekil("Tas", SekilUretici.Daire, TasRenkleri[tas.Renk % TasRenkleri.Length], konum, 0.82f, 10, _tasKoku);
-                    break;
+                nesne = Sekil("Tas", GorselKatalogu.Tas(tas.Renk), konum, 10, _tasKoku);
+            }
+            else if (tas.Tur == TasTuru.Engel)
+            {
+                nesne = EngelOlustur(tas, konum);
+            }
+            else
+            {
+                nesne = Sekil(OzelTasAdi(tas.Tur), GorselKatalogu.Ozel(tas.Tur), konum, 10, _tasKoku);
 
-                case TasTuru.Cizgi:
-                    nesne = Sekil("Cizgi", SekilUretici.Kare, new Color(0.95f, 0.95f, 1f), konum, 0.8f, 10, _tasKoku);
-                    var serit = Sekil("Yon", SekilUretici.Serit, new Color(0.15f, 0.2f, 0.45f), konum, 1f, 11, nesne.transform);
-                    serit.transform.localScale = Vector3.one;
-                    serit.transform.localRotation = Quaternion.Euler(0, 0, tas.CizgiYonu == Yon.Dikey ? 90f : 0f);
-                    break;
-
-                case TasTuru.Bomba:
-                    nesne = Sekil("Bomba", SekilUretici.Daire, new Color(0.18f, 0.18f, 0.2f), konum, 0.84f, 10, _tasKoku);
-                    Sekil("Fitil", SekilUretici.Daire, new Color(1f, 0.4f, 0.2f), konum, 0.4f, 11, nesne.transform).transform.localScale = Vector3.one * 0.4f;
-                    break;
-
-                case TasTuru.Gudumlu:
-                    nesne = Sekil("Gudumlu", SekilUretici.Elmas, new Color(0.3f, 0.9f, 0.95f), konum, 0.95f, 10, _tasKoku);
-                    break;
-
-                case TasTuru.RenkKuresi:
-                    nesne = Sekil("RenkKuresi", SekilUretici.Halka, Color.white, konum, 0.9f, 10, _tasKoku);
-                    Sekil("Cekirdek", SekilUretici.Daire, new Color(0.95f, 0.3f, 0.85f), konum, 0.45f, 11, nesne.transform).transform.localScale = Vector3.one * 0.45f;
-                    break;
-
-                default:
-                    nesne = EngelOlustur(tas, konum);
-                    break;
+                // Çizgi taşı tek görseldir (yatay); dikey çizgi için 90° döndürülür.
+                if (tas.Tur == TasTuru.Cizgi && tas.CizgiYonu == Yon.Dikey)
+                {
+                    nesne.transform.localRotation = Quaternion.Euler(0, 0, 90f);
+                }
             }
 
             _taslar[tas.Kimlik] = nesne;
@@ -231,31 +200,51 @@ namespace CatRoyal.Sunum
             return nesne;
         }
 
+        private static string OzelTasAdi(TasTuru tur)
+        {
+            switch (tur)
+            {
+                case TasTuru.Cizgi: return "Cizgi";
+                case TasTuru.Bomba: return "Bomba";
+                case TasTuru.Gudumlu: return "Gudumlu";
+                default: return "RenkKuresi";
+            }
+        }
+
         private GameObject EngelOlustur(Tas tas, Vector3 konum)
         {
-            Sprite sekil = SekilUretici.Kare;
-            Color renk;
-            float olcek = 0.9f;
-            switch (tas.Engel.Arketip)
+            var gorsel = GorselKatalogu.Engel(tas.Engel, tas.Katman);
+            var nesne = Sekil("Engel", gorsel, konum, 10, _tasKoku);
+            if (!gorsel.KatmanliDosya)
             {
-                case EngelArketipi.SertBlok: renk = new Color(0.5f, 0.52f, 0.58f); break;
-                case EngelArketipi.DusenKirilabilir: renk = new Color(0.25f, 0.62f, 0.6f); olcek = 0.74f; break;
-                case EngelArketipi.AsagiInenToplanabilir: renk = new Color(1f, 0.78f, 0.2f); sekil = SekilUretici.Elmas; olcek = 0.86f; break;
-                case EngelArketipi.CokluVurusBlogu: renk = new Color(0.62f, 0.36f, 0.3f); break;
-                case EngelArketipi.KaydirilamayanDusenBlok: renk = new Color(0.4f, 0.42f, 0.5f); olcek = 0.8f; break;
-                case EngelArketipi.ParaTasi: renk = new Color(1f, 0.84f, 0.3f); sekil = SekilUretici.Halka; break;
-                case EngelArketipi.Uretici: renk = new Color(0.58f, 0.34f, 0.7f); break;
-                case EngelArketipi.YayilanTehlike: renk = new Color(0.18f, 0.4f, 0.22f); break;
-                default: renk = new Color(0.58f, 0.42f, 0.28f); break;
+                NoktalariEkle(nesne.transform, tas.Katman, NoktaTuru.Engel, 12, 0f);
             }
 
-            var nesne = Sekil("Engel", sekil, renk, konum, olcek, 10, _tasKoku);
-            NoktalariEkle(nesne.transform, tas.Katman, Color.white, 12, 0f);
             return nesne;
         }
 
+        /// <summary>Hasar alan engelin görünümünü kalan katmana göre yeniler (katmanlı dosya ya da noktalar).</summary>
+        private void EngelGorseliniYenile(GameObject nesne, EngelTanimi tanim, int katman)
+        {
+            var gorsel = GorselKatalogu.Engel(tanim, katman);
+            var cizici = nesne.GetComponent<SpriteRenderer>();
+            cizici.sprite = gorsel.Sprite;
+            cizici.color = gorsel.Renk;
+            nesne.transform.localScale = Vector3.one * gorsel.Olcek;
+            for (int i = nesne.transform.childCount - 1; i >= 0; i--)
+            {
+                Destroy(nesne.transform.GetChild(i).gameObject);
+            }
+
+            ParcalariEkle(nesne.transform, gorsel, cizici.sortingOrder);
+            if (!gorsel.KatmanliDosya)
+            {
+                NoktalariEkle(nesne.transform, katman, NoktaTuru.Engel, 12, 0f);
+            }
+        }
+
         /// <summary>Kalan katman sayısını küçük noktalarla gösterir.</summary>
-        private void NoktalariEkle(Transform ust, int adet, Color renk, int sira, float y)
+        private void NoktalariEkle(Transform ust, int adet, NoktaTuru tur, int sira, float y)
         {
             for (int i = ust.childCount - 1; i >= 0; i--)
             {
@@ -267,26 +256,43 @@ namespace CatRoyal.Sunum
                 return;
             }
 
+            var gorsel = GorselKatalogu.Nokta(tur);
             for (int i = 0; i < adet; i++)
             {
-                var nokta = Sekil("Nokta", SekilUretici.Daire, renk, ust.position, 1f, sira, ust);
-                nokta.transform.localScale = Vector3.one * 0.16f;
+                var nokta = Sekil("Nokta", gorsel, ust.position, sira, ust);
                 nokta.transform.localPosition = new Vector3((i - ((adet - 1) * 0.5f)) * 0.2f, y, 0f);
             }
         }
 
-        private GameObject Sekil(string ad, Sprite sprite, Color renk, Vector3 konum, float olcek, int sira, Transform ust)
+        /// <summary>Katalogdan gelen görseli çizen nesne; yer tutucunun ek parçaları alt nesne olarak eklenir.</summary>
+        private GameObject Sekil(string ad, GorselKarsiligi gorsel, Vector3 konum, int sira, Transform ust)
         {
             var nesne = new GameObject(ad);
             nesne.transform.SetParent(ust, false);
             nesne.transform.position = konum;
-            nesne.transform.localScale = Vector3.one * olcek;
+            nesne.transform.localScale = Vector3.one * gorsel.Olcek;
             var cizici = nesne.AddComponent<SpriteRenderer>();
-            cizici.sprite = sprite;
-            cizici.color = renk;
+            cizici.sprite = gorsel.Sprite;
+            cizici.color = gorsel.Renk;
             cizici.sortingOrder = sira;
             cizici.sharedMaterial = _malzeme;
+            ParcalariEkle(nesne.transform, gorsel, sira);
             return nesne;
+        }
+
+        private void ParcalariEkle(Transform ust, GorselKarsiligi gorsel, int sira)
+        {
+            foreach (var parca in gorsel.Parcalar)
+            {
+                var alt = new GameObject(parca.Ad);
+                alt.transform.SetParent(ust, false);
+                alt.transform.localScale = Vector3.one * parca.Olcek;
+                var cizici = alt.AddComponent<SpriteRenderer>();
+                cizici.sprite = parca.Sprite;
+                cizici.color = parca.Renk;
+                cizici.sortingOrder = sira + parca.SiraArtisi;
+                cizici.sharedMaterial = _malzeme;
+            }
         }
 
         private GameObject TasNesnesi(int kimlik) =>
@@ -472,7 +478,7 @@ namespace CatRoyal.Sunum
                     }
                     else if (engel != null)
                     {
-                        NoktalariEkle(engel.transform, hasar.KalanKatman, Color.white, 12, 0f);
+                        EngelGorseliniYenile(engel, hasar.Engel.Engel, hasar.KalanKatman);
                         StartCoroutine(Salla(engel));
                     }
 
@@ -493,13 +499,13 @@ namespace CatRoyal.Sunum
                 case GudumluKalkti kalkis:
                     if (kalkis.Hedef.HasValue)
                     {
-                        StartCoroutine(Uc(DunyaKonumu(kalkis.Kalkis), DunyaKonumu(kalkis.Hedef.Value), new Color(0.3f, 0.9f, 0.95f)));
+                        StartCoroutine(Uc(DunyaKonumu(kalkis.Kalkis), DunyaKonumu(kalkis.Hedef.Value), GorselKatalogu.UcanGudumlu()));
                     }
 
                     return true;
 
                 case IsinGonderildi isin:
-                    StartCoroutine(Uc(DunyaKonumu(isin.KureHucresi), DunyaKonumu(isin.Hedef), new Color(1f, 0.6f, 0.95f), 0.25f));
+                    StartCoroutine(Uc(DunyaKonumu(isin.KureHucresi), DunyaKonumu(isin.Hedef), GorselKatalogu.Isin()));
                     return true;
 
                 case KatmanHasarAldi _:
@@ -670,21 +676,23 @@ namespace CatRoyal.Sunum
 
         private IEnumerator Parlat(Konum konum)
         {
-            var parlama = Sekil("Parlama", SekilUretici.Kare, new Color(1f, 1f, 1f, 0.7f), DunyaKonumu(konum), 0.96f, 30, _ustKoku);
+            var gorsel = GorselKatalogu.Parlama();
+            var parlama = Sekil("Parlama", gorsel, DunyaKonumu(konum), 30, _ustKoku);
             var cizici = parlama.GetComponent<SpriteRenderer>();
+            var baslangicRengi = gorsel.Renk;
             const float sure = 0.16f;
             for (float t = 0f; t < sure; t += Time.deltaTime)
             {
-                cizici.color = new Color(1f, 1f, 1f, 0.7f * (1f - (t / sure)));
+                cizici.color = new Color(baslangicRengi.r, baslangicRengi.g, baslangicRengi.b, baslangicRengi.a * (1f - (t / sure)));
                 yield return null;
             }
 
             Destroy(parlama);
         }
 
-        private IEnumerator Uc(Vector3 bas, Vector3 son, Color renk, float olcek = 0.5f)
+        private IEnumerator Uc(Vector3 bas, Vector3 son, GorselKarsiligi gorsel)
         {
-            var ucan = Sekil("Ucan", SekilUretici.Elmas, renk, bas, olcek, 40, _ustKoku);
+            var ucan = Sekil("Ucan", gorsel, bas, 40, _ustKoku);
             float sure = Mathf.Max(_adimSuresi, 0.12f);
             for (float t = 0f; t < sure; t += Time.deltaTime)
             {
