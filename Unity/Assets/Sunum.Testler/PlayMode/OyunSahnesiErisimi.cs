@@ -53,18 +53,7 @@ namespace CatRoyal.Sunum.Testler
             // Testin kendi sahnesinde oluşmuş eski örnek varsa sahne geçişiyle yok olur; yenisini kur.
             if (UnityEngine.Object.FindAnyObjectByType<OyunSahnesi>() == null)
             {
-                // BİLİNEN HATA (rapor 1): Unity 6.3'te OyunSahnesi'nin alan başlatıcısı (new OyuncuDeposu() ->
-                // persistentDataPath) kurucuda istisna fırlatır; Unity bunu yalnız günlüğe yazar ve bileşen yarım kalır
-                // (_depo ve ondan sonraki _analitik boş). Hata düzelene dek günlük hatası bu çağrıda yok sayılır.
-                LogAssert.ignoreFailingMessages = true;
-                try
-                {
-                    typeof(OyunSahnesi).GetMethod("KendiniKur", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
-                }
-                finally
-                {
-                    LogAssert.ignoreFailingMessages = false;
-                }
+                typeof(OyunSahnesi).GetMethod("KendiniKur", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
             }
 
             _sahne = UnityEngine.Object.FindAnyObjectByType<OyunSahnesi>();
@@ -75,10 +64,6 @@ namespace CatRoyal.Sunum.Testler
 
             // Start bir sonraki karede çalışır; ondan önce kayıt deposunu geçici dosyaya çevir (temiz oyuncu).
             typeof(OyunSahnesi).GetField("_depo", Ozel).SetValue(_sahne, new OyuncuDeposu(_gecici));
-            if (Alan("_analitik") == null)
-            {
-                typeof(OyunSahnesi).GetField("_analitik", Ozel).SetValue(_sahne, new GunlukAnalitigi());
-            }
         }
 
         /// <summary>Bölüm öncesi ekrandaki "Başla" işlemi: bölümü başlatır.</summary>
