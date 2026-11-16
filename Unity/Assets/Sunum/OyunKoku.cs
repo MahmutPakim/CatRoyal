@@ -1,5 +1,6 @@
 using System;
 using CatRoyal.Cekirdek.Meta;
+using CatRoyal.Sunum.Cati;
 using UnityEngine;
 
 namespace CatRoyal.Sunum
@@ -40,6 +41,9 @@ namespace CatRoyal.Sunum
         /// <summary>Bölüm akışını yürüten denetleyici.</summary>
         public BolumDenetleyici Denetleyici { get; private set; }
 
+        /// <summary>Yeni arayüzün yöneticisi (S1-14): tuval, ekranlar, pencereler. Ekran eklenene dek boştur.</summary>
+        public EkranYoneticisi Ekranlar { get; private set; }
+
         public ISaat Saat => _saat;
 
         public DateTime Simdi => _saat.SimdiUtc;
@@ -78,6 +82,7 @@ namespace CatRoyal.Sunum
             // Bileşenler veri yüklenmeden eklenir: yükleme hatasını da arayüz gösterir.
             Denetleyici = gameObject.AddComponent<BolumDenetleyici>();
             gameObject.AddComponent<EskiArayuz>().Bagla(this, Denetleyici);
+            Ekranlar = EkranYoneticisi.Kur(transform);
         }
 
         private void Start()
