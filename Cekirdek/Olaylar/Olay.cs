@@ -274,16 +274,31 @@ namespace CatRoyal.Cekirdek.Olaylar
     /// <summary>Bir renk küresi hedef rengini seçti (GDD 3.5.1, 3.5.2).</summary>
     public sealed class RenkSecildi : AdimliOlay
     {
-        public RenkSecildi(Konum kureHucresi, int renk, int hedefSayisi, long adim) : base(adim)
+        public RenkSecildi(
+            Konum kureHucresi, int renk, int hedefSayisi, long adim, Tas? kure = null, int renkSirasi = 1) : base(adim)
         {
             KureHucresi = kureHucresi;
             Renk = renk;
             HedefSayisi = hedefSayisi;
+            Kure = kure;
+            RenkSirasi = renkSirasi;
         }
 
         public Konum KureHucresi { get; }
         public int Renk { get; }
         public int HedefSayisi { get; }
+
+        /// <summary>
+        /// Rengi seçen, tahtada duran küre taşı; kombinasyonda null (küre kombinasyon başında kalkar, GDD 4.3.7–4.3.10).
+        /// Sunum, zincirle vurulan küreyi (<see cref="RenkKuresiTetiklendi"/>) düşmeden sonra da bununla tanır (GDD 3.5.3).
+        /// </summary>
+        public Tas? Kure { get; }
+
+        /// <summary>
+        /// Aynı küre işleminin kaçıncı rengi: 1 ilk renk, 2 çift renk küresinin ikinci rengi (GDD 3.6.3, 4.4.1).
+        /// Sunum ikinci renkte renk değiştirme animasyonunu oynatır (sunum_cift_renk_gecis_suresi).
+        /// </summary>
+        public int RenkSirasi { get; }
     }
 
     /// <summary>Renk küresinden bir hedefe ışın gitti (GDD 3.5.4).</summary>

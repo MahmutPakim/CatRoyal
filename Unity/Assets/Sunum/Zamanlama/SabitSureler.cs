@@ -1,0 +1,59 @@
+using CatRoyal.Cekirdek.Olaylar;
+
+namespace CatRoyal.Sunum.Zamanlama
+{
+    /// <summary>
+    /// parametreler.csv'de karşılığı olmayan, adımsız olayların süreleri. Değerler TahtaGorunumu.Oynat'ın
+    /// S1-26 öncesindeki sabitleridir; parametreye taşınması orkestratörün kararıdır (yeni parametre eklenmedi).
+    /// </summary>
+    public sealed class SabitSureler
+    {
+        /// <summary>Kaydırma: iki taş yer değiştirir.</summary>
+        public double YerDegistirme { get; set; } = 0.12;
+
+        /// <summary>Geçersiz hamle: gidip geri döner (GDD 2.3.4).</summary>
+        public double GecersizHamle { get; set; } = 0.24;
+
+        /// <summary>İmkânsız hamle sallanması (GDD 2.3.2).</summary>
+        public double ImkansizHamle { get; set; } = 0.18;
+
+        public double GrupPatlamasi { get; set; } = 0.14;
+
+        /// <summary>Tahtaya yeni taş belirmesi: özel taş doğumu, yayılan tehlike, fırlatılan küre, takviye.</summary>
+        public double Belirme { get; set; } = 0.14;
+
+        /// <summary>Görünümün tahtadan yeniden okunması: katman bırakma, karıştırma.</summary>
+        public double TahtaYenileme { get; set; } = 0.2;
+
+        public double OgeToplama { get; set; } = 0.12;
+
+        /// <summary>Çok ekranlı bölümde ekran değişimi (GDD 8.9.1).</summary>
+        public double EkranGecisi { get; set; } = 0.4;
+
+        /// <summary>Son olaydan sonra görünüm tahtayla eşitlenmeden önceki bekleme.</summary>
+        public double Bitis { get; set; } = 0.05;
+
+        /// <summary>Adımsız ve düşme olmayan bir olayın süresi; tahtada görünmeyen olaylarda 0.</summary>
+        public double Sure(Olay olay)
+        {
+            switch (olay)
+            {
+                case TaslarYerDegistirdi _: return YerDegistirme;
+                case GecersizHamle _: return GecersizHamle;
+                case ImkansizHamle _: return ImkansizHamle;
+                case GrupPatladi _: return GrupPatlamasi;
+                case OzelTasDogdu _:
+                case TehlikeYayildi _:
+                case RenkKuresiFirlatildi _:
+                case TakviyeKondu _:
+                    return Belirme;
+                case KatmanBirakildi _:
+                case TahtaKaristirildi _:
+                    return TahtaYenileme;
+                case OgeToplandi _: return OgeToplama;
+                case EkranDegisti _: return EkranGecisi;
+                default: return 0;
+            }
+        }
+    }
+}
