@@ -51,10 +51,35 @@ namespace CatRoyal.Sunum.Cati
 
         // ------------------------------------------------------------------ Yazı
 
+        /// <summary>Yazı tipi varlığının <c>Resources</c> yolu (S1-15): Türkçe karakterli (ğ, ş, ı, İ, ç, ö, ü) SDF yazı tipi.</summary>
+        public const string YaziTipiYolu = "CatRoyal/UiYazisi SDF";
+
+        private TMP_FontAsset _yaziTipi;
+        private bool _yaziTipiYuklendi;
+
         /// <summary>
-        /// Arayüz yazı tipi; null ise TextMesh Pro'nun varsayılanı. Türkçe karakterli yazı tipi S1-15'te bağlanır.
+        /// Arayüz yazı tipi. Atanmadıysa <see cref="YaziTipiYolu"/>'ndaki Türkçe karakterli varlık yüklenir (prefab üretici
+        /// ya da <c>CatRoyal → Arayüz → Yazı Tipini Üret</c> yaratır); o da yoksa null kalır ve TextMesh Pro'nun varsayılanı
+        /// kullanılır. Yazı tipi statik atlaslıdır (ASCII, Türkçe harfler ve yaygın noktalama); listede olmayan harf TextMesh Pro'nun varsayılanına düşer.
         /// </summary>
-        public TMP_FontAsset YaziTipi { get; set; }
+        public TMP_FontAsset YaziTipi
+        {
+            get
+            {
+                if (_yaziTipi == null && !_yaziTipiYuklendi)
+                {
+                    _yaziTipiYuklendi = true;
+                    _yaziTipi = Resources.Load<TMP_FontAsset>(YaziTipiYolu);
+                }
+
+                return _yaziTipi;
+            }
+            set
+            {
+                _yaziTipi = value;
+                _yaziTipiYuklendi = value != null;
+            }
+        }
 
         public float BaslikBoyutu { get; set; } = 64f;
         public float GovdeBoyutu { get; set; } = 44f;

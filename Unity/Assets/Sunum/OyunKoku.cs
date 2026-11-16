@@ -96,7 +96,7 @@ namespace CatRoyal.Sunum
                 Veri = OyunVerisi.Yukle();
                 if (Veri.BolumDosyalari.Count == 0)
                 {
-                    throw new InvalidOperationException("StreamingAssets/CatRoyal/veri/bolumler altında bölüm dosyası yok.");
+                    throw new InvalidOperationException(Metinler.Al("hata.bolum_yok"));
                 }
 
                 OyuncuyuYukle();
@@ -191,7 +191,7 @@ namespace CatRoyal.Sunum
                 return true;
             }
 
-            Bildir("Yetersiz para.");
+            Bildir(Metinler.Al("bildirim.yetersiz_para"));
             return false;
         }
 
@@ -204,7 +204,7 @@ namespace CatRoyal.Sunum
             }
 
             // GDD 9.2.5: yetersiz bakiyede harcama başarısız olur. Para mağazası bu sürümde yok.
-            Bildir("Yetersiz para.");
+            Bildir(Metinler.Al("bildirim.yetersiz_para"));
             return false;
         }
 

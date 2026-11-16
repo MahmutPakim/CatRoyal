@@ -7,6 +7,7 @@ using CatRoyal.Cekirdek.Meta;
 using CatRoyal.Cekirdek.MiniOyun;
 using CatRoyal.Cekirdek.Model;
 using CatRoyal.Cekirdek.Olaylar;
+using CatRoyal.Sunum.Cati;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -276,7 +277,7 @@ namespace CatRoyal.Sunum
 
             if (oturum == null)
             {
-                _koku.Bildir("Canın yok. Dolmasını bekle ya da can doldur.");
+                _koku.Bildir(Metinler.Al("bildirim.can_yok"));
                 return false;
             }
 
@@ -498,7 +499,7 @@ namespace CatRoyal.Sunum
                 return true;
             }
 
-            _koku.Bildir("Yetersiz para.");
+            _koku.Bildir(Metinler.Al("bildirim.yetersiz_para"));
             return false;
         }
 
@@ -553,7 +554,7 @@ namespace CatRoyal.Sunum
                 {
                     _gorunum.gameObject.SetActive(true);
                     MiniOyunDurdur(false);
-                    _koku.Bildir("Mini oyun denemesi: " + (durum == MiniOyunDurumu.Kazanildi ? "kazanıldı" : durum == MiniOyunDurumu.Kaybedildi ? "kaybedildi" : "çıkıldı") + ".");
+                    _koku.Bildir(Metinler.Al("bildirim.mini_oyun_denemesi", MetinAdlari.MiniOyunSonucu(durum)));
                 });
             }
             catch (Exception hata)

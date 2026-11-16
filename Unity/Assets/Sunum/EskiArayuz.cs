@@ -4,6 +4,7 @@ using System.Linq;
 using CatRoyal.Cekirdek.Bolum;
 using CatRoyal.Cekirdek.Meta;
 using CatRoyal.Cekirdek.Veri;
+using CatRoyal.Sunum.Cati;
 using UnityEngine;
 
 namespace CatRoyal.Sunum
@@ -73,7 +74,7 @@ namespace CatRoyal.Sunum
             string hata = _koku.Hata ?? _denetleyici.Hata;
             if (hata != null)
             {
-                GUI.Label(new Rect(12, 12, genislik - 24, 200), "Hata: " + hata, _metin);
+                GUI.Label(new Rect(12, 12, genislik - 24, 200), Metinler.Al("hata.onek", hata), _metin);
                 return;
             }
 
@@ -106,15 +107,15 @@ namespace CatRoyal.Sunum
         {
             var can = Oyuncu.Can;
             string canMetni = can.SinirsizAktif(Simdi)
-                ? "sınırsız"
-                : $"{can.Mevcut(Simdi)}/{can.Azami}";
+                ? Metinler.Al("can.sinirsiz")
+                : Metinler.Al("can.oran", can.Mevcut(Simdi), can.Azami);
             var kalan = can.SonrakiCanaKalan(Simdi);
             if (kalan.HasValue && !can.SinirsizAktif(Simdi))
             {
-                canMetni += $" (+1: {(int)kalan.Value.TotalMinutes}:{kalan.Value.Seconds:00})";
+                canMetni += Metinler.Al("can.sonraki", (int)kalan.Value.TotalMinutes, kalan.Value.Seconds);
             }
 
-            return $"Para: {Oyuncu.Cuzdan.Bakiye}    Can: {canMetni}    Yıldız: {Oyuncu.Yildiz}";
+            return Metinler.Al("ust.para_can", Oyuncu.Cuzdan.Bakiye, canMetni, Oyuncu.Yildiz);
         }
 
         // ------------------------------------------------------------------ Bölüm öncesi ekranı (GDD 9.3.2)
@@ -127,15 +128,15 @@ namespace CatRoyal.Sunum
             float w = genislik - 32f;
             float y = 16f;
 
-            GUI.Label(new Rect(x, y, w, 30), $"Bölüm {tanim.Numara}", _baslik);
-            GUI.Label(new Rect(x, y, w, 30), EtiketAdi(tanim.Etiket), _sagMetin);
+            GUI.Label(new Rect(x, y, w, 30), Metinler.Al("bolum.baslik", tanim.Numara), _baslik);
+            GUI.Label(new Rect(x, y, w, 30), MetinAdlari.Zorluk(tanim.Etiket), _sagMetin);
             y += 34f;
             GUI.Label(new Rect(x, y, w, 24), ParaVeCan(), _metin);
             y += 28f;
-            GUI.Label(new Rect(x, y, w, 24), $"Hamle: {bolum.Hamle}    Hedef: {string.Join(", ", bolum.Hedefler.Select(HedefMetni))}", _metin);
+            GUI.Label(new Rect(x, y, w, 24), Metinler.Al("bolum.hamle_hedef", bolum.Hamle, string.Join(", ", bolum.Hedefler.Select(MetinAdlari.HedefOzeti))), _metin);
             y += 34f;
 
-            GUI.Label(new Rect(x, y, w, 24), "Başlangıç takviyeleri", _baslik);
+            GUI.Label(new Rect(x, y, w, 24), Metinler.Al("bolum.takviyeler"), _baslik);
             y += 30f;
             foreach (var tur in BaslangicTakviyeleri)
             {
@@ -145,34 +146,34 @@ namespace CatRoyal.Sunum
 
             if (Oyuncu.CiftRenkTakviyesiHazir)
             {
-                GUI.Label(new Rect(x, y, w, 40), "Çift renk takviyesi hazır: bölüm çift renk modunda başlar.", _metin);
+                GUI.Label(new Rect(x, y, w, 40), Metinler.Al("bolum.cift_renk_hazir"), _metin);
                 y += 40f;
             }
 
             if (Oyuncu.SeriTakviyesiKademesi > 0)
             {
-                GUI.Label(new Rect(x, y, w, 24), $"Seri takviyesi: {Oyuncu.SeriTakviyesiKademesi}. kademe", _metin);
+                GUI.Label(new Rect(x, y, w, 24), Metinler.Al("bolum.seri_takviyesi", Oyuncu.SeriTakviyesiKademesi), _metin);
                 y += 26f;
             }
 
             if (Oyuncu.SezonHattiAcik)
             {
                 var hat = Oyuncu.SezonHatti;
-                GUI.Label(new Rect(x, y, w, 24), $"Sezon hattı: basamak {hat.Basamak}/{hat.BasamakSayisi} ({hat.BasamakPuani}/{hat.SiradakiHedef?.ToString() ?? "hazne"})", _metin);
+                GUI.Label(new Rect(x, y, w, 24), HatMetni("hat.sezon", hat), _metin);
                 y += 26f;
             }
 
             if (Oyuncu.HaftalikHatAcik)
             {
                 var hat = Oyuncu.HaftalikHat;
-                GUI.Label(new Rect(x, y, w, 24), $"Haftalık hat: basamak {hat.Basamak}/{hat.BasamakSayisi} ({hat.BasamakPuani}/{hat.SiradakiHedef?.ToString() ?? "hazne"})", _metin);
+                GUI.Label(new Rect(x, y, w, 24), HatMetni("hat.haftalik", hat), _metin);
                 y += 26f;
             }
 
             y += 8f;
             bool canVar = Oyuncu.Can.BolumeGirebilir(Simdi);
             GUI.enabled = canVar;
-            if (GUI.Button(new Rect(x, y, w, 46), canVar ? "Oyna" : "Can yok"))
+            if (GUI.Button(new Rect(x, y, w, 46), canVar ? Metinler.Al("bolum.oyna") : Metinler.Al("bolum.can_yok")))
             {
                 _denetleyici.BolumuBaslat();
             }
@@ -184,7 +185,7 @@ namespace CatRoyal.Sunum
             {
                 // GDD 9.1.6: can bitince can dolum teklifi alınabilir.
                 int fiyat = _koku.CanDolumFiyati;
-                if (GUI.Button(new Rect(x, y, w, 36), $"Canları doldur ({fiyat} para)"))
+                if (GUI.Button(new Rect(x, y, w, 36), Metinler.Al("bolum.canlari_doldur", fiyat)))
                 {
                     _koku.CanlariDoldur();
                 }
@@ -194,13 +195,13 @@ namespace CatRoyal.Sunum
 
             // Geliştirici kısayolları: bölüm seçimi ve kapıları açma. Oyunun parçası değildir.
             float alt = yukseklik - 84f;
-            GUI.Label(new Rect(x, alt, w, 22), $"Geliştirici — ulaşılan en yüksek bölüm: {Oyuncu.EnYuksekBolum}", _metin);
+            GUI.Label(new Rect(x, alt, w, 22), Metinler.Al("gelistirici.en_yuksek_bolum", Oyuncu.EnYuksekBolum), _metin);
             float dugme = (w - 24f) / 4f;
-            if (GUI.Button(new Rect(x + w - 130f, alt - 4f, 130f, 26f), "Mini oyunu dene")) _denetleyici.GelistiriciMiniOyunuDene();
-            if (GUI.Button(new Rect(x, alt + 26, dugme, 30), "Önceki bölüm")) _denetleyici.GelistiriciBolumAtla(-1);
-            if (GUI.Button(new Rect(x + dugme + 8, alt + 26, dugme, 30), "Sonraki bölüm")) _denetleyici.GelistiriciBolumAtla(1);
-            if (GUI.Button(new Rect(x + ((dugme + 8) * 2), alt + 26, dugme, 30), "Kapıları aç")) _koku.GelistiriciKapilariAc();
-            if (GUI.Button(new Rect(x + ((dugme + 8) * 3), alt + 26, dugme, 30), "Kaydı sil")) _koku.GelistiriciKaydiSil();
+            if (GUI.Button(new Rect(x + w - 130f, alt - 4f, 130f, 26f), Metinler.Al("gelistirici.mini_oyun"))) _denetleyici.GelistiriciMiniOyunuDene();
+            if (GUI.Button(new Rect(x, alt + 26, dugme, 30), Metinler.Al("gelistirici.onceki_bolum"))) _denetleyici.GelistiriciBolumAtla(-1);
+            if (GUI.Button(new Rect(x + dugme + 8, alt + 26, dugme, 30), Metinler.Al("gelistirici.sonraki_bolum"))) _denetleyici.GelistiriciBolumAtla(1);
+            if (GUI.Button(new Rect(x + ((dugme + 8) * 2), alt + 26, dugme, 30), Metinler.Al("gelistirici.kapilari_ac"))) _koku.GelistiriciKapilariAc();
+            if (GUI.Button(new Rect(x + ((dugme + 8) * 3), alt + 26, dugme, 30), Metinler.Al("gelistirici.kaydi_sil"))) _koku.GelistiriciKaydiSil();
         }
 
         /// <summary>
@@ -218,7 +219,7 @@ namespace CatRoyal.Sunum
             if (!acik)
             {
                 GUI.enabled = false;
-                GUI.Button(alan, $"{TakviyeAdi(tur)} — kilitli");
+                GUI.Button(alan, Metinler.Al("takviye.kilitli", MetinAdlari.Takviye(tur)));
                 GUI.enabled = true;
                 return;
             }
@@ -226,7 +227,10 @@ namespace CatRoyal.Sunum
             if (adet > 0 || sinirsiz)
             {
                 bool secili = _denetleyici.TakviyeSecili(tur);
-                string ad = $"{TakviyeAdi(tur)} ({(sinirsiz ? "sınırsız" : adet.ToString())}){(secili ? " — seçili" : string.Empty)}";
+                string ad = Metinler.Al(
+                    secili ? "takviye.adetli_secili" : "takviye.adetli",
+                    MetinAdlari.Takviye(tur),
+                    sinirsiz ? Metinler.Al("takviye.sinirsiz") : adet.ToString());
                 if (GUI.Toggle(alan, secili, ad, GUI.skin.button) != secili)
                 {
                     _denetleyici.TakviyeSeciminiDegistir(tur);
@@ -238,12 +242,12 @@ namespace CatRoyal.Sunum
             if (!fiyat.HasValue)
             {
                 GUI.enabled = false;
-                GUI.Button(alan, $"{TakviyeAdi(tur)} — yok (yalnızca ödül olarak gelir)");
+                GUI.Button(alan, Metinler.Al("takviye.odul_yok", MetinAdlari.Takviye(tur)));
                 GUI.enabled = true;
                 return;
             }
 
-            if (GUI.Button(alan, $"{TakviyeAdi(tur)} — satın al ({fiyat.Value} para)"))
+            if (GUI.Button(alan, Metinler.Al("takviye.satin_al", MetinAdlari.Takviye(tur), fiyat.Value)))
             {
                 _koku.SatinAl(tur);
             }
@@ -254,18 +258,18 @@ namespace CatRoyal.Sunum
         private void OyunGostergesi(float genislik, float yukseklik)
         {
             var oturum = _denetleyici.Oturum;
-            GUI.Label(new Rect(12, 6, 220, 28), $"Bölüm {_denetleyici.Tanim.Numara}", _baslik);
-            GUI.Label(new Rect(genislik - 212, 10, 200, 24), $"Kalan hamle: {oturum.KalanHamle}", _sagMetin);
+            GUI.Label(new Rect(12, 6, 220, 28), Metinler.Al("bolum.baslik", _denetleyici.Tanim.Numara), _baslik);
+            GUI.Label(new Rect(genislik - 212, 10, 200, 24), Metinler.Al("oyun.kalan_hamle", oturum.KalanHamle), _sagMetin);
 
-            string hedefler = string.Join("   ", oturum.Hedefler.Turler.Select(tur => $"{HedefAdi(tur)}: {oturum.Hedefler.Kalan(tur)}"));
+            string hedefler = string.Join("   ", oturum.Hedefler.Turler.Select(tur => Metinler.Al("oyun.hedef_ogesi", MetinAdlari.HedefTuru(tur), oturum.Hedefler.Kalan(tur))));
             if (oturum.EkranSayisi > 1)
             {
-                hedefler = $"Ekran {oturum.GecerliEkran}/{oturum.EkranSayisi}   " + hedefler;
+                hedefler = Metinler.Al("oyun.ekran", oturum.GecerliEkran, oturum.EkranSayisi) + hedefler;
             }
-            GUI.Label(new Rect(12, 36, genislik - 24, 24), "Hedef — " + hedefler, _metin);
+            GUI.Label(new Rect(12, 36, genislik - 24, 24), Metinler.Al("oyun.hedef", hedefler), _metin);
 
             GUI.Label(new Rect(12, 66, genislik - 110, 24), ParaVeCan(), _metin);
-            if (oturum.Durum == BolumDurumu.Oynaniyor && !_denetleyici.Mesgul && GUI.Button(new Rect(genislik - 92, 64, 80, 28), "Çık"))
+            if (oturum.Durum == BolumDurumu.Oynaniyor && !_denetleyici.Mesgul && GUI.Button(new Rect(genislik - 92, 64, 80, 28), Metinler.Al("oyun.cik")))
             {
                 _denetleyici.CikisIste();
             }
@@ -273,7 +277,7 @@ namespace CatRoyal.Sunum
             if (oturum.DolumGostergesiAcik)
             {
                 double kapasite = _koku.Veri.Parametreler.Sayi("dolum_kapasitesi");
-                GUI.Label(new Rect(12, 88, genislik - 24, 20), $"Dolum göstergesi: {oturum.DolumDegeri:0}/{kapasite:0}", _metin);
+                GUI.Label(new Rect(12, 88, genislik - 24, 20), Metinler.Al("oyun.dolum", oturum.DolumDegeri, kapasite), _metin);
             }
 
             AracCubugu(genislik, yukseklik);
@@ -299,7 +303,7 @@ namespace CatRoyal.Sunum
                 if (!Oyuncu.Kapilar.TakviyeAcik(tur, Oyuncu.EnYuksekBolum))
                 {
                     GUI.enabled = false;
-                    GUI.Button(alan, "kilitli");
+                    GUI.Button(alan, Metinler.Al("arac.kilitli"));
                     GUI.enabled = true;
                     continue;
                 }
@@ -308,7 +312,7 @@ namespace CatRoyal.Sunum
                 bool sinirsiz = Oyuncu.Envanter.SinirsizAktif(tur, Simdi);
                 if (adet == 0 && !sinirsiz)
                 {
-                    if (GUI.Button(alan, $"{TakviyeAdi(tur)}\n+{Oyuncu.Magaza.Fiyat(tur)}"))
+                    if (GUI.Button(alan, Metinler.Al("arac.satin_al", MetinAdlari.Takviye(tur), Oyuncu.Magaza.Fiyat(tur))))
                     {
                         _denetleyici.AracSatinAl(tur);
                     }
@@ -316,7 +320,7 @@ namespace CatRoyal.Sunum
                     continue;
                 }
 
-                string ad = $"{TakviyeAdi(tur)} ({(sinirsiz ? "∞" : adet.ToString())})";
+                string ad = Metinler.Al("arac.adetli", MetinAdlari.Takviye(tur), sinirsiz ? Metinler.Al("arac.sinirsiz") : adet.ToString());
                 if (tur == TakviyeTuru.Karistirma)
                 {
                     if (GUI.Button(alan, ad))
@@ -336,7 +340,7 @@ namespace CatRoyal.Sunum
 
             if (_denetleyici.SeciliArac.HasValue)
             {
-                GUI.Label(new Rect(12, y - 26, genislik - 24, 24), "Aracı uygulamak için bir hücreye dokun.", _metin);
+                GUI.Label(new Rect(12, y - 26, genislik - 24, 24), Metinler.Al("arac.hucreye_dokun"), _metin);
             }
         }
 
@@ -359,10 +363,10 @@ namespace CatRoyal.Sunum
             {
                 // GDD 9.1.3: başlamış bir bölümden çıkmak da kayıp sayılır.
                 GUI.Box(kutu, GUIContent.none);
-                GUI.Label(baslikAlani, "Bölümden çık?", _baslik);
-                GUI.Label(metinAlani, "Çıkarsan bölüm kaybedilmiş sayılır ve bir can gider.", _metin);
-                if (GUI.Button(ilkDugme, "Devam et")) _denetleyici.CikistanVazgec();
-                if (GUI.Button(ikinciDugme, "Çık")) _denetleyici.CikisiOnayla();
+                GUI.Label(baslikAlani, Metinler.Al("pencere.cikis.baslik"), _baslik);
+                GUI.Label(metinAlani, Metinler.Al("pencere.cikis.metin"), _metin);
+                if (GUI.Button(ilkDugme, Metinler.Al("pencere.cikis.devam"))) _denetleyici.CikistanVazgec();
+                if (GUI.Button(ikinciDugme, Metinler.Al("pencere.cikis.cik"))) _denetleyici.CikisiOnayla();
                 return;
             }
 
@@ -375,10 +379,10 @@ namespace CatRoyal.Sunum
             if (_denetleyici.IkinciUyariAcik)
             {
                 // GDD 9.12.5: belirli bir bölüme kadar, teklif reddedilince kaybetmeden önce ikinci bir uyarı gösterilir.
-                GUI.Label(baslikAlani, "Emin misin?", _baslik);
-                GUI.Label(metinAlani, "Vazgeçersen bölüm kaybedilir ve bir can gider.", _metin);
-                if (GUI.Button(ilkDugme, "Geri dön")) _denetleyici.IkinciUyaridanDon();
-                if (GUI.Button(ikinciDugme, "Vazgeç")) _denetleyici.TeklifiReddet();
+                GUI.Label(baslikAlani, Metinler.Al("pencere.emin.baslik"), _baslik);
+                GUI.Label(metinAlani, Metinler.Al("pencere.emin.metin"), _metin);
+                if (GUI.Button(ilkDugme, Metinler.Al("pencere.emin.geri"))) _denetleyici.IkinciUyaridanDon();
+                if (GUI.Button(ikinciDugme, Metinler.Al("pencere.emin.vazgec"))) _denetleyici.TeklifiReddet();
                 return;
             }
 
@@ -387,18 +391,20 @@ namespace CatRoyal.Sunum
             int hamle = akis.TeklifHamlesi;
             int fiyat = akis.TeklifFiyati;
             int tasSayisi = akis.Teklif.PaketTaslari().Count;
-            GUI.Label(baslikAlani, "Hamlen bitti", _baslik);
+            GUI.Label(baslikAlani, Metinler.Al("pencere.ek_hamle.baslik"), _baslik);
             GUI.Label(
                 metinAlani,
-                $"{hamle} ek hamle{(tasSayisi > 0 ? $" ve {tasSayisi} özel taş" : string.Empty)}: {fiyat} para.\nParan: {Oyuncu.Cuzdan.Bakiye}",
+                tasSayisi > 0
+                    ? Metinler.Al("pencere.ek_hamle.metin_tasli", hamle, tasSayisi, fiyat, Oyuncu.Cuzdan.Bakiye)
+                    : Metinler.Al("pencere.ek_hamle.metin", hamle, fiyat, Oyuncu.Cuzdan.Bakiye),
                 _metin);
 
-            if (GUI.Button(ilkDugme, $"Satın al ({fiyat})"))
+            if (GUI.Button(ilkDugme, Metinler.Al("pencere.ek_hamle.satin_al", fiyat)))
             {
                 _denetleyici.EkHamleSatinAl();
             }
 
-            if (GUI.Button(ikinciDugme, "Vazgeç"))
+            if (GUI.Button(ikinciDugme, Metinler.Al("pencere.ek_hamle.vazgec")))
             {
                 _denetleyici.TekliftenVazgec();
             }
@@ -415,29 +421,29 @@ namespace CatRoyal.Sunum
             float y = Mathf.Max(16f, (yukseklik * 0.5f) - 170f);
             bool bastan = oturum.Durum == BolumDurumu.BastanBaslatilmali;
 
-            string baslik = sonuc.Kazanildi ? "Bölüm tamamlandı!"
-                : bastan ? "Olası hamle kalmadı"
-                : "Bölüm kaybedildi";
+            string baslik = sonuc.Kazanildi ? Metinler.Al("sonuc.kazanildi")
+                : bastan ? Metinler.Al("sonuc.hamle_yok")
+                : Metinler.Al("sonuc.kaybedildi");
             GUI.Label(new Rect(x, y, w, 30), baslik, _baslik);
             y += 38f;
 
             var satirlar = new List<string>();
             if (sonuc.Kazanildi)
             {
-                satirlar.Add($"Kalan hamle: {oturum.KalanHamle}");
-                satirlar.Add($"Para: +{sonuc.Para}");
-                satirlar.Add($"Yıldız: +{sonuc.Yildiz}");
-                if (sonuc.SezonHatPuani > 0) satirlar.Add($"Sezon hattı: +{sonuc.SezonHatPuani} puan");
-                if (sonuc.HaftalikHatPuani > 0) satirlar.Add($"Haftalık hat: +{sonuc.HaftalikHatPuani} puan");
-                satirlar.Add($"Kazanma serisi: {Oyuncu.KazanmaSerisi}");
+                satirlar.Add(Metinler.Al("sonuc.kalan_hamle", oturum.KalanHamle));
+                satirlar.Add(Metinler.Al("sonuc.para", sonuc.Para));
+                satirlar.Add(Metinler.Al("sonuc.yildiz", sonuc.Yildiz));
+                if (sonuc.SezonHatPuani > 0) satirlar.Add(Metinler.Al("sonuc.sezon_puani", sonuc.SezonHatPuani));
+                if (sonuc.HaftalikHatPuani > 0) satirlar.Add(Metinler.Al("sonuc.haftalik_puani", sonuc.HaftalikHatPuani));
+                satirlar.Add(Metinler.Al("sonuc.seri", Oyuncu.KazanmaSerisi));
             }
             else if (bastan)
             {
-                satirlar.Add("Bölüm, can düşürülmeden baştan başlatılır.");
+                satirlar.Add(Metinler.Al("sonuc.bastan_aciklama"));
             }
             else
             {
-                satirlar.Add(sonuc.CanDustu ? "Bir can gitti." : "Can düşmedi.");
+                satirlar.Add(Metinler.Al(sonuc.CanDustu ? "sonuc.can_gitti" : "sonuc.can_gitmedi"));
             }
 
             satirlar.Add(ParaVeCan());
@@ -450,11 +456,11 @@ namespace CatRoyal.Sunum
             y += 12f;
             if (sonuc.Kazanildi)
             {
-                if (GUI.Button(new Rect(x, y, w, 44), "Sonraki bölüm")) _denetleyici.SonrakiBolumeGec();
+                if (GUI.Button(new Rect(x, y, w, 44), Metinler.Al("sonuc.sonraki"))) _denetleyici.SonrakiBolumeGec();
                 y += 52f;
-                if (GUI.Button(new Rect(x, y, w, 36), "Yeniden oyna")) _denetleyici.BolumuYinele();
+                if (GUI.Button(new Rect(x, y, w, 36), Metinler.Al("sonuc.yeniden_oyna"))) _denetleyici.BolumuYinele();
             }
-            else if (GUI.Button(new Rect(x, y, w, 44), bastan ? "Baştan başlat" : "Yeniden dene"))
+            else if (GUI.Button(new Rect(x, y, w, 44), Metinler.Al(bastan ? "sonuc.bastan_baslat" : "sonuc.yeniden_dene")))
             {
                 _denetleyici.BolumuYinele();
             }
@@ -462,51 +468,12 @@ namespace CatRoyal.Sunum
 
         // ------------------------------------------------------------------ Adlar
 
-        private static string HedefMetni(Hedef hedef) =>
-            hedef.Adet > 0 ? $"{hedef.Adet} {HedefAdi(hedef.Tur)}" : $"bütün {HedefAdi(hedef.Tur)}";
-
-        private static string HedefAdi(string tur)
-        {
-            if (tur.StartsWith("renk:", StringComparison.Ordinal))
-            {
-                string[] adlar = { "kırmızı", "mavi", "yeşil", "sarı", "mor", "turuncu" };
-                return int.TryParse(tur.Substring(5), out int renk) && renk < adlar.Length ? adlar[renk] : tur;
-            }
-
-            switch (tur)
-            {
-                case "katmanli_blok": return "blok";
-                case "zemin": return "zemin";
-                case "para_tasi": return "para taşı";
-                case "toplanabilir": return "toplanabilir";
-                default: return tur;
-            }
-        }
-
-        private static string TakviyeAdi(TakviyeTuru tur)
-        {
-            switch (tur)
-            {
-                case TakviyeTuru.Cizgi: return "Çizgi taşı";
-                case TakviyeTuru.Bomba: return "Bomba taşı";
-                case TakviyeTuru.RenkKuresi: return "Renk küresi";
-                case TakviyeTuru.Gudumlu: return "Güdümlü taş";
-                case TakviyeTuru.TekHucre: return "Tek hücre";
-                case TakviyeTuru.Satir: return "Satır";
-                case TakviyeTuru.Sutun: return "Sütun";
-                default: return "Karıştır";
-            }
-        }
-
-        private static string EtiketAdi(ZorlukEtiketi etiket)
-        {
-            switch (etiket)
-            {
-                case ZorlukEtiketi.Zor: return "Zor";
-                case ZorlukEtiketi.CokZor: return "Çok zor";
-                case ZorlukEtiketi.AsiriZor: return "Aşırı zor";
-                default: return "Normal";
-            }
-        }
+        private static string HatMetni(string anahtar, OdulHatti hat) =>
+            Metinler.Al(
+                anahtar,
+                hat.Basamak,
+                hat.BasamakSayisi,
+                hat.BasamakPuani,
+                hat.SiradakiHedef?.ToString() ?? Metinler.Al("hat.hazne"));
     }
 }
