@@ -1,0 +1,19 @@
+{
+  "name": "CatRoyal.Sunum",
+  "rootNamespace": "CatRoyal.Sunum",
+  "references": [
+    "CatRoyal.Cekirdek",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
