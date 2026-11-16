@@ -14,17 +14,17 @@ namespace CatRoyal.Cekirdek.Testler.Iskelet
         private static ParametreTablosu Tablo => ProjeDosyalari.Parametreler;
 
         [Test]
-        public void Dosya_249_tekil_parametre_tasir()
+        public void Dosya_260_tekil_parametre_tasir()
         {
-            Assert.That(Tablo.Adet, Is.EqualTo(249));
-            Assert.That(Tablo.Hepsi.Select(p => p.Ad).Distinct().Count(), Is.EqualTo(249));
+            Assert.That(Tablo.Adet, Is.EqualTo(260));
+            Assert.That(Tablo.Hepsi.Select(p => p.Ad).Distinct().Count(), Is.EqualTo(260));
         }
 
         [Test]
         public void Tur_sutunu_mekanik_ve_denge_olarak_ayrilir()
         {
             Assert.That(Tablo.Hepsi.Count(p => p.Tur == ParametreTuru.Mekanik), Is.EqualTo(23));
-            Assert.That(Tablo.Hepsi.Count(p => p.Tur == ParametreTuru.Denge), Is.EqualTo(226));
+            Assert.That(Tablo.Hepsi.Count(p => p.Tur == ParametreTuru.Denge), Is.EqualTo(237));
         }
 
         [Test]

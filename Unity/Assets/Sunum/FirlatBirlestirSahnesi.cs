@@ -18,10 +18,10 @@ namespace CatRoyal.Sunum
     /// </summary>
     public sealed class FirlatBirlestirSahnesi : MonoBehaviour
     {
-        private const float UstSerit = 96f;
+        /// <summary>Daire dokusunun yarıçapı (birim); nesneler bu yarıçaptan ölçeklenir.</summary>
+        internal const float DokuYaricapi = 0.46f;
 
-        /// <summary>Temas eden komşuları ararken yarıçapa eklenen pay.</summary>
-        private const float DegmePayi = 0.04f;
+        private const float UstSerit = 96f;
 
         private static readonly Color[] SeviyeRenkleri =
         {
@@ -37,6 +37,8 @@ namespace CatRoyal.Sunum
 
         private FirlatBirlestirOyunu _oyun;
         private FirlatBirlestirVerisi _veri;
+        private MasaFizigi _fizik;
+        private PhysicsMaterial2D _malzeme;
         private Action<MiniOyunDurumu> _kapandi;
         private Camera _kamera;
         private float _oncekiBoyut;
@@ -54,6 +56,7 @@ namespace CatRoyal.Sunum
         {
             var sahne = new GameObject("Fırlat-birleştir").AddComponent<FirlatBirlestirSahnesi>();
             sahne._veri = veri;
+            sahne._fizik = new MasaFizigi(p);
             sahne._oyun = new FirlatBirlestirOyunu(veri, p, tohum);
             sahne._kapandi = kapandi;
             sahne.Kur();
@@ -80,6 +83,9 @@ namespace CatRoyal.Sunum
             _oncekiBoyut = _kamera.orthographicSize;
             _oncekiKonum = _kamera.transform.position;
 
+            // Nesneler ve masa kenarları aynı malzemeyi paylaşır (sürtünme ve sekme parametreden).
+            _malzeme = new PhysicsMaterial2D("Masa") { friction = _fizik.Surtunme, bounciness = _fizik.Sekme };
+
             // Zemin ve iki duvar; üst açık kalır.
             const float kalinlik = 1f;
             Duvar(new Vector2(Genislik / 2f, -kalinlik / 2f), new Vector2(Genislik + (2f * kalinlik), kalinlik));
@@ -105,7 +111,9 @@ namespace CatRoyal.Sunum
             var duvar = new GameObject("Duvar");
             duvar.transform.SetParent(transform, false);
             duvar.transform.position = merkez;
-            duvar.AddComponent<BoxCollider2D>().size = boyut;
+            var carpistirici = duvar.AddComponent<BoxCollider2D>();
+            carpistirici.size = boyut;
+            carpistirici.sharedMaterial = _malzeme;
         }
 
         private SpriteRenderer Sekil(string ad, Sprite sprite, Vector2 merkez, Vector2 boyut, Color renk, int sira)
@@ -141,26 +149,32 @@ namespace CatRoyal.Sunum
             return kok;
         }
 
-        /// <summary>Daire dokusunun yarıçapı 0,46 birimdir; nesne <paramref name="yaricap"/> kadar görünecek biçimde ölçeklenir.</summary>
-        private static void Boya(Transform kok, SpriteRenderer govde, TextMesh yazi, int seviye, bool gizli, float yaricap)
+        /// <summary>Nesne <paramref name="yaricap"/> kadar görünecek biçimde ölçeklenir (doku yarıçapı: <see cref="DokuYaricapi"/>).</summary>
+        private static void Boya(SpriteRenderer govde, TextMesh yazi, int seviye, bool gizli, float yaricap)
         {
-            kok.localScale = Vector3.one * (yaricap / 0.46f);
+            govde.transform.localScale = Vector3.one * (yaricap / DokuYaricapi);
             govde.color = gizli ? GizliRenk : SeviyeRenkleri[(seviye - 1) % SeviyeRenkleri.Length];
             yazi.text = gizli ? "?" : seviye.ToString();
         }
 
-        private void Olustur(MasaNesnesi nesne, Vector2 konum, Vector2 hiz)
+        private MasaNesnesiGorunumu Olustur(MasaNesnesi nesne, Vector2 konum, Vector2 hiz)
         {
             float yaricap = (float)_veri.Yaricap(nesne.Seviye);
             var kok = NesneGovdesi("Nesne " + nesne.Kimlik, out var govde, out var yazi);
             kok.transform.position = konum;
 
             // Çarpıştırıcı ölçekle birlikte büyür: yerel yarıçap dokunun yarıçapıdır.
-            kok.AddComponent<CircleCollider2D>().radius = 0.46f;
+            var carpistirici = kok.AddComponent<CircleCollider2D>();
+            carpistirici.radius = DokuYaricapi;
+            carpistirici.sharedMaterial = _malzeme;
             var cisim = kok.AddComponent<Rigidbody2D>();
-            cisim.mass = yaricap * yaricap;
+            cisim.mass = Mathf.Pow(yaricap, _fizik.KutleUssu);
+            cisim.gravityScale = _fizik.YercekimiOlcegi;
+            cisim.linearDamping = _fizik.DogrusalSonum;
+            cisim.angularDamping = _fizik.AcisalSonum;
             cisim.linearVelocity = hiz;
             cisim.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            cisim.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             var gorunum = kok.AddComponent<MasaNesnesiGorunumu>();
             gorunum.Kimlik = nesne.Kimlik;
@@ -169,8 +183,9 @@ namespace CatRoyal.Sunum
             gorunum.Govde = govde;
             gorunum.Yazi = yazi;
             gorunum.Cisim = cisim;
-            Boya(kok.transform, govde, yazi, nesne.Seviye, nesne.Gizli, yaricap);
+            Boya(govde, yazi, nesne.Seviye, nesne.Gizli, yaricap);
             _gorunumler[nesne.Kimlik] = gorunum;
+            return gorunum;
         }
 
         // ------------------------------------------------------------------ Oyun döngüsü
@@ -242,18 +257,21 @@ namespace CatRoyal.Sunum
             }
         }
 
-        /// <summary>Atılan nesne masanın üstünden, nişan alınan yerden bırakılır.</summary>
+        /// <summary>Atılan nesne nişan alınan yerden, bırakma yüksekliğinden (parametre) düşer.</summary>
         private void Birak(MasaNesnesi nesne)
         {
-            Olustur(nesne, new Vector2((float)nesne.X, Yukseklik - (float)_veri.Yaricap(nesne.Seviye)), Vector2.zero);
+            Olustur(nesne, new Vector2((float)nesne.X, BirakmaMerkezi((float)_veri.Yaricap(nesne.Seviye))), Vector2.zero);
         }
+
+        /// <summary>Üst kenarı masanın üst kenarından parametre: sunum_mini_oyun_birakma_yuksekligi kadar yukarıda duran nesnenin merkezi.</summary>
+        private float BirakmaMerkezi(float yaricap) => Yukseklik + _fizik.BirakmaYuksekligi - yaricap;
 
         private void OnizlemeyiGuncelle()
         {
             float yaricap = (float)_veri.Yaricap(_oyun.SiradakiSeviye);
             _onizleme.gameObject.SetActive(_oyun.AtisHazir);
-            _onizleme.position = new Vector3((float)_oyun.Nisan, Yukseklik - yaricap, 0f);
-            Boya(_onizleme, _onizlemeGovde, _onizlemeYazi, _oyun.SiradakiSeviye, false, yaricap);
+            _onizleme.position = new Vector3((float)_oyun.Nisan, BirakmaMerkezi(yaricap), 0f);
+            Boya(_onizlemeGovde, _onizlemeYazi, _oyun.SiradakiSeviye, false, yaricap);
             _onizlemeGovde.color = new Color(_onizlemeGovde.color.r, _onizlemeGovde.color.g, _onizlemeGovde.color.b, 0.75f);
 
             // GDD 10.8.4: nişan ipucu, sıradaki nesneyle birleşebilecek nesneyi halkayla gösterir.
@@ -265,13 +283,19 @@ namespace CatRoyal.Sunum
                 var gorunum = _gorunumler[hedef.Kimlik];
                 float nabiz = 1.15f + (0.1f * Mathf.Sin(Time.time * 6f));
                 _ipucu.position = gorunum.transform.position;
-                _ipucu.localScale = Vector3.one * (gorunum.Yaricap / 0.46f) * nabiz;
+                _ipucu.localScale = Vector3.one * (gorunum.AnlikYaricap / DokuYaricapi) * nabiz;
             }
         }
 
         /// <summary>
         /// İki nesne değdi. Birleşme olup olmadığına çekirdek karar verir (GDD 10.8.1); olduysa ikisi kaldırılır, yeni
         /// nesne ortalarında doğar ve değdikleri gizli nesneler ortaya çıkar (10.8.3).
+        ///
+        /// Yeni nesne birleşenlerden büyüktür. Tam boyuyla doğarsa komşularıyla iç içe doğar; fizik motorunun konum
+        /// düzeltmesi onu ve komşularını tek adımda dışarı iter, bu da birleşme anında sıçrama olarak görünür (S1-06
+        /// ölçümü: birleşmelerin %40'ından çoğunda tek adımda 0,1 birimden büyük konum düzeltmesi). Bu yüzden küçük doğup
+        /// kısa sürede büyür (parametreler: sunum_mini_oyun_birlesme_baslangic_olcegi,
+        /// sunum_mini_oyun_birlesme_buyume_suresi); merkezi, ilk yarıçapıyla masanın içinde kalacak biçimde sınırlanır.
         /// </summary>
         public void Degdi(MasaNesnesiGorunumu a, MasaNesnesiGorunumu b)
         {
@@ -287,17 +311,21 @@ namespace CatRoyal.Sunum
                 return;
             }
 
+            float yaricap = (float)_veri.Yaricap(sonuc.Yeni.Seviye);
+            float ilkYaricap = yaricap * Mathf.Min(_fizik.BirlesmeBaslangicOlcegi, 1f);
             Vector2 orta = (a.Cisim.position + b.Cisim.position) / 2f;
-            Vector2 hiz = (a.Cisim.linearVelocity + b.Cisim.linearVelocity) / 2f;
+            orta.x = Mathf.Clamp(orta.x, ilkYaricap, Mathf.Max(ilkYaricap, Genislik - ilkYaricap));
+            orta.y = Mathf.Max(orta.y, ilkYaricap);
+            Vector2 hiz = (a.Cisim.linearVelocity + b.Cisim.linearVelocity) / 2f * _fizik.BirlesmeHizDevri;
             Kaldir(a);
             Kaldir(b);
-            Olustur(sonuc.Yeni, orta, hiz);
+            Olustur(sonuc.Yeni, orta, hiz).Buyut(ilkYaricap, _fizik.BirlesmeBuyumeSuresi);
 
             foreach (int kimlik in sonuc.OrtayaCikanlar)
             {
                 if (_gorunumler.TryGetValue(kimlik, out var acilan) && _oyun.Nesne(kimlik) is { } nesne)
                 {
-                    Boya(acilan.transform, acilan.Govde, acilan.Yazi, nesne.Seviye, false, acilan.Yaricap);
+                    Boya(acilan.Govde, acilan.Yazi, nesne.Seviye, false, acilan.Yaricap);
                     acilan.Cisim.WakeUp();
                 }
             }
@@ -305,7 +333,7 @@ namespace CatRoyal.Sunum
 
         private IEnumerable<int> Degenler(MasaNesnesiGorunumu gorunum)
         {
-            int adet = Physics2D.OverlapCircle(gorunum.Cisim.position, gorunum.Yaricap + DegmePayi, ContactFilter2D.noFilter, _yakinlar);
+            int adet = Physics2D.OverlapCircle(gorunum.Cisim.position, gorunum.AnlikYaricap + _fizik.DegmePayi, ContactFilter2D.noFilter, _yakinlar);
             for (int i = 0; i < adet; i++)
             {
                 var oteki = _yakinlar[i].GetComponent<MasaNesnesiGorunumu>();
@@ -333,6 +361,14 @@ namespace CatRoyal.Sunum
             _kamera.orthographicSize = Mathf.Max(dikey, yatay);
             float kayma = _kamera.orthographicSize * seritPayi;
             _kamera.transform.position = new Vector3(Genislik / 2f, (Yukseklik / 2f) + kayma, _oncekiKonum.z);
+        }
+
+        private void OnDestroy()
+        {
+            if (_malzeme != null)
+            {
+                Destroy(_malzeme);
+            }
         }
 
         private void Kapat()
@@ -397,5 +433,66 @@ namespace CatRoyal.Sunum
                 Kapat();
             }
         }
+    }
+
+    /// <summary>
+    /// Mini oyun fiziğinin ayarları (karar K5): hepsi parametreler.csv'deki sunum_mini_oyun_* satırlarından okunur,
+    /// koda ya da Unity varlığına gömülmez. Kural değildir; çekirdek fizik bilmez.
+    /// </summary>
+    internal sealed class MasaFizigi
+    {
+        internal const string YercekimiOlcegiAdi = "sunum_mini_oyun_yercekimi_olcegi";
+        internal const string SurtunmeAdi = "sunum_mini_oyun_surtunme";
+        internal const string SekmeAdi = "sunum_mini_oyun_sekme";
+        internal const string KutleUssuAdi = "sunum_mini_oyun_kutle_ussu";
+        internal const string DogrusalSonumAdi = "sunum_mini_oyun_dogrusal_sonum";
+        internal const string AcisalSonumAdi = "sunum_mini_oyun_acisal_sonum";
+        internal const string BirakmaYuksekligiAdi = "sunum_mini_oyun_birakma_yuksekligi";
+        internal const string BirlesmeHizDevriAdi = "sunum_mini_oyun_birlesme_hiz_devri";
+        internal const string BirlesmeBaslangicOlcegiAdi = "sunum_mini_oyun_birlesme_baslangic_olcegi";
+        internal const string BirlesmeBuyumeSuresiAdi = "sunum_mini_oyun_birlesme_buyume_suresi";
+        internal const string DegmePayiAdi = "sunum_mini_oyun_degme_payi";
+
+        internal MasaFizigi(ParametreTablosu p)
+        {
+            YercekimiOlcegi = (float)p.Sayi(YercekimiOlcegiAdi);
+            Surtunme = (float)p.Sayi(SurtunmeAdi);
+            Sekme = (float)p.Sayi(SekmeAdi);
+            KutleUssu = (float)p.Sayi(KutleUssuAdi);
+            DogrusalSonum = (float)p.Sayi(DogrusalSonumAdi);
+            AcisalSonum = (float)p.Sayi(AcisalSonumAdi);
+            BirakmaYuksekligi = (float)p.Sayi(BirakmaYuksekligiAdi);
+            BirlesmeHizDevri = (float)p.Sayi(BirlesmeHizDevriAdi);
+            BirlesmeBaslangicOlcegi = (float)p.Sayi(BirlesmeBaslangicOlcegiAdi);
+            BirlesmeBuyumeSuresi = (float)p.Sayi(BirlesmeBuyumeSuresiAdi);
+            DegmePayi = (float)p.Sayi(DegmePayiAdi);
+        }
+
+        /// <summary>Proje yerçekimine çarpan (Rigidbody2D.gravityScale).</summary>
+        internal float YercekimiOlcegi { get; }
+
+        internal float Surtunme { get; }
+        internal float Sekme { get; }
+
+        /// <summary>Kütle = yarıçap ^ üs.</summary>
+        internal float KutleUssu { get; }
+
+        internal float DogrusalSonum { get; }
+        internal float AcisalSonum { get; }
+
+        /// <summary>Atılan nesnenin üst kenarının masanın üst kenarına göre yüksekliği (masa birimi).</summary>
+        internal float BirakmaYuksekligi { get; }
+
+        /// <summary>Birleşmede doğan nesneye aktarılan, birleşenlerin ortalama hızının oranı.</summary>
+        internal float BirlesmeHizDevri { get; }
+
+        /// <summary>Birleşmede doğan nesnenin ilk yarıçapının kendi yarıçapına oranı.</summary>
+        internal float BirlesmeBaslangicOlcegi { get; }
+
+        /// <summary>Doğan nesnenin kendi yarıçapına büyüme süresi (sn).</summary>
+        internal float BirlesmeBuyumeSuresi { get; }
+
+        /// <summary>Birleşenlere değen nesneler aranırken yarıçapa eklenen pay (masa birimi).</summary>
+        internal float DegmePayi { get; }
     }
 }
