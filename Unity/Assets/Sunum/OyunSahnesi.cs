@@ -94,6 +94,10 @@ namespace CatRoyal.Sunum
 
         private void Start()
         {
+            // Hedef kare hızı (S1-02). Mobilde vSync sayısı yok sayılır; editörde ve masaüstünde hızı bu belirlesin.
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 60;
+
             try
             {
                 _veri = OyunVerisi.Yukle();
