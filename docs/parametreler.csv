@@ -219,6 +219,9 @@ ortakli_atis_bilye_donusumu,denge,Kullanılmayan bilyelerin dönüşüm oranı v
 can_istegi_azami_yardim,denge,Bir can isteğinin karşılanabileceği azami yardım sayısı,5,1–10,yardım,Kendi tasarımın.,10.7.3
 takim_azami_uye,denge,Bir takımdaki azami üye sayısı,40,20–50,üye,"Sunucu tarafı, kendi tasarımın.",10.7.8
 mini_oyun_otomatik_atis_sn,denge,Mini oyunda otomatik atıştan önceki bekleme,8,5–15,sn,Kendi tasarımın.,10.8.4
+mini_oyun_nisan_ipucu_sn,denge,Mini oyunda atış yapılmadan geçen ve nişan ipucunu gösteren süre,3,1–8,sn,Kendi tasarımın; otomatik atış süresinden kısa olmalı.,10.8.4
+mini_oyun_kaybetme_bekleme_sn,denge,Bir nesnenin kaybetme bölgesinde kalıp oyunu bitirdiği süre,2,1–5,sn,"Kendi tasarımın; ""takılı kalma""nın ölçüsü.",10.8.2
+mini_oyun_atis_araligi_sn,denge,Mini oyunda iki atış arasındaki en kısa süre,0.5,0.2–1.5,sn,Kendi tasarımın.,10.8.1
 acilis_ilk_toplama_olayi,denge,İlk basamaklı toplama olayının açıldığı bölüm,44,30–60,bölüm,Yüksek; değer kendi tasarımın.,"10.9.1, 9.4"
 olay_turu_acilis_araligi,denge,Yeni bir basamaklı toplama olayı türünün açılması için ortalama bölüm aralığı,12,5–25,bölüm,Orta (yayılma deseni); değer kendi tasarımın.,"10.9.1, 9.4"
 toplama_olayi_basamak_sayisi,denge,Basamaklı toplama olayının basamak sayısı,8,3–25,basamak,Kendi tasarımın; olay türüne göre değişir.,10.9.1

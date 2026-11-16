@@ -375,12 +375,18 @@ namespace CatRoyal.Cekirdek.Tasarim
         /// verilirse bağlı her kurtarma bölümünün eksikliği hata sayılır.
         /// </param>
         /// <param name="oneCekilenKurtarma">Deney grubunun öne çektiği kurtarma bölümleri (GDD 10.2.6).</param>
+        /// <param name="miniOyunlar">
+        /// Kurtarma bölümü numarası → fırlat-birleştir mini oyunu (GDD 10.2.7). Numarası burada olan kurtarma bölümü
+        /// mini oyunla oynanır: eşleştirme bölümü dosyası aranmaz, mini oyunun kendi kuralları denetlenir.
+        /// </param>
         public static List<BolumSorunu> PaketiDogrula(
             IEnumerable<BolumVerisi> bolumler,
             ParametreTablosu p,
             IReadOnlyDictionary<int, BolumVerisi>? kurtarmaBolumleri = null,
-            IReadOnlyList<int>? oneCekilenKurtarma = null)
+            IReadOnlyList<int>? oneCekilenKurtarma = null,
+            IReadOnlyDictionary<int, MiniOyun.FirlatBirlestirVerisi>? miniOyunlar = null)
         {
+            miniOyunlar ??= new Dictionary<int, MiniOyun.FirlatBirlestirVerisi>();
             var sirali = bolumler.OrderBy(b => b.Kimlik).ToList();
             var sorunlar = new List<BolumSorunu>();
             void Paket(SorunDuzeyi duzey, string kural, string mesaj) => sorunlar.Add(new BolumSorunu(duzey, "Paket", kural, mesaj));
@@ -416,9 +422,9 @@ namespace CatRoyal.Cekirdek.Tasarim
 
             int sonBolum = sirali[sirali.Count - 1].Kimlik;
             var tanitilan = TanitimiDenetle(sirali, p, bonus, tanitim, sorunlar);
-            if (kurtarmaBolumleri != null)
+            if (kurtarmaBolumleri != null || miniOyunlar.Count > 0)
             {
-                KurtarmayiDenetle(sirali, p, kurtarma, kurtarmaBolumleri, tanitilan, sonBolum, sorunlar);
+                KurtarmayiDenetle(sirali, p, kurtarma, kurtarmaBolumleri, miniOyunlar, tanitilan, sonBolum, sorunlar);
             }
 
             ZorRitmiDenetle(sirali, p, bonus, sorunlar);
@@ -543,7 +549,8 @@ namespace CatRoyal.Cekirdek.Tasarim
             List<BolumVerisi> sirali,
             ParametreTablosu p,
             KurtarmaTakvimi takvim,
-            IReadOnlyDictionary<int, BolumVerisi> kurtarmaBolumleri,
+            IReadOnlyDictionary<int, BolumVerisi>? kurtarmaBolumleri,
+            IReadOnlyDictionary<int, MiniOyun.FirlatBirlestirVerisi> miniOyunlar,
             Dictionary<string, int> tanitilan,
             int sonBolum,
             List<BolumSorunu> sorunlar)
@@ -555,6 +562,29 @@ namespace CatRoyal.Cekirdek.Tasarim
             {
                 string yer = "Kurtarma " + esleme.KurtarmaNo;
                 kullanilan.Add(esleme.KurtarmaNo);
+                if (miniOyunlar.TryGetValue(esleme.KurtarmaNo, out var miniOyun))
+                {
+                    sorunlar.AddRange(MiniOyun.FirlatBirlestirDogrulayici.Dogrula(miniOyun));
+                    if (miniOyun.Kimlik != esleme.KurtarmaNo)
+                    {
+                        sorunlar.Add(new BolumSorunu(
+                            SorunDuzeyi.Hata, yer, "10.2.7", $"bağlı mini oyun dosyası {miniOyun.Kimlik} kimliğini taşıyor."));
+                    }
+
+                    if (kurtarmaBolumleri != null && kurtarmaBolumleri.ContainsKey(esleme.KurtarmaNo))
+                    {
+                        sorunlar.Add(new BolumSorunu(
+                            SorunDuzeyi.Uyari, yer, "10.2.7", "hem eşleştirme bölümü hem mini oyun dosyası var; mini oyun oynanır."));
+                    }
+
+                    continue;
+                }
+
+                if (kurtarmaBolumleri == null)
+                {
+                    continue;
+                }
+
                 if (!kurtarmaBolumleri.TryGetValue(esleme.KurtarmaNo, out var veri))
                 {
                     sorunlar.Add(new BolumSorunu(
@@ -575,7 +605,8 @@ namespace CatRoyal.Cekirdek.Tasarim
                 }
             }
 
-            foreach (int no in kurtarmaBolumleri.Keys.Where(no => !kullanilan.Contains(no)).OrderBy(no => no))
+            var bagsiz = (kurtarmaBolumleri?.Keys ?? Enumerable.Empty<int>()).Concat(miniOyunlar.Keys).Distinct();
+            foreach (int no in bagsiz.Where(no => !kullanilan.Contains(no)).OrderBy(no => no))
             {
                 sorunlar.Add(new BolumSorunu(SorunDuzeyi.Uyari, "Kurtarma " + no, "10.2.1", "bu paketteki hiçbir ilerleme bölümüne bağlı değil."));
             }

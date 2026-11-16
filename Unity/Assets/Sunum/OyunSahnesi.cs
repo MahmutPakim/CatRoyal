@@ -5,6 +5,7 @@ using System.Linq;
 using CatRoyal.Cekirdek.Bolum;
 using CatRoyal.Cekirdek.Dinamik;
 using CatRoyal.Cekirdek.Meta;
+using CatRoyal.Cekirdek.MiniOyun;
 using CatRoyal.Cekirdek.Model;
 using CatRoyal.Cekirdek.Olaylar;
 using CatRoyal.Cekirdek.Veri;
@@ -39,6 +40,14 @@ namespace CatRoyal.Sunum
         {
             TakviyeTuru.TekHucre, TakviyeTuru.Satir, TakviyeTuru.Sutun, TakviyeTuru.Karistirma,
         };
+
+        /// <summary>Yalnızca fiziği denemek için; oyun içeriği değildir.</summary>
+        private const string DenemeMasasi = @"{ ""kimlik"": 1,
+            ""masa"": { ""genislik"": 6, ""yukseklik"": 9, ""kaybetmeCizgisi"": 7.2 },
+            ""yaricaplar"": [0.32, 0.42, 0.54, 0.68, 0.84, 1.02],
+            ""atisAgirliklari"": [5, 3, 1],
+            ""siparisler"": [{ ""seviye"": 4, ""adet"": 2 }, { ""seviye"": 5, ""adet"": 1 }],
+            ""nesneler"": [{ ""seviye"": 2, ""x"": 1.2, ""y"": 0.42, ""gizli"": true }, { ""seviye"": 3, ""x"": 4.6, ""y"": 0.54, ""gizli"": true }] }";
 
         private readonly ISaat _saat = new SistemSaati();
         private readonly HashSet<TakviyeTuru> _secilenTakviyeler = new HashSet<TakviyeTuru>();
@@ -541,6 +550,7 @@ namespace CatRoyal.Sunum
             float alt = yukseklik - 84f;
             GUI.Label(new Rect(x, alt, w, 22), $"Geliştirici — ulaşılan en yüksek bölüm: {_oyuncu.EnYuksekBolum}", _metin);
             float dugme = (w - 24f) / 4f;
+            if (GUI.Button(new Rect(x + w - 130f, alt - 4f, 130f, 26f), "Mini oyunu dene")) MiniOyunuDene();
             if (GUI.Button(new Rect(x, alt + 26, dugme, 30), "Önceki bölüm")) BolumOncesineGec(_bolumSirasi - 1);
             if (GUI.Button(new Rect(x + dugme + 8, alt + 26, dugme, 30), "Sonraki bölüm")) BolumOncesineGec(_bolumSirasi + 1);
             if (GUI.Button(new Rect(x + ((dugme + 8) * 2), alt + 26, dugme, 30), "Kapıları aç")) _oyuncu.EnYuksekBolum = 500;
@@ -548,6 +558,34 @@ namespace CatRoyal.Sunum
             {
                 _depo.Sil();
                 OyuncuyuYukle();
+            }
+        }
+
+        /// <summary>
+        /// Geliştirici kısayolu: fırlat-birleştir mini oyununu (GDD 10.8) bir deneme masasıyla açar. Deneme masası oyun
+        /// içeriği değildir ve sonucu oyuncuya işlenmez; gerçek mini oyun bölümleri kurtarma bölümlerine bölüm
+        /// paketiyle bağlanır (10.2.7).
+        /// </summary>
+        private void MiniOyunuDene()
+        {
+            try
+            {
+                var veri = FirlatBirlestirVerisi.Oku(DenemeMasasi);
+                enabled = false;
+                _gorunum.gameObject.SetActive(false);
+                FirlatBirlestirSahnesi.Ac(veri, _veri.Parametreler, (ulong)DateTime.UtcNow.Ticks, durum =>
+                {
+                    _gorunum.gameObject.SetActive(true);
+                    enabled = true;
+                    Bildir("Mini oyun denemesi: " + (durum == MiniOyunDurumu.Kazanildi ? "kazanıldı" : durum == MiniOyunDurumu.Kaybedildi ? "kaybedildi" : "çıkıldı") + ".");
+                });
+            }
+            catch (Exception hata)
+            {
+                enabled = true;
+                _gorunum.gameObject.SetActive(true);
+                Bildir(hata.Message);
+                Debug.LogException(hata);
             }
         }
 

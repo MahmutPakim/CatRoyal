@@ -4,9 +4,9 @@ Tarih: 2026-11-15. Dayanak: `docs/GDD.md` kural numaraları, `Cekirdek/` ve `Uni
 
 ## Mevcut durum özeti
 
-- **Çekirdek oynanış (GDD 2–7) büyük ölçüde tamam.** Eşleşme, özel taşlar, 10 kombinasyon, düşme/dolgu/karıştırma, engel arketipleri, hedefler, AK-01…AK-15 bayrakları yazılmış. `dotnet test`: 1167/1167 geçiyor; `test_vakalari.md`'deki bütün vakaların testi var.
+- **Çekirdek oynanış (GDD 2–7) büyük ölçüde tamam.** Eşleşme, özel taşlar, 10 kombinasyon, düşme/dolgu/karıştırma, engel arketipleri, hedefler, AK-01…AK-15 bayrakları yazılmış. `dotnet test`: 1203/1203 geçiyor; `test_vakalari.md`'deki bütün vakaların testi var.
 - **Meta (GDD 9) çekirdekte büyük ölçüde tamam (Aşama 3.1–3.6):** can, cüzdan, envanter, günlük ödül, alan inşası, sezonluk albüm, sezon/haftalık hat ve dönemleri, çarpan ve düzey seçimi, yarı dinamik zorluk ve beceri ölçümü, ek hamle teklifi, mağaza/teklifler, ilerleme kapıları, pencere kuyruğu. Eksik: reklam ve satın alma SDK'ları (3.7), ekranlar (S.10).
-- **Olaylar (GDD 10):** ortak altyapı var (Aşama 4): olay yöneticisi, basamaklı toplama şablonu, risk basamakları, çarpan etkinlikleri. Hız yarışı ve harita keşif (Aşama 5), takımlar, takım yarışı ve ortaklı atış (Aşama 6) yazıldı. Eksik: fırlat-birleştir mini oyunu (Aşama 7).
+- **Olaylar (GDD 10):** ortak altyapı var (Aşama 4): olay yöneticisi, basamaklı toplama şablonu, risk basamakları, çarpan etkinlikleri. Hız yarışı ve harita keşif (Aşama 5), takımlar, takım yarışı ve ortaklı atış (Aşama 6) yazıldı. Fırlat-birleştir mini oyununun kuralları ve kurtarma bölümüne bağlanması yazıldı (Aşama 7); Unity sahnesi editörde denenmedi.
 - **Bölüm içeriği (GDD 8):** doğrulayıcı, tanıtım/bonus/kurtarma takvimleri ve paket dağıtımının mantığı var (Aşama 2.1–2.7). İçerik yok: `veri/bolumler` altındaki 6 bölüm mekanik örneğidir ve tasarım kurallarını bilerek karşılamaz.
 - **Kalıcılık ve sunucu arayüzü var (Aşama 0):** `Oyuncu` kaydedilip yükleniyor (`OyuncuKaydi`, Unity'de `OyuncuDeposu`). Sunucu tarafı işaretli kısımlar `ISunucu` üzerinden geçiyor; şimdilik yalnızca yerel sahte uygulaması var, gerçek sunucu yok.
 - **Sunum:** Unity tarafı OnGUI prototipi. 13 `sunum_` parametresinin yalnızca 4'ü kullanılıyor. Meta ekranlarının çoğu yok.
@@ -216,6 +216,33 @@ Açık kalanlar:
 | 6.4 | Ortaklı atış: ortak daveti, bilye kaynakları, fizik atış tahtası, maskot basamakları, bilye dönüşümü | 10.6.1–10.6.6 |
 
 ## Aşama 7 — Fırlat-birleştir mini oyunu
+
+**Durum: kurallar çekirdekte tamamlandı (2026-11-16); Unity sahnesi yazıldı ama editörde oynanarak denenmedi; içerik yok.** Kod: `Cekirdek/MiniOyun/FirlatBirlestirVerisi.cs` (bölüm verisi, doğrulayıcı), `FirlatBirlestirOyunu.cs` (kurallar); `BolumAkisi.MiniOyunuBaslat/MiniOyunSonucunuIsle`, `KurtarmaAkisi.MiniOyunOynanir`, `BolumPaketiVerisi.MiniOyunBolumleri`, `BolumKitapligi.KurtarmaMiniOyunu`; `BolumDogrula` aracı `minioyun_NNN.json` dosyalarını da okur. Unity: `FirlatBirlestirSahnesi.cs`, `MasaNesnesiGorunumu.cs`. Testler: `Asama7Testleri`.
+
+**İş bölümü:** fizik Unity'dedir (2B fizik motoru); çekirdek fizik bilmez. Sahne temasları, kaybetme bölgesine giriş çıkışı ve geçen süreyi bildirir; hangi temasın birleşme olduğuna, siparişlere, gizli nesnelere, atış sırasına, otomatik atışa ve oyunun bitişine çekirdek karar verir. Bu yüzden kuralların hepsi fizik olmadan test edilir.
+
+Verilen kararlar (GDD'de yazmayanlar; 10.8.5 "bölüm ve nesne verileri kendi tasarımın"):
+
+- **Bağlama (10.2.7):** kurtarma bölümü numarası için bölüm paketinde bir mini oyun dosyası varsa o kurtarma bölümü mini oyunla oynanır; eşleştirme bölümü dosyası gerekmez. Ödül ve can kuralı aynıdır (10.2.4, 10.2.8): kazanınca kurtarma parası ve ilerleme, kaybedince ya da çıkınca can düşmez, bölüm tekrarlanır. Girişte can gerekir, çarpan işareti konur; başlangıç takviyesi yoktur.
+- **"Üretmek" birleştirmekle olur:** sipariş, o seviyede nesne birleşmeyle doğunca ilerler; atılan ya da masada hazır duran nesne sayılmaz. Üretilen nesne sonradan birleşip kaybolsa da sipariş geri gitmez. 1. seviye sipariş edilemez.
+- **Gizli nesne** birleşmez; kendisine değen iki nesne birleşince ortaya çıkar. Kazanmak için bütün siparişler tamamlanmış **ve** bütün gizli nesneler ortaya çıkarılmış olmalıdır.
+- **En yüksek seviyedeki iki nesne birleşmez.** En yüksek seviye atılamaz.
+- **"Takılı kalmak" (10.8.2):** nesne kaybetme çizgisinin üstünde kesintisiz `mini_oyun_kaybetme_bekleme_sn` kadar kalırsa oyun biter; düşerken bölgeden geçen nesne bitirmez.
+- **Otomatik atış (10.8.4):** bekleme süresi atışla sıfırlanır, nişanı oynatmak sıfırlamaz; atış son nişan alınan yere yapılır ve sayılır.
+- **Nişan ipucu (10.8.4):** `mini_oyun_nisan_ipucu_sn` kadar atış yapılmazsa, sıradaki nesneyle birleşebilecek masadaki en eski açık nesne işaretlenir.
+- **İki atış arasında** `mini_oyun_atis_araligi_sn` beklenir.
+- **Atış sayısı** yalnızca tutulur ve gösterilir (10.8.4); atış sınırı yoktur, oyun yalnızca kaybetme bölgesiyle kaybedilir.
+- **Atış sırası** tohumlu rastgeledir; seviye ağırlıkları bölüm verisindedir.
+- **Yeni parametreler:** `mini_oyun_nisan_ipucu_sn`, `mini_oyun_kaybetme_bekleme_sn`, `mini_oyun_atis_araligi_sn` (parametre sayısı 246 → 249).
+- **Bölüm verisi:** masa ölçüleri ve kaybetme çizgisi, seviye başına yarıçap, atış ağırlıkları, sipariş listesi, başlangıç nesneleri (gizli olabilir). Doğrulayıcı oynanamayan bölümü yakalar (masaya sığmayan ya da büyümeyen nesne, boş ya da ulaşılamaz sipariş, kaybetme bölgesinde ya da üst üste başlayan nesne).
+
+Açık kalanlar:
+
+- **Editörde denenmedi:** Unity betikleri motor kitaplıklarına karşı derleniyor ama sahne oynanmadı. Fizik ayarları (sürtünme, sekme, kütle, bırakma yüksekliği) ve birleşme hissi editörde ayarlanmalı.
+- **İçerik yok:** hiçbir kurtarma bölümüne mini oyun bağlı değil; mini oyun bölümleri elle tasarlanacak (2.8 ile birlikte). Unity'de bölüm öncesi ekranındaki "Mini oyunu dene" geliştirici düğmesi yalnızca fiziği denemek için gömülü bir deneme masası açar; sonucu oyuncuya işlenmez.
+- **Kurtarma akışına Unity bağlantısı yok:** sahne `KurtarmaAkisi`/`BolumKitapligi` kullanmıyor (Aşama 2 bağlantısı bekliyor); bağlanınca `MiniOyunOynanir` ise `FirlatBirlestirSahnesi.Ac` çağrılıp sonuç `MiniOyunSonucunuIsle`'ye verilecek.
+- **Süren mini oyun kaydedilmez:** uygulama kapanırsa oyun baştan başlar.
+- **Görseller, ses, geçiş efekti** yok (S.7, S.11); nesneler renkli daire.
 
 | # | İş | GDD |
 |---|---|---|
