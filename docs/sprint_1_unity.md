@@ -60,7 +60,7 @@ Bu oturumda yüklü beceriler ve hangi işte kullanılacakları. Beceri bir işi
 | K1 | UI çatısı | **uGUI + TextMeshPro** | Pakette hazır; tahtadan hedef simgesine uçuş gibi dünya–arayüz geçişleri ve animasyonlu pencereler için olgun yol | Gün 3 |
 | K2 | Ekranlar prefab mı, kodla mı kurulacak | **Prefab**; ilk hâlini bir editör betiği üretir, var olan prefabın üzerine yazmaz | Görseller gelince yerleşimi editörde elle düzeltebilirsiniz | Gün 3 |
 | K3 | Görsellerin yeri | `Assets/Resources/CatRoyal/Gorseller/<anahtar>.png`, ad kuralıyla | Dosyayı klasöre atmak yeter, editörde bağlama gerekmez. İndirilen tema paketleri (S.8) geldiğinde yalnız katalog değişir | Gün 2 |
-| K4 | Ekran yönü ve başvuru çözünürlüğü | **Yalnız dikey**, 1080×1920, genişliğe göre ölçek, güvenli alan desteği | Türün ve tahta boyutunun gereği | Gün 1 |
+| K4 | Ekran yönü ve başvuru çözünürlüğü | **Yalnız dikey**, 1080×1920, genişliğe göre ölçek (4:3 ve daha geniş ekranlarda taşmayı önlemek için yüksekliğe göre; S1-13), güvenli alan desteği | Türün ve tahta boyutunun gereği | Gün 1 |
 | K5 | Mini oyunun fizik ayarları | `parametreler.csv` içine `sunum_mini_oyun_*` satırları | Projenin kuralı: parametre koda ya da Unity varlığına gömülmez | Gün 2 |
 | K6 | Gerçek bölüm paketinin klasörü | `veri/paket_001/`; `veri/bolumler` örnek ve test verisi olarak kalır | Yol haritasındaki açık "yer kararı" | Gün 8 |
 | K7 | Ürün adı ve paket kimliği | "CatRoyal", `com.catroyal.oyun` | Yer tutucu; mağaza hesabı açılınca kesinleşir | Gün 1 |
@@ -202,8 +202,8 @@ Parametrelerin bağlanacağı olaylar:
 | **B-Katalog** | 1 | S1-08, 09, 10, 11 | `SekilUretici.cs`, `GorselKatalogu.cs` (yeni), `TahtaGorunumu.cs`, `FirlatBirlestirSahnesi.cs`, `Unity/Assets/Editor/Gorsel*`, `docs/gorsel_sartnamesi.md` | Dalga 0 kapandı |
 | **C-Çatı** | 1 | S1-12, 13, 14, 15, 16 | `OyunSahnesi.cs` (kalkar), `OyunKoku.cs`, `BolumDenetleyici.cs`, `Unity/Assets/Sunum/UI/Cati/`, `Unity/Assets/Editor/Prefab*` | Dalga 0 kapandı |
 | **D-Zamanlayıcı** | 1 | S1-26 | `Unity/Assets/Sunum/Zamanlama/` (yeni), testleri; gerekirse `Cekirdek/Olaylar/` ve onun çekirdek testi | Dalga 0 kapandı |
-| **E-Oyun ekranı** | 2 | S1-17, 18, 19, 23 | `Unity/Assets/Sunum/UI/Oyun/`, `BolumDenetleyici.cs` | Dalga 1 kapandı |
-| **F-Akış ekranları** | 2 | S1-20, 21, 22, 24 | `Unity/Assets/Sunum/UI/Akis/`, `Unity/Assets/Sunum/UI/Gelistirici/` | Dalga 1 kapandı |
+| **E-Oyun ekranı** | 2 | S1-17, 18, 19, 23 | `Unity/Assets/Sunum/UI/Oyun/`, `BolumDenetleyici.cs`, `OyunGostergesiEkrani.prefab` | Dalga 1 kapandı |
+| **F-Akış ekranları** | 2 | S1-20, 21, 22, 24 | `Unity/Assets/Sunum/UI/Akis/`, `Unity/Assets/Sunum/UI/Gelistirici/`, öteki ekran ve pencere prefabları | Dalga 1 kapandı |
 | **G-Animasyon** | 2 | S1-27, 28, 29 | `TahtaGorunumu.cs`, `Unity/Assets/Sunum/Zamanlama/` | Dalga 1 kapandı |
 | **H-İçerik** | 2 | S1-30, 31, 32, 33 | `OyunVerisi.cs`, `OyunKoku.cs`, `Unity/Assets/Sunum/Icerik/` (yeni) | Dalga 1 kapandı |
 | **I-Mini oyun arayüzü** (esnek) | 3 | S1-25 | `FirlatBirlestirSahnesi.cs`, `Unity/Assets/Sunum/UI/MiniOyun/` | Dalga 2 kapandı |
@@ -211,6 +211,9 @@ Parametrelerin bağlanacağı olaylar:
 Dalga 2'de iki sınır önceden çizilir, yoksa ajanlar çakışır:
 
 - **E ile G arasında:** hedef simgesine uçuşun (S1-18) kaynağı tahtadaki nesnedir. C-Çatı, Dalga 1'de `BolumDenetleyici` içine olay yayını koyar (`OlayOynatildi`, tahta konumundan ekran konumuna çeviri). E yalnız bu yayını dinler; `TahtaGorunumu.cs`'ye dokunmaz.
+- **E ile G arasında (Dalga 1 sonrası ek):** `BolumDenetleyici.OlayOynatildi` bugün bir hamlenin olaylarını oynatma başlarken topluca yayınlar. G-Animasyon, S1-27'de `TahtaGorunumu`'na her olayın oynatılmaya başladığını bildiren bir olay ekler; E yalnız `OlayOynatildi`'yi dinler; ikisini orkestratör birleştirmede bağlar.
+- **E ile H arasında:** mini oyunla oynanan kurtarma bölümünün akışını (S1-31) H, `Unity/Assets/Sunum/Icerik/` altında kendi sınıfında yazar; `BolumDenetleyici.cs`'e gereken bağlantıyı orkestratör birleştirmede ekler.
+- **E ile F arasında:** her biri ekranlarını kuran tek bir giriş noktası verir (`Baglan(OyunKoku)`); yeni ekranlar geçici `EskiArayuz.cs` ile yan yana yazılır. `EskiArayuz.cs` orkestratöründür: dört dal birleşip duman testi yeni arayüzde geçince onu orkestratör kaldırır. `TurkceMetinler.cs`'e her ajan yalnız kendi başlıklı bloğunu ekler.
 - **F ile H arasında:** C-Çatı, Dalga 1'de `IBolumKaynagi` arayüzünü tanımlar (sıradaki bölüm, kurtarma durumu, erişim). F ekranları bu arayüzü okur; H arayüzün gerçek uygulamasını yazar. `OyunKoku.cs` Dalga 2'de yalnız H'nindir.
 
 ### Dalgalar
