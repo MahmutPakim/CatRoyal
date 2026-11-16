@@ -5,8 +5,9 @@ using UnityEngine;
 namespace CatRoyal.Sunum
 {
     /// <summary>
-    /// İlk oynanabilir sürümün görselleri: şekiller çalışma anında, kodla çizilir. Hiçbir dış görsel kullanılmaz;
-    /// gerçek çizimler geldiğinde yalnızca bu sınıf değişir.
+    /// Yer tutucu şekiller: çalışma anında, kodla çizilir. Doğrudan kullanılmaz; yalnızca <see cref="GorselKatalogu"/>
+    /// anahtarın dosyası yokken buradan şekil alır. Gerçek çizimler Resources/Gorseller klasörüne konunca şekiller
+    /// otomatik olarak devreden çıkar.
     /// </summary>
     public static class SekilUretici
     {
