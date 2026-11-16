@@ -15,11 +15,11 @@ namespace CatRoyal.Sunum
     /// </summary>
     public sealed class OyuncuDeposu
     {
-        private readonly string _yol;
+        private string _yol;
         private string _sonYazilan;
 
         public OyuncuDeposu()
-            : this(Path.Combine(Application.persistentDataPath, "oyuncu.json"))
+            : this(null)
         {
         }
 
@@ -28,7 +28,11 @@ namespace CatRoyal.Sunum
             _yol = yol;
         }
 
-        public string Yol => _yol;
+        /// <summary>
+        /// Yol ilk kullanımda çözülür: depo bir MonoBehaviour alan başlatıcısında kurulabiliyor ve Unity,
+        /// <c>persistentDataPath</c>'in kurucu sırasında okunmasına izin vermiyor.
+        /// </summary>
+        public string Yol => _yol ??= Path.Combine(Application.persistentDataPath, "oyuncu.json");
 
         /// <summary>
         /// Kaydı yükler; kayıt yoksa yeni oyuncu kurar. Kayıt okunamıyorsa kenara alınır, yeni oyuncu kurulur ve
@@ -37,11 +41,11 @@ namespace CatRoyal.Sunum
         public Oyuncu Yukle(ParametreTablosu parametreler, DateTime simdi, out string uyari)
         {
             uyari = null;
-            if (File.Exists(_yol))
+            if (File.Exists(Yol))
             {
                 try
                 {
-                    string metin = File.ReadAllText(_yol);
+                    string metin = File.ReadAllText(Yol);
                     var oyuncu = OyuncuKaydi.Yukle(metin, parametreler, simdi);
                     _sonYazilan = metin;
                     return oyuncu;
@@ -69,15 +73,15 @@ namespace CatRoyal.Sunum
 
             try
             {
-                string gecici = _yol + ".gecici";
+                string gecici = Yol + ".gecici";
                 File.WriteAllText(gecici, metin);
-                if (File.Exists(_yol))
+                if (File.Exists(Yol))
                 {
-                    File.Replace(gecici, _yol, null);
+                    File.Replace(gecici, Yol, null);
                 }
                 else
                 {
-                    File.Move(gecici, _yol);
+                    File.Move(gecici, Yol);
                 }
 
                 _sonYazilan = metin;
@@ -94,9 +98,9 @@ namespace CatRoyal.Sunum
         /// <summary>Kaydı siler (geliştirici kısayolu).</summary>
         public void Sil()
         {
-            if (File.Exists(_yol))
+            if (File.Exists(Yol))
             {
-                File.Delete(_yol);
+                File.Delete(Yol);
             }
 
             _sonYazilan = null;
@@ -106,13 +110,13 @@ namespace CatRoyal.Sunum
         {
             try
             {
-                string hedef = _yol + ".bozuk";
+                string hedef = Yol + ".bozuk";
                 if (File.Exists(hedef))
                 {
                     File.Delete(hedef);
                 }
 
-                File.Move(_yol, hedef);
+                File.Move(Yol, hedef);
                 return "Eski dosya: " + hedef;
             }
             catch (Exception hata) when (hata is IOException || hata is UnauthorizedAccessException)
