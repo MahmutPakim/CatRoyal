@@ -1,0 +1,121 @@
+using System;
+using TMPro;
+using UnityEngine;
+
+namespace CatRoyal.Sunum.Cati
+{
+    /// <summary>
+    /// Arayüz görsellerinin anahtarları (GorselKatalogu şeması: <c>ui/&lt;ad&gt;</c>, K3). Çerçeveler dokuz dilimlidir.
+    /// Yeni bir arayüz görseli gerektiğinde anahtar buraya ve katalogdaki tanımlar listesine eklenir.
+    /// </summary>
+    public static class UiAnahtarlari
+    {
+        public const string Dugme = "ui/dugme";
+        public const string Panel = "ui/panel";
+        public const string SimgePara = "ui/simge_para";
+    }
+
+    /// <summary>
+    /// Yer tutucu arayüz teması (S1-13): renkler, yazı tipi, yazı boyutları, boşluklar ve çerçeve görselleri. Ekranlar
+    /// renk ve görseli doğrudan yazmaz, buradan alır; sanat geldiğinde yalnız bu sınıf ya da
+    /// <see cref="GorselKaynagi"/> değişir. Ölçüler tuval birimidir (1080 genişlik, K4).
+    ///
+    /// Görseller tek bir noktadan gelir: <see cref="Gorsel"/> → <see cref="GorselKaynagi"/>. Kaynak bağlı değilse ya
+    /// da dosya yoksa <see cref="Boya"/> düz renkli yer tutucu çizer. GorselKatalogu (B-Katalog) birleşince bağlantı
+    /// tek satırdır: <c>UiTema.Varsayilan.GorselKaynagi = GorselKatalogu.DosyaSprite;</c>
+    /// </summary>
+    public sealed class UiTema
+    {
+        /// <summary>Oyunun kullandığı tema. <see cref="EkranYoneticisi.Kur"/> başka bir tema verilmezse bunu kullanır.</summary>
+        public static UiTema Varsayilan { get; } = new UiTema();
+
+        // ------------------------------------------------------------------ Renkler (yer tutucu)
+
+        public Color Arkaplan { get; set; } = new Color(0.09f, 0.10f, 0.14f, 1f);
+        public Color Panel { get; set; } = new Color(0.17f, 0.19f, 0.26f, 1f);
+        public Color PanelKenari { get; set; } = new Color(0.36f, 0.40f, 0.52f, 1f);
+        public Color Dugme { get; set; } = new Color(0.25f, 0.55f, 0.95f, 1f);
+        public Color DugmeBasili { get; set; } = new Color(0.18f, 0.42f, 0.78f, 1f);
+        public Color DugmePasif { get; set; } = new Color(0.35f, 0.37f, 0.42f, 1f);
+        public Color DugmeMetni { get; set; } = Color.white;
+        public Color Metin { get; set; } = new Color(0.95f, 0.95f, 0.97f, 1f);
+        public Color SolukMetin { get; set; } = new Color(0.70f, 0.72f, 0.78f, 1f);
+        public Color Vurgu { get; set; } = new Color(1f, 0.80f, 0.25f, 1f);
+        public Color Olumlu { get; set; } = new Color(0.35f, 0.80f, 0.45f, 1f);
+        public Color Olumsuz { get; set; } = new Color(0.92f, 0.33f, 0.33f, 1f);
+
+        /// <summary>Pencerelerin arkasındaki karartma.</summary>
+        public Color Karartma { get; set; } = new Color(0f, 0f, 0f, 0.6f);
+
+        public Color BildirimArkaplani { get; set; } = new Color(0.05f, 0.06f, 0.09f, 0.9f);
+
+        // ------------------------------------------------------------------ Yazı
+
+        /// <summary>
+        /// Arayüz yazı tipi; null ise TextMesh Pro'nun varsayılanı. Türkçe karakterli yazı tipi S1-15'te bağlanır.
+        /// </summary>
+        public TMP_FontAsset YaziTipi { get; set; }
+
+        public float BaslikBoyutu { get; set; } = 64f;
+        public float GovdeBoyutu { get; set; } = 44f;
+        public float KucukBoyut { get; set; } = 34f;
+
+        // ------------------------------------------------------------------ Ölçüler (tuval birimi)
+
+        /// <summary>Ekran kenarından içeriğe boşluk.</summary>
+        public float KenarBoslugu { get; set; } = 32f;
+
+        /// <summary>Öğeler arası boşluk.</summary>
+        public float Aralik { get; set; } = 24f;
+
+        public float DugmeYuksekligi { get; set; } = 128f;
+
+        /// <summary>Pencere panelinin genişliği.</summary>
+        public float PencereGenisligi { get; set; } = 900f;
+
+        // ------------------------------------------------------------------ Görseller
+
+        /// <summary>
+        /// Arayüz görsellerinin TEK kaynağı: <c>ui/&lt;ad&gt;</c> anahtarından sprite; yoksa null. Bağlı değilse
+        /// (bugünkü durum) bütün çerçeveler düz renkli yer tutucudur.
+        /// </summary>
+        public Func<string, Sprite> GorselKaynagi { get; set; }
+
+        /// <summary>Anahtarın sprite'ı; kaynak bağlı değilse ya da dosya yoksa null.</summary>
+        public Sprite Gorsel(string anahtar) => GorselKaynagi?.Invoke(anahtar);
+
+        /// <summary>
+        /// Görüntüyü anahtarın görseliyle boyar: dosya varsa sprite (kenarlıysa dokuz dilimli) ve beyaz renk; yoksa
+        /// sprite'sız, <paramref name="yerTutucuRengi"/> renginde düz dikdörtgen.
+        /// </summary>
+        /// <returns>Dosyadan bir görsel konduysa true.</returns>
+        public bool Boya(UnityEngine.UI.Image hedef, string anahtar, Color yerTutucuRengi)
+        {
+            var sprite = Gorsel(anahtar);
+            if (sprite == null)
+            {
+                hedef.sprite = null;
+                hedef.type = UnityEngine.UI.Image.Type.Simple;
+                hedef.color = yerTutucuRengi;
+                return false;
+            }
+
+            hedef.sprite = sprite;
+            hedef.type = sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            hedef.color = Color.white;
+            return true;
+        }
+
+        /// <summary>Metne temanın yazı tipini ve rengini verir (yazı tipi null ise TMP varsayılanı kalır).</summary>
+        public void Yazdir(TMP_Text hedef, float boyut, Color renk)
+        {
+            if (YaziTipi != null)
+            {
+                hedef.font = YaziTipi;
+            }
+
+            hedef.fontSize = boyut;
+            hedef.color = renk;
+        }
+    }
+}
