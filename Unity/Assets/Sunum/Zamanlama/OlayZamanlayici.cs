@@ -208,8 +208,11 @@ namespace CatRoyal.Sunum.Zamanlama
             for (int i = adim.Ilk; i < adim.Son; i++) yield return olaylar[i];
         }
 
-        /// <summary>Olay bir bomba etkisi başlatıyorsa merkezi: halkaları sonraki adımlardadır.</summary>
-        private static Konum? BombaMerkezi(Olay olay)
+        /// <summary>
+        /// Olay bir bomba etkisi başlatıyorsa merkezi: halkaları sonraki adımlardadır (k. halka, olayın adımı + k).
+        /// Görünüm halka dalgasını bununla çizer.
+        /// </summary>
+        public static Konum? BombaMerkezi(Olay olay)
         {
             switch (olay)
             {

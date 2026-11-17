@@ -33,6 +33,28 @@ namespace CatRoyal.Sunum.Zamanlama
         /// <summary>Son olaydan sonra görünüm tahtayla eşitlenmeden önceki bekleme.</summary>
         public double Bitis { get; set; } = 0.05;
 
+        // ------------------------------------------------------------------ Efekt süreleri (S1-27)
+        // Aşağıdakiler olayların sırasını ya da başlangıcını değiştirmez; yalnız görünümdeki kısa efektlerin
+        // ömrüdür (TahtaGorunumu'nda zamanlama sabiti kalmasın diye burada).
+
+        /// <summary>Tahtadan kalkan taşın küçülerek kaybolması.</summary>
+        public double Kuculme { get; set; } = 0.12;
+
+        /// <summary>Vurulan hücrenin parlaması; bomba ve tahta temizleme halkasının dalgası da bu kadar sürer.</summary>
+        public double Parlama { get; set; } = 0.16;
+
+        /// <summary>Kombinasyonun merkezinde açılan büyük parlama.</summary>
+        public double KombinasyonParlamasi { get; set; } = 0.3;
+
+        /// <summary>Renk küresi ışınının ve uçan güdümlünün bıraktığı izin sönmesi.</summary>
+        public double IsinIzi { get; set; } = 0.16;
+
+        /// <summary>Hasar alan engelin sallanması.</summary>
+        public double Sallanma { get; set; } = 0.18;
+
+        /// <summary>İpucunda iki taşın sallanması (GDD 5.8.2).</summary>
+        public double IpucuSallanmasi { get; set; } = 0.18;
+
         /// <summary>Adımsız ve düşme olmayan bir olayın süresi; tahtada görünmeyen olaylarda 0.</summary>
         public double Sure(Olay olay)
         {
