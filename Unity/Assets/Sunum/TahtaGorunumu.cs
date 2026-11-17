@@ -21,18 +21,34 @@ namespace CatRoyal.Sunum
     {
         private readonly Dictionary<int, GameObject> _taslar = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, Konum> _tasKonumlari = new Dictionary<int, Konum>();
-        private readonly List<GameObject> _hucreSusleri = new List<GameObject>();
+        private readonly Dictionary<int, TasGorunusu> _tasGorunusleri = new Dictionary<int, TasGorunusu>();
+        private readonly Dictionary<Konum, HucreSusu> _hucreSusleri = new Dictionary<Konum, HucreSusu>();
         private readonly List<Animasyon> _animasyonlar = new List<Animasyon>();
         private readonly Dictionary<Konum, Hale> _haleler = new Dictionary<Konum, Hale>();
         private readonly List<(Konum Merkez, long Adim)> _bombaMerkezleri = new List<(Konum, long)>();
         private readonly HashSet<(Konum, long, long)> _cizilenHalkalar = new HashSet<(Konum, long, long)>();
 
+        // Nesne havuzu (S1-29): görünümün bütün nesneleri (taşlar, hücre süsleri, efektler ve parçaları) aynı yalın
+        // nesnedir (GameObject + SpriteRenderer); kalkan nesne yok edilmez, kapalı havuz köküne döner.
+        private readonly Stack<GameObject> _havuz = new Stack<GameObject>();
+        private readonly HashSet<GameObject> _havuzdakiler = new HashSet<GameObject>();
+
+        // Esitle'nin ara kapları (her çağrıda yeniden ayrılmasın).
+        private readonly Dictionary<int, (Tas Tas, Konum Konum)> _istenen = new Dictionary<int, (Tas, Konum)>();
+        private readonly List<int> _kalkacaklar = new List<int>();
+        private readonly HashSet<GameObject> _eslenenNesneler = new HashSet<GameObject>();
+
         private Tahta _tahta;
+        private Tahta _suslenenTahta;
         private Material _malzeme;
         private Transform _zeminKoku;
         private Transform _tasKoku;
         private Transform _ustKoku;
         private Transform _efektKoku;
+        private Transform _havuzKoku;
+
+        // OnDisable sırasında hiyerarşi değiştirilemez; o arada kalkan nesneler sonraki Esitle'de havuza döner.
+        private bool _kapaniyor;
 
         private OynatmaAkisi _akis;
         private double _saat;
@@ -60,6 +76,21 @@ namespace CatRoyal.Sunum
         /// <summary>Süren oynatmanın başından geçen süre (sn); oynatma yoksa 0.</summary>
         public double OynatmaSaati => _akis?.Saat ?? 0;
 
+        /// <summary>Görünümün bu güne dek oluşturduğu nesne sayısı (havuz boşken; S1-29 ölçümü).</summary>
+        internal int OlusturulanNesne { get; private set; }
+
+        /// <summary>Havuzda bekleyen nesne sayısı.</summary>
+        internal int HavuzdakiNesne => _havuz.Count;
+
+        /// <summary>
+        /// Geliştirme derlemesinde hamle sonunda görünüm tahtayla uyuşmadığı için verilen uyarı sayısı (S1-29).
+        /// Yayın derlemesinde denetim yapılmaz, hep 0'dır.
+        /// </summary>
+        internal int UyusmazlikUyarisi { get; private set; }
+
+        /// <summary>Uyuşmazlık uyarısının başı; testler günlükte bununla arar.</summary>
+        internal const string UyusmazlikUyarisiBasi = "TahtaGorunumu uyuşmazlığı";
+
         private SabitSureler Sabit => Zamanlayici?.SabitSureler ?? VarsayilanSabitler;
 
         private static readonly SabitSureler VarsayilanSabitler = new SabitSureler();
@@ -81,18 +112,25 @@ namespace CatRoyal.Sunum
                 _malzeme = new Material(golgelendirici);
             }
 
-            _zeminKoku = KokOlustur(_zeminKoku, "Zemin");
-            _tasKoku = KokOlustur(_tasKoku, "Taslar");
-            _ustKoku = KokOlustur(_ustKoku, "UstKatmanlar");
-            _efektKoku = KokOlustur(_efektKoku, "Efektler");
+            // Kökler bir kez kurulur; yeni bölümde (yeniden Kur) nesneler yok edilmez, Esitle farkı alır.
+            _zeminKoku = KokAl(_zeminKoku, "Zemin");
+            _tasKoku = KokAl(_tasKoku, "Taslar");
+            _ustKoku = KokAl(_ustKoku, "UstKatmanlar");
+            _efektKoku = KokAl(_efektKoku, "Efektler");
+            if (_havuzKoku == null)
+            {
+                _havuzKoku = KokAl(null, "Havuz");
+                _havuzKoku.gameObject.SetActive(false);
+            }
+
             Esitle();
         }
 
-        private Transform KokOlustur(Transform eski, string ad)
+        private Transform KokAl(Transform mevcut, string ad)
         {
-            if (eski != null)
+            if (mevcut != null)
             {
-                Destroy(eski.gameObject);
+                return mevcut;
             }
 
             var kok = new GameObject(ad).transform;
@@ -119,7 +157,12 @@ namespace CatRoyal.Sunum
 
         // ------------------------------------------------------------------ Eşitleme
 
-        /// <summary>Görünümü tahtanın o anki durumundan baştan kurar; süren efektler biter.</summary>
+        /// <summary>
+        /// Görünümü tahtanın o anki durumuna getirir; süren efektler biter. Fark alarak çalışır (S1-29): tahtada aynı
+        /// kimlikle ve aynı görünüşle duran taşın nesnesi korunur, yalnız yerine ve dinlenme ölçeğine getirilir;
+        /// kalkan taşlar ve efektler havuza döner, yeni taşlar havuzdan alınır. Hücre süslerinden yalnız değişen
+        /// hücreninkiler yenilenir.
+        /// </summary>
         public void Esitle()
         {
             _esitlemeBekliyor = false;
@@ -130,60 +173,149 @@ namespace CatRoyal.Sunum
 
             AnimasyonlariBitir();
 
-            // Sözlükteki taşlar ve küçülerek kalkmakta olanlar: taş kökünün bütün çocukları.
-            CocuklariYokEt(_tasKoku);
-            CocuklariYokEt(_efektKoku);
-            _taslar.Clear();
-            _tasKonumlari.Clear();
+            CocuklariIadeEt(_efektKoku);
             _haleler.Clear();
             HucreSusleriniYenile();
 
+            _istenen.Clear();
             foreach (var konum in _tahta.TumKonumlar())
             {
                 var tas = _tahta[konum].Tas;
                 if (_tahta[konum].Oynanabilir && tas != null)
+                {
+                    _istenen[tas.Kimlik] = (tas, konum);
+                }
+            }
+
+            // Tahtada olmayan, nesnesi kalmamış ya da görünüşü değişmiş taşlar kalkar.
+            _kalkacaklar.Clear();
+            foreach (var cift in _taslar)
+            {
+                if (!_istenen.TryGetValue(cift.Key, out var hedef)
+                    || !Canli(cift.Value)
+                    || !_tasGorunusleri.TryGetValue(cift.Key, out var gorunus)
+                    || !gorunus.Anahtar.Equals(GorunusAnahtari(hedef.Tas)))
+                {
+                    _kalkacaklar.Add(cift.Key);
+                }
+            }
+
+            foreach (int kimlik in _kalkacaklar)
+            {
+                Iade(_taslar[kimlik]);
+                _taslar.Remove(kimlik);
+                _tasKonumlari.Remove(kimlik);
+                _tasGorunusleri.Remove(kimlik);
+            }
+
+            // Taş kökünde eşlemesiz nesne kalmasın (küçülerek kalkan, kapanırken yarım kalan).
+            _eslenenNesneler.Clear();
+            foreach (var nesne in _taslar.Values)
+            {
+                _eslenenNesneler.Add(nesne);
+            }
+
+            for (int i = _tasKoku.childCount - 1; i >= 0; i--)
+            {
+                var cocuk = _tasKoku.GetChild(i).gameObject;
+                if (!_eslenenNesneler.Contains(cocuk))
+                {
+                    Iade(cocuk);
+                }
+            }
+
+            foreach (var cift in _istenen)
+            {
+                var (tas, konum) = cift.Value;
+                if (_taslar.TryGetValue(cift.Key, out var nesne))
+                {
+                    var gorunus = _tasGorunusleri[cift.Key];
+                    var t = nesne.transform;
+                    t.position = DunyaKonumu(konum);
+                    t.localScale = gorunus.Olcek;
+                    t.localRotation = gorunus.Donme;
+                    _tasKonumlari[cift.Key] = konum;
+                }
+                else
                 {
                     TasOlustur(tas, DunyaKonumu(konum), konum);
                 }
             }
         }
 
-        private static void CocuklariYokEt(Transform kok)
+        private void CocuklariIadeEt(Transform kok)
         {
             if (kok == null) return;
             for (int i = kok.childCount - 1; i >= 0; i--)
             {
-                Destroy(kok.GetChild(i).gameObject);
+                Iade(kok.GetChild(i).gameObject);
             }
         }
 
-        /// <summary>Hücre arka planları, zemin ve üst katmanlar tahtadan yeniden çizilir.</summary>
+        /// <summary>Bir hücrenin süsleri ve onları belirleyen tahta durumu (oynanabilirlik ve katmanlar).</summary>
+        private sealed class HucreSusu
+        {
+            public (bool, KatmanTanimi, int, KatmanTanimi, int) Anahtar;
+            public readonly List<GameObject> Nesneler = new List<GameObject>();
+        }
+
+        private static (bool, KatmanTanimi, int, KatmanTanimi, int) SusAnahtari(Hucre hucre) => (
+            hucre.Oynanabilir,
+            hucre.AltKatman?.Tanim, hucre.AltKatman?.Katman ?? 0,
+            hucre.UstKatman?.Tanim, hucre.UstKatman?.Katman ?? 0);
+
+        /// <summary>
+        /// Hücre arka planları, zemin ve üst katmanlar tahtadan çizilir; yalnız durumu değişen hücrelerinki yenilenir.
+        /// Görünüm başka bir tahtaya geçtiyse (yeni bölüm, yeni ekran) hepsi yenilenir.
+        /// </summary>
         private void HucreSusleriniYenile()
         {
-            foreach (var nesne in _hucreSusleri)
+            if (!ReferenceEquals(_suslenenTahta, _tahta))
             {
-                if (nesne != null) Destroy(nesne);
-            }
+                foreach (var sus in _hucreSusleri.Values)
+                {
+                    foreach (var nesne in sus.Nesneler) Iade(nesne);
+                }
 
-            _hucreSusleri.Clear();
+                _hucreSusleri.Clear();
+                _suslenenTahta = _tahta;
+            }
 
             foreach (var konum in _tahta.TumKonumlar())
             {
                 var hucre = _tahta[konum];
+                var anahtar = SusAnahtari(hucre);
+                if (_hucreSusleri.TryGetValue(konum, out var sus))
+                {
+                    if (sus.Anahtar.Equals(anahtar))
+                    {
+                        continue;
+                    }
+
+                    foreach (var nesne in sus.Nesneler) Iade(nesne);
+                    sus.Nesneler.Clear();
+                }
+                else
+                {
+                    sus = new HucreSusu();
+                    _hucreSusleri[konum] = sus;
+                }
+
+                sus.Anahtar = anahtar;
                 if (!hucre.Oynanabilir)
                 {
                     continue;
                 }
 
                 var merkez = DunyaKonumu(konum);
-                _hucreSusleri.Add(Sekil("Hucre", GorselKatalogu.HucreZemini(), merkez, -1, _zeminKoku));
+                sus.Nesneler.Add(Sekil("Hucre", GorselKatalogu.HucreZemini(), merkez, -1, _zeminKoku));
 
                 // Zemin katmanı hücre zemininin üstüne çizilir; katman sayısı dosyada gösterilmiyorsa noktalarla.
                 if (hucre.AltKatman != null)
                 {
                     var altGorsel = GorselKatalogu.Katman(hucre.AltKatman.Tanim, hucre.AltKatman.Katman);
                     var alt = Sekil("AltKatman", altGorsel, merkez, 0, _zeminKoku);
-                    _hucreSusleri.Add(alt);
+                    sus.Nesneler.Add(alt);
                     if (!hucre.AltKatman.Tanim.Yayilir && !altGorsel.KatmanliDosya)
                     {
                         NoktalariEkle(alt.transform, hucre.AltKatman.Katman, NoktaTuru.AltKatman, 1, -0.36f);
@@ -199,19 +331,117 @@ namespace CatRoyal.Sunum
                         NoktalariEkle(ust.transform, hucre.UstKatman.Katman, NoktaTuru.UstKatman, 21, 0.36f);
                     }
 
-                    _hucreSusleri.Add(ust);
+                    sus.Nesneler.Add(ust);
                 }
             }
         }
 
+        // ------------------------------------------------------------------ Nesne havuzu (S1-29)
+
+        /// <summary>Nesne kullanımda mı (yok edilmemiş ve havuzda değil)?</summary>
+        private bool Canli(GameObject nesne) => nesne != null && !_havuzdakiler.Contains(nesne);
+
+        /// <summary>Havuzdan yalın bir nesne alır (havuz boşsa oluşturur); yerel dönüşümü sıfırlanmış olarak verir.</summary>
+        private GameObject NesneAl(string ad, Transform ust)
+        {
+            GameObject nesne = null;
+            while (_havuz.Count > 0 && nesne == null)
+            {
+                nesne = _havuz.Pop();
+                if (nesne != null)
+                {
+                    _havuzdakiler.Remove(nesne);
+                }
+            }
+
+            if (nesne == null)
+            {
+                nesne = new GameObject(ad);
+                var yeni = nesne.AddComponent<SpriteRenderer>();
+                yeni.sharedMaterial = _malzeme;
+                OlusturulanNesne++;
+            }
+            else
+            {
+                nesne.name = ad;
+            }
+
+            var t = nesne.transform;
+            t.SetParent(ust, false);
+            t.localPosition = Vector3.zero;
+            t.localRotation = Quaternion.identity;
+            t.localScale = Vector3.one;
+            return nesne;
+        }
+
+        /// <summary>
+        /// Nesneyi (çocuklarıyla) havuza döndürür; süren animasyonları biter. İki kez döndürmek zararsızdır.
+        /// Görünüm kapanırken hiyerarşi değiştirilemediği için o anda hiçbir şey yapmaz: nesne kökünde kalır, sonraki
+        /// <see cref="Esitle"/> döndürür.
+        /// </summary>
+        private void Iade(GameObject nesne)
+        {
+            if (nesne == null || _havuzdakiler.Contains(nesne) || _kapaniyor)
+            {
+                return;
+            }
+
+            AnimasyonlariIptalEt(nesne);
+            if (_havuzKoku == null)
+            {
+                Destroy(nesne);
+                return;
+            }
+
+            var t = nesne.transform;
+            for (int i = t.childCount - 1; i >= 0; i--)
+            {
+                Iade(t.GetChild(i).gameObject);
+            }
+
+            t.SetParent(_havuzKoku, false);
+            _havuz.Push(nesne);
+            _havuzdakiler.Add(nesne);
+        }
+
         // ------------------------------------------------------------------ Taş nesneleri
+
+        /// <summary>
+        /// Taş nesnesinin neye göre çizildiği (görünüş anahtarı) ve dinlenme hâli. Anahtar yalnız görseli belirleyen
+        /// alanlardır: normal taşta renk, çizgide yön, engelde tanım ve kalan katman, öteki özel taşlarda tür.
+        /// </summary>
+        private readonly struct TasGorunusu
+        {
+            public TasGorunusu((TasTuru, int, Yon?, EngelTanimi, int) anahtar, Vector3 olcek, Quaternion donme)
+            {
+                Anahtar = anahtar;
+                Olcek = olcek;
+                Donme = donme;
+            }
+
+            public (TasTuru, int, Yon?, EngelTanimi, int) Anahtar { get; }
+
+            public Vector3 Olcek { get; }
+
+            public Quaternion Donme { get; }
+        }
+
+        private static (TasTuru, int, Yon?, EngelTanimi, int) GorunusAnahtari(Tas tas)
+        {
+            switch (tas.Tur)
+            {
+                case TasTuru.Normal: return (tas.Tur, tas.Renk, null, null, 0);
+                case TasTuru.Engel: return (tas.Tur, 0, null, tas.Engel, tas.Katman);
+                case TasTuru.Cizgi: return (tas.Tur, 0, tas.CizgiYonu, null, 0);
+                default: return (tas.Tur, 0, null, null, 0);
+            }
+        }
 
         private GameObject TasOlustur(Tas tas, Vector3 konum, Konum? hucre)
         {
-            if (_taslar.TryGetValue(tas.Kimlik, out var eski) && eski != null)
+            if (_taslar.TryGetValue(tas.Kimlik, out var eski))
             {
-                AnimasyonlariIptalEt(eski);
-                Destroy(eski);
+                Iade(eski);
             }
 
             GameObject nesne;
@@ -235,6 +465,7 @@ namespace CatRoyal.Sunum
             }
 
             _taslar[tas.Kimlik] = nesne;
+            _tasGorunusleri[tas.Kimlik] = new TasGorunusu(GorunusAnahtari(tas), nesne.transform.localScale, nesne.transform.localRotation);
             if (hucre.HasValue)
             {
                 _tasKonumlari[tas.Kimlik] = hucre.Value;
@@ -271,23 +502,23 @@ namespace CatRoyal.Sunum
         }
 
         /// <summary>Hasar alan engelin görünümünü kalan katmana göre yeniler (katmanlı dosya ya da noktalar).</summary>
-        private void EngelGorseliniYenile(GameObject nesne, EngelTanimi tanim, int katman)
+        private void EngelGorseliniYenile(int kimlik, GameObject nesne, EngelTanimi tanim, int katman)
         {
             var gorsel = GorselKatalogu.Engel(tanim, katman);
             var cizici = nesne.GetComponent<SpriteRenderer>();
             cizici.sprite = gorsel.Sprite;
             cizici.color = gorsel.Renk;
             nesne.transform.localScale = Vector3.one * gorsel.Olcek;
-            for (int i = nesne.transform.childCount - 1; i >= 0; i--)
-            {
-                Destroy(nesne.transform.GetChild(i).gameObject);
-            }
+            CocuklariIadeEt(nesne.transform);
 
             ParcalariEkle(nesne.transform, gorsel, cizici.sortingOrder);
             if (!gorsel.KatmanliDosya)
             {
                 NoktalariEkle(nesne.transform, katman, NoktaTuru.Engel, 12, 0f);
             }
+
+            _tasGorunusleri[kimlik] = new TasGorunusu(
+                (TasTuru.Engel, 0, null, tanim, katman), nesne.transform.localScale, nesne.transform.localRotation);
         }
 
         /// <summary>Kalan katman sayısını küçük noktalarla gösterir.</summary>
@@ -295,7 +526,7 @@ namespace CatRoyal.Sunum
         {
             for (int i = ust.childCount - 1; i >= 0; i--)
             {
-                if (ust.GetChild(i).name == "Nokta") Destroy(ust.GetChild(i).gameObject);
+                if (ust.GetChild(i).name == "Nokta") Iade(ust.GetChild(i).gameObject);
             }
 
             if (adet <= 1)
@@ -311,39 +542,39 @@ namespace CatRoyal.Sunum
             }
         }
 
-        /// <summary>Katalogdan gelen görseli çizen nesne; yer tutucunun ek parçaları alt nesne olarak eklenir.</summary>
+        /// <summary>
+        /// Katalogdan gelen görseli çizen nesne (havuzdan); yer tutucunun ek parçaları alt nesne olarak eklenir.
+        /// </summary>
         private GameObject Sekil(string ad, GorselKarsiligi gorsel, Vector3 konum, int sira, Transform ust)
         {
-            var nesne = new GameObject(ad);
-            nesne.transform.SetParent(ust, false);
+            var nesne = NesneAl(ad, ust);
             nesne.transform.position = konum;
             nesne.transform.localScale = Vector3.one * gorsel.Olcek;
-            var cizici = nesne.AddComponent<SpriteRenderer>();
-            cizici.sprite = gorsel.Sprite;
-            cizici.color = gorsel.Renk;
-            cizici.sortingOrder = sira;
-            cizici.sharedMaterial = _malzeme;
+            Ciz(nesne, gorsel.Sprite, gorsel.Renk, sira);
             ParcalariEkle(nesne.transform, gorsel, sira);
             return nesne;
+        }
+
+        private static void Ciz(GameObject nesne, Sprite sprite, Color renk, int sira)
+        {
+            var cizici = nesne.GetComponent<SpriteRenderer>();
+            cizici.sprite = sprite;
+            cizici.color = renk;
+            cizici.sortingOrder = sira;
         }
 
         private void ParcalariEkle(Transform ust, GorselKarsiligi gorsel, int sira)
         {
             foreach (var parca in gorsel.Parcalar)
             {
-                var alt = new GameObject(parca.Ad);
-                alt.transform.SetParent(ust, false);
+                var alt = NesneAl(parca.Ad, ust);
                 alt.transform.localScale = Vector3.one * parca.Olcek;
-                var cizici = alt.AddComponent<SpriteRenderer>();
-                cizici.sprite = parca.Sprite;
-                cizici.color = parca.Renk;
-                cizici.sortingOrder = sira + parca.SiraArtisi;
-                cizici.sharedMaterial = _malzeme;
+                Ciz(alt, parca.Sprite, parca.Renk, sira + parca.SiraArtisi);
             }
         }
 
         private GameObject TasNesnesi(int kimlik) =>
-            _taslar.TryGetValue(kimlik, out var nesne) && nesne != null ? nesne : null;
+            _taslar.TryGetValue(kimlik, out var nesne) && Canli(nesne) ? nesne : null;
 
         private int? HucredekiKimlik(Konum konum)
         {
@@ -364,31 +595,30 @@ namespace CatRoyal.Sunum
             return kimlik.HasValue ? TasNesnesi(kimlik.Value) : null;
         }
 
+        /// <summary>Taşı eşlemeden çıkarır; nesnesini döndürür (yoksa null).</summary>
+        private GameObject EslemedenCikar(int kimlik)
+        {
+            var nesne = TasNesnesi(kimlik);
+            _taslar.Remove(kimlik);
+            _tasKonumlari.Remove(kimlik);
+            _tasGorunusleri.Remove(kimlik);
+            return nesne;
+        }
+
         /// <summary>Hücrede görünen taşı hemen kaldırır (yerine yeni taş konacak).</summary>
         private void HucreyiBosalt(Konum konum)
         {
             var kimlik = HucredekiKimlik(konum);
-            if (!kimlik.HasValue)
+            if (kimlik.HasValue)
             {
-                return;
-            }
-
-            var nesne = TasNesnesi(kimlik.Value);
-            _taslar.Remove(kimlik.Value);
-            _tasKonumlari.Remove(kimlik.Value);
-            if (nesne != null)
-            {
-                AnimasyonlariIptalEt(nesne);
-                Destroy(nesne);
+                Iade(EslemedenCikar(kimlik.Value));
             }
         }
 
         /// <summary>Taş tahtadan kalktı: eşlemeden hemen çıkar, nesnesi küçülerek kaybolur.</summary>
         private void TasiKaldir(int kimlik, double bas)
         {
-            var nesne = TasNesnesi(kimlik);
-            _taslar.Remove(kimlik);
-            _tasKonumlari.Remove(kimlik);
+            var nesne = EslemedenCikar(kimlik);
             if (nesne != null)
             {
                 AnimasyonlariIptalEt(nesne);
@@ -427,7 +657,7 @@ namespace CatRoyal.Sunum
             akis.Atla(OlayiAtla);
             if (ReferenceEquals(_akis, akis))
             {
-                OynatmayiBitir();
+                OynatmayiBitir(akis);
             }
         }
 
@@ -457,7 +687,7 @@ namespace CatRoyal.Sunum
             akis.Ilerle(0, OlayiBaslat, OlayiAtla);
             if (ReferenceEquals(_akis, akis) && akis.Bitti)
             {
-                OynatmayiBitir();
+                OynatmayiBitir(akis);
             }
 
             return akis;
@@ -474,7 +704,7 @@ namespace CatRoyal.Sunum
                 akis.Ilerle(gecen, OlayiBaslat, OlayiAtla);
                 if (ReferenceEquals(_akis, akis) && akis.Bitti)
                 {
-                    OynatmayiBitir();
+                    OynatmayiBitir(akis);
                     return;
                 }
             }
@@ -493,8 +723,18 @@ namespace CatRoyal.Sunum
         private void OnDisable()
         {
             // Görünüm oynatma sürerken kapandı (bölümden çıkış): olaylar kaybolmaz, eşitleme açılınca yapılır.
-            // Kapanırken nesne oluşturulmaz (sahne kapanıyor olabilir).
-            OlaylariBosalt();
+            // Kapanırken nesne oluşturulmaz (sahne kapanıyor olabilir) ve hiyerarşi değiştirilmez: biten efektler
+            // yerinde kalır, açılınca Esitle havuza döndürür.
+            _kapaniyor = true;
+            try
+            {
+                OlaylariBosalt();
+            }
+            finally
+            {
+                _kapaniyor = false;
+            }
+
             Mesgul = false;
         }
 
@@ -513,7 +753,7 @@ namespace CatRoyal.Sunum
             _esitlemeBekliyor = true;
         }
 
-        private void OynatmayiBitir()
+        private void OynatmayiBitir(OynatmaAkisi akis)
         {
             _akis = null;
             AnimasyonlariBitir();
@@ -529,6 +769,15 @@ namespace CatRoyal.Sunum
                 Debug.LogException(hata);
             }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Oynatma bütünüyle oynandıysa ve görünüm aynı tahtada kaldıysa animasyonların sonu tahtayla aynı olmalı.
+            // Atlanan olaylar ve ekran değişimi (yeni tahta) eşitlemeyle kapanır; onlarda uyuşmazlık beklenir.
+            if (!akis.Atlandi && (guncel == null || ReferenceEquals(guncel, _tahta)))
+            {
+                UyusmazligiDenetle();
+            }
+#endif
+
             if (guncel != null)
             {
                 _tahta = guncel;
@@ -537,6 +786,87 @@ namespace CatRoyal.Sunum
             Esitle();
             Mesgul = false;
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>
+        /// Geliştirme denetimi (S1-29): hamle sonunda, eşitlemeden önce görünümdeki taşları tahtayla karşılaştırır.
+        /// Uyuşmazlık varsa tek bir özet uyarı verir (Esitle düzeltir); oyunun gidişini etkilemez.
+        /// </summary>
+        private void UyusmazligiDenetle()
+        {
+            if (_tahta == null)
+            {
+                return;
+            }
+
+            int eksik = 0, yanlisYer = 0, yanlisGorunus = 0, fazla = 0, tahtadaki = 0;
+            var ornekler = new List<string>();
+            void Ornek(string metin)
+            {
+                if (ornekler.Count < 3) ornekler.Add(metin);
+            }
+
+            foreach (var konum in _tahta.TumKonumlar())
+            {
+                var tas = _tahta[konum].Tas;
+                if (!_tahta[konum].Oynanabilir || tas == null)
+                {
+                    continue;
+                }
+
+                tahtadaki++;
+                var nesne = TasNesnesi(tas.Kimlik);
+                if (nesne == null)
+                {
+                    eksik++;
+                    Ornek($"{konum} {tas} görünümde yok");
+                }
+                else if (!_tasKonumlari.TryGetValue(tas.Kimlik, out var hucre) || hucre != konum
+                         || (nesne.transform.position - DunyaKonumu(konum)).sqrMagnitude > 1e-4f)
+                {
+                    yanlisYer++;
+                    Ornek($"{konum} {tas} görünümde başka yerde");
+                }
+                else if (!_tasGorunusleri.TryGetValue(tas.Kimlik, out var gorunus) || !gorunus.Anahtar.Equals(GorunusAnahtari(tas)))
+                {
+                    yanlisGorunus++;
+                    Ornek($"{konum} {tas} eski görünüşte");
+                }
+            }
+
+            foreach (var cift in _taslar)
+            {
+                if (Canli(cift.Value) && !TahtadaMi(cift.Key))
+                {
+                    fazla++;
+                    Ornek($"kimlik {cift.Key} tahtada yok");
+                }
+            }
+
+            if (eksik + yanlisYer + yanlisGorunus + fazla == 0)
+            {
+                return;
+            }
+
+            UyusmazlikUyarisi++;
+            Debug.LogWarning(
+                $"{UyusmazlikUyarisiBasi}: hamle sonunda görünüm tahtayla aynı değil ({tahtadaki} taş; eksik {eksik}, " +
+                $"yanlış yer {yanlisYer}, yanlış görünüş {yanlisGorunus}, fazla {fazla}). Örnek: {string.Join("; ", ornekler)}. " +
+                "Eşitleme düzeltti; oynatma bu olayları eksik çiziyor.",
+                this);
+        }
+
+        private bool TahtadaMi(int kimlik)
+        {
+            foreach (var konum in _tahta.TumKonumlar())
+            {
+                var tas = _tahta[konum].Tas;
+                if (tas != null && tas.Kimlik == kimlik && _tahta[konum].Oynanabilir) return true;
+            }
+
+            return false;
+        }
+#endif
 
         private void OlayiBaslat(OlayZamani kayit)
         {
@@ -702,7 +1032,7 @@ namespace CatRoyal.Sunum
                     }
                     else if (engel != null)
                     {
-                        EngelGorseliniYenile(engel, hasar.Engel.Engel, hasar.KalanKatman);
+                        EngelGorseliniYenile(hasar.Engel.Kimlik, engel, hasar.Engel.Engel, hasar.KalanKatman);
                         Salla(engel, bas, Sabit.Sallanma);
                     }
 
@@ -785,7 +1115,7 @@ namespace CatRoyal.Sunum
             {
                 dalga.transform.localScale = Vector3.one * Mathf.Lerp(ilk, son, oran);
                 cizici.color = new Color(renk.r, renk.g, renk.b, 0.3f * (1f - oran));
-            }, () => Destroy(dalga));
+            }, () => Iade(dalga));
         }
 
         private void Parlat(Konum konum, Color renk, float olcek, double bas, double sure)
@@ -796,7 +1126,7 @@ namespace CatRoyal.Sunum
             var cizici = parlama.GetComponent<SpriteRenderer>();
             AnimasyonEkle(parlama, bas, sure,
                 oran => cizici.color = new Color(renk.r, renk.g, renk.b, renk.a * (1f - oran)),
-                () => Destroy(parlama));
+                () => Iade(parlama));
         }
 
         /// <summary>Kombinasyonun merkezinde büyüyüp sönen beyaz parlama: iki taşın birleştiği an.</summary>
@@ -809,7 +1139,7 @@ namespace CatRoyal.Sunum
             {
                 parlama.transform.localScale = Vector3.one * (gorsel.Olcek * Mathf.Lerp(1f, 2.6f, oran));
                 cizici.color = new Color(1f, 1f, 1f, 0.9f * (1f - oran));
-            }, () => Destroy(parlama));
+            }, () => Iade(parlama));
         }
 
         /// <summary>Tahtaya yeni taş konur (doğum, yayılan tehlike, fırlatılan küre, takviye) ve büyüyerek belirir.</summary>
@@ -827,14 +1157,7 @@ namespace CatRoyal.Sunum
         {
             if (donusum.EskiTas != null)
             {
-                var eski = TasNesnesi(donusum.EskiTas.Kimlik);
-                _taslar.Remove(donusum.EskiTas.Kimlik);
-                _tasKonumlari.Remove(donusum.EskiTas.Kimlik);
-                if (eski != null)
-                {
-                    AnimasyonlariIptalEt(eski);
-                    Destroy(eski);
-                }
+                Iade(EslemedenCikar(donusum.EskiTas.Kimlik));
             }
 
             HucreyiBosalt(donusum.Konum);
@@ -890,7 +1213,7 @@ namespace CatRoyal.Sunum
             var yeniRenk = GorselKatalogu.Tas(secim.Renk).Renk;
             yeniRenk.a = 0.75f;
 
-            if (!_haleler.TryGetValue(secim.KureHucresi, out var hale) || hale.Nesne == null)
+            if (!_haleler.TryGetValue(secim.KureHucresi, out var hale) || !Canli(hale.Nesne))
             {
                 var gorsel = GorselKatalogu.Parlama();
                 var nesne = Sekil("RenkHalesi", gorsel, DunyaKonumu(secim.KureHucresi), 9, _efektKoku);
@@ -924,7 +1247,7 @@ namespace CatRoyal.Sunum
             }
 
             _haleler.Remove(konum);
-            if (hale.Nesne == null)
+            if (!Canli(hale.Nesne))
             {
                 return;
             }
@@ -935,7 +1258,7 @@ namespace CatRoyal.Sunum
             var nesne = hale.Nesne;
             AnimasyonEkle(nesne, bas, Sabit.Kuculme,
                 oran => cizici.color = new Color(renk.r, renk.g, renk.b, renk.a * (1f - oran)),
-                () => Destroy(nesne));
+                () => Iade(nesne));
         }
 
         /// <summary>Renk küresinin ışını (GDD 3.5.4): küreden hedefe uzanan ve sönen ışık; ardışık ışınlar tek tek görünür.</summary>
@@ -950,7 +1273,7 @@ namespace CatRoyal.Sunum
             var renk = gorsel.Renk;
             AnimasyonEkle(nesne, bas, Sabit.IsinIzi,
                 oran => cizici.color = new Color(renk.r, renk.g, renk.b, renk.a * (1f - oran)),
-                () => Destroy(nesne));
+                () => Iade(nesne));
         }
 
         /// <summary>
@@ -975,7 +1298,7 @@ namespace CatRoyal.Sunum
                 {
                     ucan.transform.position = a + (Vector3.up * oran);
                     cizici.color = new Color(renk.r, renk.g, renk.b, renk.a * (1f - oran));
-                }, () => Destroy(ucan));
+                }, () => Iade(ucan));
                 return;
             }
 
@@ -986,20 +1309,22 @@ namespace CatRoyal.Sunum
             var izRengi = VurusRengi(VurusTuru.Gudumlu);
             AnimasyonEkle(iz, bas, Math.Max(sure, Sabit.IsinIzi),
                 oran => izCizici.color = new Color(izRengi.r, izRengi.g, izRengi.b, 0.5f * (1f - oran)),
-                () => Destroy(iz));
+                () => Iade(iz));
 
             AnimasyonEkle(ucan, bas, sure, oran =>
             {
                 // Hafif yay: ortada yarım hücre yukarıda.
                 ucan.transform.position = Vector3.Lerp(a, b, oran) + (Vector3.up * (0.5f * Mathf.Sin(oran * Mathf.PI)));
-            }, () => Destroy(ucan));
+            }, () => Iade(ucan));
         }
 
         /// <summary>
-        /// Düşme (GDD 5.1.4): taş çizelgedeki başlangıcında durgun başlar, <see cref="SunumSureleri.DusmeMesafesi"/> kadar
-        /// yol alır, çizelgedeki süre sonunda oturur. Yol, çizelgenin <see cref="OlayZamani.Mesafe"/>'sidir: bir sütunun
-        /// taşları aynı yolu aynı anda alır, böylece sütun bir bütün olarak iner. S1-28 yalnız eğriyi ve oturma esnemesini
-        /// değiştirir.
+        /// Düşme (GDD 5.1.4, S1-28): taş çizelgedeki başlangıcında durgun başlar, <see cref="SunumSureleri.DusmeMesafesi"/>
+        /// kadar yol alır (ivme <c>sunum_dusme_ivmesi</c>, hız en çok <c>sunum_dusme_azami_hizi</c>), çizelgedeki süre
+        /// sonunda oturur. Yol, çizelgenin <see cref="OlayZamani.Mesafe"/>'sidir: bir sütunun taşları aynı yolu aynı anda
+        /// alır, böylece sütun bir bütün olarak iner. Oturunca <see cref="SabitSureler.InisEsnemesi"/> boyunca yanlara
+        /// yayılıp basılarak esner (genlik <see cref="SabitSureler.InisEsnemeGenligi"/>); bu sırada başka bir ölçek
+        /// hareketi (küre beklemesi vb.) sürüyorsa esnemez.
         /// </summary>
         private void Dus(OlayZamani kayit, double bas)
         {
@@ -1045,12 +1370,61 @@ namespace CatRoyal.Sunum
             double gorunenYol = Math.Min(yol, mesafe);
             double sure = kayit.Sure;
             var sureler = Zamanlayici.Sureler;
-            AnimasyonEkle(nesne, bas, sure, oran =>
+
+            // İniş esnemesi taşın dinlenme ölçeğinden yapılır (belirirken düşen taş o an küçük olabilir).
+            double esneme = Math.Max(0, Sabit.InisEsnemesi);
+            float genlik = (float)Sabit.InisEsnemeGenligi;
+            double toplam = sure + esneme;
+            var dinlenme = _tasGorunusleri.TryGetValue(tas.Kimlik, out var gorunus) ? gorunus.Olcek : nesne.transform.localScale;
+
+            // Dikey çizgi 90° dönüktür: yerel x ekranda dikeydir.
+            bool donuk = Mathf.Abs(Mathf.DeltaAngle(nesne.transform.localEulerAngles.z, 0f)) > 45f;
+            bool? esnesin = null;
+            bool esnedi = false;
+            void DinlenmeyeDon()
             {
-                double kalan = mesafe - Math.Min(sureler.DusmeMesafesi(oran * sure), mesafe);
-                float u = gorunenYol <= 0 ? 0f : (float)(Math.Min(kalan, gorunenYol) / gorunenYol);
-                nesne.transform.position = Vector3.Lerp(son, baslangic, u);
-            }, () => nesne.transform.position = son, konum: true);
+                if (esnedi && nesne != null) nesne.transform.localScale = dinlenme;
+                esnedi = false;
+            }
+
+            AnimasyonEkle(nesne, bas, toplam, oran =>
+            {
+                double t = oran * toplam;
+                if (t < sure)
+                {
+                    double kalan = mesafe - Math.Min(sureler.DusmeMesafesi(t), mesafe);
+                    float u = gorunenYol <= 0 ? 0f : (float)(Math.Min(kalan, gorunenYol) / gorunenYol);
+                    nesne.transform.position = Vector3.Lerp(son, baslangic, u);
+                    return;
+                }
+
+                nesne.transform.position = son;
+                esnesin ??= genlik > 0 && esneme > 0 && !BaskaOlcekAnimasyonuVar(nesne);
+                if (esnesin == true)
+                {
+                    float e = genlik * Mathf.Sin((float)Math.Min(1.0, (t - sure) / esneme) * Mathf.PI);
+                    float yatay = 1f + e, dikey = 1f - e;
+                    nesne.transform.localScale = donuk
+                        ? new Vector3(dinlenme.x * dikey, dinlenme.y * yatay, dinlenme.z)
+                        : new Vector3(dinlenme.x * yatay, dinlenme.y * dikey, dinlenme.z);
+                    esnedi = true;
+                }
+            }, () =>
+            {
+                nesne.transform.position = son;
+                DinlenmeyeDon();
+            }, konum: true, iptal: DinlenmeyeDon);
+        }
+
+        /// <summary>Nesnenin konum dışı (ölçek) bir animasyonu sürüyor mu?</summary>
+        private bool BaskaOlcekAnimasyonuVar(GameObject nesne)
+        {
+            foreach (var animasyon in _animasyonlar)
+            {
+                if (animasyon.Nesne == nesne && !animasyon.Konum) return true;
+            }
+
+            return false;
         }
 
         private void YerDegistir(Konum a, Konum b, bool geriDon, double bas, double sure)
@@ -1086,7 +1460,7 @@ namespace CatRoyal.Sunum
             var baslangic = nesne.transform.localScale;
             AnimasyonEkle(nesne, bas, sure,
                 oran => nesne.transform.localScale = baslangic * (1f - oran),
-                () => Destroy(nesne));
+                () => Iade(nesne));
         }
 
         private void Buyut(GameObject nesne, double bas, double sure)
@@ -1144,6 +1518,9 @@ namespace CatRoyal.Sunum
 
             /// <summary>Nesnenin konumunu süren animasyon (yer değiştirme, sallanma, düşme, uçuş).</summary>
             public bool Konum;
+
+            /// <summary>Animasyon bitmeden bırakılınca (iptal) nesneyi dinlenme hâline döndürür; çoğunda yok.</summary>
+            public Action Iptal;
         }
 
         private sealed class Hale
@@ -1160,14 +1537,18 @@ namespace CatRoyal.Sunum
             public float Olcek { get; }
         }
 
-        private void AnimasyonEkle(GameObject nesne, double bas, double sure, Action<float> adim, Action son, bool konum = false)
+        private void AnimasyonEkle(
+            GameObject nesne, double bas, double sure, Action<float> adim, Action son, bool konum = false, Action iptal = null)
         {
-            if (nesne == null)
+            if (!Canli(nesne))
             {
                 return;
             }
 
-            var animasyon = new Animasyon { Nesne = nesne, Baslangic = bas, Sure = sure, Adim = adim, Son = son, Konum = konum };
+            var animasyon = new Animasyon
+            {
+                Nesne = nesne, Baslangic = bas, Sure = sure, Adim = adim, Son = son, Konum = konum, Iptal = iptal,
+            };
 
             // İlk kare hemen uygulanır: nesne bir kare bile animasyonsuz hâlde görünmesin.
             if (!AnimasyonuIlerlet(animasyon))
@@ -1179,7 +1560,7 @@ namespace CatRoyal.Sunum
         /// <returns>Animasyon bittiyse true.</returns>
         private bool AnimasyonuIlerlet(Animasyon animasyon)
         {
-            if (animasyon.Nesne == null)
+            if (!Canli(animasyon.Nesne))
             {
                 return true;
             }
@@ -1222,7 +1603,8 @@ namespace CatRoyal.Sunum
                 _animasyonlar.Clear();
                 foreach (var animasyon in kopya)
                 {
-                    if (animasyon.Nesne == null) continue;
+                    // Önceki animasyonun sonu nesneyi havuza döndürmüş olabilir.
+                    if (!Canli(animasyon.Nesne)) continue;
                     animasyon.Adim?.Invoke(1f);
                     animasyon.Son?.Invoke();
                 }
@@ -1233,7 +1615,15 @@ namespace CatRoyal.Sunum
         private void AnimasyonlariIptalEt(GameObject nesne, bool yalnizKonum = false)
         {
             if (nesne == null) return;
-            _animasyonlar.RemoveAll(a => a.Nesne == nesne && (!yalnizKonum || a.Konum));
+            for (int i = _animasyonlar.Count - 1; i >= 0; i--)
+            {
+                var animasyon = _animasyonlar[i];
+                if (animasyon.Nesne == nesne && (!yalnizKonum || animasyon.Konum))
+                {
+                    _animasyonlar.RemoveAt(i);
+                    animasyon.Iptal?.Invoke();
+                }
+            }
         }
     }
 }

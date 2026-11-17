@@ -53,7 +53,10 @@ namespace CatRoyal.Sunum.Zamanlama
         /// <summary>Olay listesiyle aynı sırada; <c>Olaylar[i].Olay</c> listenin i. olayıdır.</summary>
         public IReadOnlyList<OlayZamani> Olaylar { get; }
 
-        /// <summary>Son animasyon bitip görünüm tahtayla eşitlenene kadar geçen süre.</summary>
+        /// <summary>
+        /// Son animasyon bitip görünüm tahtayla eşitlenene kadar geçen süre: son olayın bitişi + <see cref="SabitSureler.Bitis"/>,
+        /// düşmede en geç oturmanın iniş esnemesi (<see cref="SabitSureler.InisEsnemesi"/>) bundan uzunsa onun sonu.
+        /// </summary>
         public double ToplamSure { get; }
 
         public OlayZamani this[int sira] => Olaylar[sira];

@@ -16,7 +16,8 @@ namespace CatRoyal.Sunum.Testler.Animasyon
     /// S1-27: özel taşlar ve kombinasyonlar çizelgeyle oynatılır. Her senaryoda (1) oynatma sürerken görünümde her
     /// hücreyi en çok bir taş tutar, (2) her olay <see cref="TahtaGorunumu.OlayBasladi"/> ile tam bir kez, liste
     /// sırasıyla ve çizelgedeki başlangıcında (en çok bir kare sonra) bildirilir, (3) hamle sonunda görünüm tahtayla
-    /// aynıdır. Tahtalar çalışma anında kurulur.
+    /// aynıdır. S1-29: (4) hamle boyunca hiçbir nesne yok edilmez (havuz), (5) geliştirme uyuşmazlık uyarısı çıkmaz:
+    /// oynatmanın sonu eşitlemeden önce de tahtayla aynıdır. Tahtalar çalışma anında kurulur.
     /// </summary>
     public class AnimasyonUyumTestleri
     {
@@ -155,8 +156,29 @@ namespace CatRoyal.Sunum.Testler.Animasyon
             Assert.That(beklenen(olaylar), Is.True, "Çekirdek beklenen olayları üretmedi: " +
                 string.Join(", ", olaylar.Select(o => o.GetType().Name).Distinct()));
 
-            yield return OynatVeDenetle(_d, olaylar);
-            yield return _d.UyumuDogrula("hamle sonu");
+            var once = _d.NesneKimlikleri();
+            int uyari = 0;
+            void Dinle(string ileti, string iz, LogType tur)
+            {
+                if (ileti.StartsWith(TahtaGorunumu.UyusmazlikUyarisiBasi)) uyari++;
+            }
+
+            Application.logMessageReceived += Dinle;
+            try
+            {
+                yield return OynatVeDenetle(_d, olaylar);
+                yield return _d.UyumuDogrula("hamle sonu");
+            }
+            finally
+            {
+                Application.logMessageReceived -= Dinle;
+            }
+
+            var (olusturulan, yokEdilen) = AnimasyonDuzenegi.NesneFarki(once, _d.NesneKimlikleri());
+            TestContext.Out.WriteLine($"hamle: {olusturulan} nesne oluşturuldu (havuz ısınması), {yokEdilen} yok edildi; havuzda {_d.Gorunum.HavuzdakiNesne}");
+            Assert.That(yokEdilen, Is.EqualTo(0), "Hamle boyunca nesne yok edilmemeli (havuz)");
+            Assert.That(_d.Gorunum.UyusmazlikUyarisi, Is.EqualTo(0), "Uyuşmazlık uyarısı çıkmamalı");
+            Assert.That(uyari, Is.EqualTo(0), "Günlükte uyuşmazlık uyarısı çıkmamalı");
         }
 
         /// <summary>

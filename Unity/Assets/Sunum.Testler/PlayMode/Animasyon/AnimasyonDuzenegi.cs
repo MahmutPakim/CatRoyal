@@ -99,6 +99,16 @@ namespace CatRoyal.Sunum.Testler.Animasyon
         public Transform EfektKoku => (Transform)typeof(TahtaGorunumu).GetField("_efektKoku", Ozel).GetValue(Gorunum);
 
         /// <summary>
+        /// Görünümün altındaki bütün nesnelerin (havuzdakiler dahil) Unity kimlikleri. İki an arasındaki farkı
+        /// <see cref="NesneFarki"/> verir: yeni kimlik = oluşturulan, kaybolan kimlik = yok edilen nesne (S1-29).
+        /// </summary>
+        public HashSet<int> NesneKimlikleri() =>
+            new HashSet<int>(Gorunum.GetComponentsInChildren<Transform>(true).Select(t => t.gameObject.GetInstanceID()));
+
+        public static (int Olusturulan, int YokEdilen) NesneFarki(HashSet<int> once, HashSet<int> sonra) =>
+            (sonra.Count(k => !once.Contains(k)), once.Count(k => !sonra.Contains(k)));
+
+        /// <summary>
         /// Oynatma sürerken her an geçerli olması gereken eşleme kuralı: görünümde bir hücreyi en çok bir taş tutar
         /// ve eşlenen her taşın nesnesi vardır.
         /// </summary>

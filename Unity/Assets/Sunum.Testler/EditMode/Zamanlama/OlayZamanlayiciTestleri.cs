@@ -415,7 +415,11 @@ namespace CatRoyal.Sunum.Testler.Zamanlama
             Assert.That(cizelge[0].Mesafe, Is.EqualTo(8));
             Assert.That(cizelge[1].Mesafe, Is.EqualTo(1));
             Assert.That(cizelge[0].Bitis, Is.GreaterThan(cizelge[1].Bitis));
-            Assert.That(cizelge.ToplamSure, Is.EqualTo(cizelge[0].Bitis + Zamanlayici().SabitSureler.Bitis).Within(Pay));
+            var sabit = Zamanlayici().SabitSureler;
+            Assert.That(
+                cizelge.ToplamSure,
+                Is.EqualTo(cizelge[0].Bitis + Math.Max(sabit.Bitis, sabit.InisEsnemesi)).Within(Pay),
+                "Oynatma son oturan taşın iniş esnemesi bitmeden bitmez (S1-28).");
         }
 
         [Test]

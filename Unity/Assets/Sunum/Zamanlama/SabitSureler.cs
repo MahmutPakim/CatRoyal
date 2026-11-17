@@ -55,6 +55,16 @@ namespace CatRoyal.Sunum.Zamanlama
         /// <summary>İpucunda iki taşın sallanması (GDD 5.8.2).</summary>
         public double IpucuSallanmasi { get; set; } = 0.18;
 
+        // ------------------------------------------------------------------ İniş esnemesi (S1-28)
+        // Düşen taş oturunca kısa bir an yanlara yayılıp basılır. Parametre tablosunda karşılığı yoktur (yeni parametre
+        // eklenmedi); gerekirse sunum_dusme_esneme_suresi / sunum_dusme_esneme_genligi olarak taşınabilir.
+
+        /// <summary>Oturan taşın esnemesinin süresi; hamlenin son düşmesinde oynatma esneme bitince biter.</summary>
+        public double InisEsnemesi { get; set; } = 0.08;
+
+        /// <summary>Esnemenin en büyük oranı (süre değil): 0.12, taş en çok %12 yayılır ve %12 basılır; 0 esnemeyi kapatır.</summary>
+        public double InisEsnemeGenligi { get; set; } = 0.12;
+
         /// <summary>Adımsız ve düşme olmayan bir olayın süresi; tahtada görünmeyen olaylarda 0.</summary>
         public double Sure(Olay olay)
         {
