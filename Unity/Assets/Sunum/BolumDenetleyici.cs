@@ -311,10 +311,19 @@ namespace CatRoyal.Sunum
             var tahta = _oturum.Baglam.Tahta;
 
             // Tahta, üst ve alt gösterge şeritlerinin arasına sığar.
-            float seritPayi = Mathf.Clamp01((UstSerit + AltSerit) / Screen.height);
+            float yukseklik = Mathf.Max(1f, Screen.height);
+            float seritPayi = Mathf.Clamp01((UstSerit + AltSerit) / yukseklik);
             float dikey = ((tahta.SatirSayisi * 0.5f) + 0.4f) / Mathf.Max(1f - seritPayi, 0.2f);
             float yatay = ((tahta.SutunSayisi * 0.5f) + 0.3f) / Mathf.Max(_kamera.aspect, 0.01f);
-            _kamera.orthographicSize = Mathf.Max(dikey, yatay);
+            float boyut = Mathf.Max(dikey, yatay);
+            _kamera.orthographicSize = boyut;
+
+            // Şeritler eşit değilse tahta (dünyada 0,0'da) iki şeridin arasındaki boşluğun ortasına gelsin: kamera,
+            // şerit farkının yarısı kadar kaydırılır (piksel → dünya: 2 · boyut / ekran yüksekliği).
+            float kayma = Mathf.Clamp((UstSerit - AltSerit) * 0.5f, -yukseklik * 0.5f, yukseklik * 0.5f);
+            var konum = _kamera.transform.position;
+            konum.y = kayma * (2f * boyut / yukseklik);
+            _kamera.transform.position = konum;
         }
 
         private float UstSerit => Cerceve != null ? Cerceve.UstSeritPiksel : 0f;
@@ -322,6 +331,20 @@ namespace CatRoyal.Sunum
         private float AltSerit => Cerceve != null ? Cerceve.AltSeritPiksel : 0f;
 
         private bool GostergeUstunde(Vector2 ekran) => ekran.y > Screen.height - UstSerit || ekran.y < AltSerit;
+
+        /// <summary>
+        /// Yeni arayüz (S1-14) dokunmayı tutuyor mu: pencere açık ya da işaretçi bir arayüz öğesinin üstünde. Arayüz
+        /// yöneticisi henüz ekran kurmadıysa (yalnız <see cref="EskiArayuz"/>) bir şey tutmaz; eski arayüz OnGUI'dir,
+        /// uGUI ışınına girmez, onun şeritleri <see cref="GostergeUstunde"/> ile ayrılır.
+        /// </summary>
+        private bool ArayuzTutuyor(Vector2 ekran)
+        {
+            var ekranlar = _koku != null ? _koku.Ekranlar : null;
+            return ekranlar != null && (ekranlar.PencereAcik || ekranlar.IsaretciArayuzUstunde(ekran));
+        }
+
+        /// <summary>Bu ekran konumundaki bir dokunma tahtaya geçer mi? Gösterge şeridi, pencere ve arayüz öğesi geçirmez.</summary>
+        internal bool DokunmaTahtayaGecer(Vector2 ekran) => !GostergeUstunde(ekran) && !ArayuzTutuyor(ekran);
 
         // ------------------------------------------------------------------ Girdi
 
@@ -374,14 +397,21 @@ namespace CatRoyal.Sunum
             Vector2 ekran = isaretci.position.ReadValue();
             if (isaretci.press.wasPressedThisFrame)
             {
-                // Göstergenin üstündeki tıklamalar tahtaya geçmez.
-                _basilanHucre = GostergeUstunde(ekran) ? null : _gorunum.HucreBul(DunyaNoktasi(ekran));
+                // Göstergenin ya da arayüzün üstündeki, ve pencere açıkken yapılan dokunmalar tahtaya geçmez.
+                _basilanHucre = DokunmaTahtayaGecer(ekran) ? _gorunum.HucreBul(DunyaNoktasi(ekran)) : null;
                 _basilanEkran = ekran;
             }
             else if (isaretci.press.wasReleasedThisFrame && _basilanHucre.HasValue)
             {
                 var hucre = _basilanHucre.Value;
                 _basilanHucre = null;
+
+                // Basılıyken bir pencere açıldıysa bırakma hamle sayılmaz.
+                if (_koku.Ekranlar != null && _koku.Ekranlar.PencereAcik)
+                {
+                    return;
+                }
+
                 HamleyiIslet(hucre, DunyaNoktasi(ekran) - DunyaNoktasi(_basilanEkran));
             }
         }

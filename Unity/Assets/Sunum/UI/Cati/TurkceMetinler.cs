@@ -149,6 +149,12 @@ namespace CatRoyal.Sunum.Cati
             ["yertutucu.baslik"] = "Başlık",
             ["yertutucu.metin"] = "Metin",
             ["yertutucu.dugme"] = "Düğme",
+
+            // --- E-Oyun ---
+            ["oyun.hamle_etiketi"] = "Hamle",
+            ["oyun.ekran_sayaci"] = "Ekran {0}/{1}",
+            ["oyun.para"] = "Para: {0}",
+            ["oyun.can"] = "Can: {0}",
         };
     }
 }
