@@ -149,6 +149,14 @@ namespace CatRoyal.Sunum.Cati
             ["yertutucu.baslik"] = "Başlık",
             ["yertutucu.metin"] = "Metin",
             ["yertutucu.dugme"] = "Düğme",
+
+            // --- F-Akis ---
+            ["bolum.oynanamaz"] = "Bölüm henüz hazır değil",
+            ["bolum.carpan_baslik"] = "Çarpan düzeyi: x{0}",
+            ["bolum.carpan_yok"] = "Etkin çarpan yok.",
+            ["bolum.carpan_duzey"] = "x{0}",
+            ["sonuc.dokun_atla"] = "Atlamak için dokun",
+            ["gelistirici.kapat"] = "Kapat",
         };
     }
 }
