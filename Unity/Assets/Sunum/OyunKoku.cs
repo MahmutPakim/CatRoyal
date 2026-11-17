@@ -60,6 +60,18 @@ namespace CatRoyal.Sunum
         /// </summary>
         public YerelSahteSunucu Sunucu { get; private set; }
 
+        /// <summary>Bonus bölümü işareti (S1-32); veri yüklenene dek null.</summary>
+        public BonusIsareti Bonus { get; private set; }
+
+        /// <summary>Engel tanıtım pencerelerini kuyruğa ekleyen (S1-32); veri yüklenene dek null.</summary>
+        public EngelTanitimlari EngelTanitimlari { get; private set; }
+
+        /// <summary>Pencere kuyruğunu ekran yöneticisine bağlayan (S1-32); veri yüklenene dek null.</summary>
+        public KuyrukPenceresiBaglayici PencereBaglayici { get; private set; }
+
+        /// <summary>Bölüm tanımı bonus bölümü mü (GDD 8.7)? Ekranlar rozet için bunu kullanır.</summary>
+        public bool BonusMu(BolumTanimi tanim) => Bonus != null && Bonus.Mi(tanim);
+
         /// <summary>Bölüm akışını yürüten denetleyici.</summary>
         public BolumDenetleyici Denetleyici { get; private set; }
 
@@ -131,6 +143,7 @@ namespace CatRoyal.Sunum
                 OyuncuyuYukle();
                 Etiketler = Veri.EtiketTablosu();
                 IcerigiKur();
+                PencereleriKur();
                 Denetleyici.Kur(this);
             }
             catch (Exception hata)
@@ -204,8 +217,9 @@ namespace CatRoyal.Sunum
         /// (<see cref="PaketBolumKaynagi.Esitle"/>). İnen paketler diske yazılır. Açılışta ve uygulama öne gelince
         /// çağrılır; "bölümler indiriliyor" durumunda ekran da çağırabilir.
         /// </summary>
+        /// <param name="diskeYaz">İnen paketler diske yazılsın mı? Geliştirici deneme paketi yazılmaz (S1-33).</param>
         /// <returns>Sunucuya ulaşılamadıysa false.</returns>
-        public bool SunucuylaEsitle()
+        public bool SunucuylaEsitle(bool diskeYaz = true)
         {
             if (Sunucu == null || Oyuncu == null || PaketKaynagi == null)
             {
@@ -215,6 +229,13 @@ namespace CatRoyal.Sunum
             bool tamam = SunucuEsitleyici.Uygula(Sunucu, Oyuncu, Etiketler);
             foreach (var paket in PaketKaynagi.Esitle(Sunucu))
             {
+                // Paket değişti: tanıtım türleri yeniden okunur.
+                EngelTanitimlari?.Temizle();
+                if (!diskeYaz)
+                {
+                    continue;
+                }
+
                 try
                 {
                     _paketDeposu.Yaz(paket);
@@ -226,6 +247,55 @@ namespace CatRoyal.Sunum
             }
 
             return tamam;
+        }
+
+        // ------------------------------------------------------------------ Pencere kuyruğu (S1-32)
+
+        /// <summary>
+        /// Bonus işaretini, engel tanıtımlarını ve pencere kuyruğunun ekran bağlantısını kurar. Kuyruktaki pencereler
+        /// yalnız bölüm öncesinde açılır; tanıtım bölümüne girilince tanıtım kayıtları kuyruğa eklenir.
+        /// </summary>
+        private void PencereleriKur()
+        {
+            Bonus = new BonusIsareti(Veri.Parametreler);
+            EngelTanitimlari = new EngelTanitimlari(Veri.Parametreler, TanitimBolumu);
+            PencereBaglayici = new KuyrukPenceresiBaglayici(
+                Ekranlar,
+                () => Oyuncu?.Pencereler,
+                TanitimPenceresi.Uret,
+                () => Denetleyici.Asama == BolumAsamasi.BolumOncesi && !Denetleyici.MiniOyunAcik);
+            Denetleyici.AsamaDegisti += AsamaDegisti;
+        }
+
+        /// <summary>İlerleme bölümünün verisi (önceki bölümlerin engel türleri için); yoksa null.</summary>
+        private BolumVerisi TanitimBolumu(int numara)
+        {
+            if (PaketKaynagi != null && PaketKaynagi.PaketVar)
+            {
+                return Kitaplik.Bolum(numara);
+            }
+
+            return numara >= 1 && numara <= Veri.BolumDosyalari.Count ? Veri.BolumOku(numara - 1) : null;
+        }
+
+        private void AsamaDegisti(BolumAsamasi asama)
+        {
+            if (asama != BolumAsamasi.BolumOncesi || PencereBaglayici == null)
+            {
+                return;
+            }
+
+            if (Oyuncu != null && Denetleyici.Hata == null)
+            {
+                EngelTanitimlari.Ekle(Oyuncu.Pencereler, Denetleyici.Tanim);
+            }
+
+            PencereBaglayici.Denetle();
+        }
+
+        private void OnDestroy()
+        {
+            PencereBaglayici?.Dispose();
         }
 
         // ------------------------------------------------------------------ Kayıt
@@ -255,6 +325,8 @@ namespace CatRoyal.Sunum
         /// <summary>Değişen durum en geç iki saniye içinde diske yazılır; değişmediyse dosyaya dokunulmaz.</summary>
         private void LateUpdate()
         {
+            PencereBaglayici?.Denetle();
+
             if (Time.unscaledTime - _sonKayitDenetimi >= KayitAraligi)
             {
                 _sonKayitDenetimi = Time.unscaledTime;

@@ -27,6 +27,10 @@ namespace CatRoyal.Sunum.Icerik
             return tanim.Veri == null && tanim.MiniOyun == null ? Metinler.Al("icerik.paket_iniyor") : null;
         }
 
+        /// <summary>Bonus bölümü ise rozet metni (S1-32); değilse null.</summary>
+        public static string Bonus(BolumTanimi tanim, BonusIsareti isaret) =>
+            isaret != null && isaret.Mi(tanim) ? Metinler.Al("icerik.bonus_bolumu") : null;
+
         /// <summary>Bölümün türünü belirten kısa ek (kurtarma bölümü, mini oyun); olağan bölümde null.</summary>
         public static string Tur(BolumTanimi tanim)
         {
