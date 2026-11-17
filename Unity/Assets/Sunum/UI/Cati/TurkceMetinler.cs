@@ -149,6 +149,13 @@ namespace CatRoyal.Sunum.Cati
             ["yertutucu.baslik"] = "Başlık",
             ["yertutucu.metin"] = "Metin",
             ["yertutucu.dugme"] = "Düğme",
+
+            // --- H-Icerik ---
+            ["icerik.paket_kurulamadi"] = "Bölüm paketi kurulamadı: {0}",
+            ["icerik.yeni_bolumler_yakinda"] = "Yeni bölümler yakında!",
+            ["icerik.paket_iniyor"] = "Bölümler indiriliyor…",
+            ["icerik.kurtarma_bolumu"] = "Kurtarma bölümü",
+            ["icerik.kurtarma_mini_oyun"] = "Kurtarma bölümü: mini oyun",
         };
     }
 }
