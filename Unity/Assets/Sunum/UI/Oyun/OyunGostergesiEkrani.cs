@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using CatRoyal.Cekirdek.Bolum;
+using CatRoyal.Cekirdek.Meta;
 using CatRoyal.Cekirdek.Model;
 using CatRoyal.Cekirdek.Olaylar;
 using CatRoyal.Cekirdek.Yapilandirma;
@@ -13,7 +14,9 @@ namespace CatRoyal.Sunum.Oyun
 {
     /// <summary>
     /// Oyun göstergesi (S1-17, S1-18; GDD 7.1, 7.2, 3.7): üst şeritte bölüm numarası, para ve can, çıkış düğmesi,
-    /// kalan hamle, hedef simgeleri ve sayaçları, dolum göstergesi; alt şerit araç çubuğuna (S1-19) ayrılmıştır.
+    /// kalan hamle, hedef simgeleri ve sayaçları, dolum göstergesi; alt şerit araç çubuğudur (S1-19,
+    /// <see cref="AracCubugu"/>). Zor bölümde gösterge şeridi, arka plan ve rozet etikete göre değişir (S1-23,
+    /// <see cref="ZorlukGorunumu"/>).
     /// Tahta iki şeridin arasına sığar: ekran <see cref="ITahtaCercevesi"/>'ni uygular, denetleyici kamerayı ona göre
     /// ayarlar. Arka planı saydamdır; tahta altta görünür.
     ///
@@ -51,6 +54,12 @@ namespace CatRoyal.Sunum.Oyun
         private RectTransform _dolumKoku;
         private RectTransform _dolumDolgu;
         private Button _cikisDugmesi;
+        private Image _serit;
+        private RectTransform _rozetKoku;
+        private Image _rozetZemini;
+        private TMP_Text _rozetYazisi;
+        private Color? _kameraAsilRengi;
+        private ZorlukCesidi _cesit;
 
         private bool _esitlemeGerekli;
         private float _sonEsitleme;
@@ -64,8 +73,26 @@ namespace CatRoyal.Sunum.Oyun
         /// <summary>Üst gösterge şeridi.</summary>
         public RectTransform UstSerit { get; private set; }
 
-        /// <summary>Araç çubuğuna (S1-19) ayrılan alt şerit; şimdilik boş.</summary>
+        /// <summary>Araç çubuğunun (S1-19) durduğu alt şerit.</summary>
         public RectTransform AracCubuguAlani { get; private set; }
+
+        /// <summary>Araç çubuğu (S1-19).</summary>
+        public AracCubugu AracCubugu { get; private set; }
+
+        /// <summary>Gösterilen zorluk görünümü (S1-23).</summary>
+        public ZorlukCesidi Cesit => _cesit;
+
+        /// <summary>Rozetin yazısı; normal bölümde rozet gizlidir.</summary>
+        internal string RozetMetni => _rozetYazisi.text;
+
+        internal bool RozetGorunur => _rozetKoku.gameObject.activeSelf;
+
+        internal Color SeritRengi => _serit.color;
+
+        internal Color RozetRengi => _rozetZemini.color;
+
+        /// <summary>Tahtanın arkasındaki renk (kamera arka planı); kamera yoksa şeffaf siyah.</summary>
+        internal Color ArkaplanRengi => _denetleyici != null && _denetleyici.Kamera != null ? _denetleyici.Kamera.backgroundColor : default;
 
         /// <summary>Hedef simgeleri, gösterilen sırayla.</summary>
         public IReadOnlyList<HedefSimgesi> Simgeler => _simgeler;
@@ -154,6 +181,10 @@ namespace CatRoyal.Sunum.Oyun
             _koku = koku;
             _denetleyici = koku.Denetleyici;
             _denetleyici.OlayOynatildi += OlayiIsle;
+            if (AracCubugu != null)
+            {
+                AracCubugu.Bagla(koku);
+            }
         }
 
         private void OnDestroy()
@@ -184,6 +215,12 @@ namespace CatRoyal.Sunum.Oyun
 
             UstSeridiKur();
             AracCubuguAlani = Serit("AracCubuguAlani", ustte: false, AltSeritYuksekligi);
+            AracCubugu = AracCubugu.Kur(AracCubuguAlani, Tema);
+            if (_koku != null)
+            {
+                AracCubugu.Bagla(_koku);
+            }
+
             _ucuslar = new UcusHavuzu(Yonetici.Katman(UiKatmani.Ucan), UcusIndi);
         }
 
@@ -194,6 +231,7 @@ namespace CatRoyal.Sunum.Oyun
             // Kapanan göstergenin uçuşları sayılmaz; bir sonraki gösterilişte sayaçlar oturumdan kurulur.
             _ucuslar?.Temizle();
             Durum.UcuslariUnut();
+            ArkaplaniGeriVer();
         }
 
         /// <summary>Geri tuşu: oyun sürerken çıkış onayını ister (onay penceresi F-Akış'ındır).</summary>
@@ -231,6 +269,8 @@ namespace CatRoyal.Sunum.Oyun
             Durum.Kur(oturum.KalanHamle, oturum.DolumDegeri, kapasite, hedefler);
             _bolumYazisi.text = _denetleyici.Tanim != null ? Metinler.Al("bolum.baslik", _denetleyici.Tanim.Numara) : string.Empty;
             SimgeleriKur();
+            ZorluguUygula(_denetleyici.Tanim != null ? _denetleyici.Tanim.Etiket : ZorlukEtiketi.Normal);
+            AracCubugu.Yenile();
             _sonBakiye = int.MinValue;
             _sonCanAnahtari = long.MinValue;
             _esitlemeGerekli = false;
@@ -268,6 +308,42 @@ namespace CatRoyal.Sunum.Oyun
 
             ParaVeCaniYenile();
             _cikisDugmesi.interactable = CikisKullanilabilir;
+        }
+
+        // ------------------------------------------------------------------ Zor bölüm görünümü (S1-23)
+
+        /// <summary>
+        /// Etikete göre gösterge şeridini, arka planı ve rozeti ayarlar (<see cref="ZorlukGorunumu"/> tablosu). Bölüm
+        /// kurulurken denetleyicideki bölümün etiketiyle çağrılır.
+        /// </summary>
+        internal void ZorluguUygula(ZorlukEtiketi etiket)
+        {
+            _cesit = ZorlukGorunumu.Cesit(etiket, Tema);
+            _serit.color = _cesit.Serit;
+            _rozetKoku.gameObject.SetActive(_cesit.RozetGorunur);
+            _rozetZemini.color = _cesit.Rozet;
+            _rozetYazisi.text = MetinAdlari.Zorluk(etiket);
+
+            var kamera = _denetleyici != null ? _denetleyici.Kamera : null;
+            if (kamera != null)
+            {
+                if (!_kameraAsilRengi.HasValue)
+                {
+                    _kameraAsilRengi = kamera.backgroundColor;
+                }
+
+                // Normal bölümde kameranın kendi rengi kalır; zor bölümde tablodaki çeşit.
+                kamera.backgroundColor = _cesit.RozetGorunur ? _cesit.Arkaplan : _kameraAsilRengi.Value;
+            }
+        }
+
+        private void ArkaplaniGeriVer()
+        {
+            var kamera = _denetleyici != null ? _denetleyici.Kamera : null;
+            if (kamera != null && _kameraAsilRengi.HasValue)
+            {
+                kamera.backgroundColor = _kameraAsilRengi.Value;
+            }
         }
 
         private bool CikisKullanilabilir =>
@@ -505,6 +581,7 @@ namespace CatRoyal.Sunum.Oyun
             var zemin = UstSerit.gameObject.AddComponent<Image>();
             Tema.Boya(zemin, UiAnahtarlari.Panel, Tema.Panel);
             zemin.raycastTarget = true;
+            _serit = zemin;
 
             var sutun = UiAraclari.Ac("Sutun", UstSerit);
             sutun.anchorMin = new Vector2(0.5f, 0f);
@@ -516,8 +593,21 @@ namespace CatRoyal.Sunum.Oyun
             // 1. satır: bölüm numarası | para | can | çıkış
             const float satir1 = 100f;
             var ust = Satir("BilgiSatiri", sutun, bosluk, satir1);
-            _bolumYazisi = Yazi("Bolum", Alan(ust, 0f, 0.36f), Tema.BaslikBoyutu * 0.8f, Tema.Metin, TextAlignmentOptions.Left);
+            var bolumAlani = Alan(ust, 0f, 0.36f);
+            bolumAlani.anchorMin = new Vector2(0f, 0.36f);
+            _bolumYazisi = Yazi("Bolum", bolumAlani, Tema.BaslikBoyutu * 0.8f, Tema.Metin, TextAlignmentOptions.Left);
             _bolumYazisi.fontStyle = FontStyles.Bold;
+
+            // Zorluk rozeti (S1-23): bölüm numarasının altında; normal bölümde gizli.
+            var rozet = Alan(ust, 0f, 0.26f);
+            rozet.name = "Rozet";
+            rozet.anchorMax = new Vector2(0.26f, 0.34f);
+            _rozetKoku = rozet;
+            _rozetZemini = rozet.gameObject.AddComponent<Image>();
+            _rozetZemini.raycastTarget = false;
+            _rozetYazisi = Yazi("RozetYazisi", UiAraclari.Ac("Yazi", rozet), Tema.KucukBoyut * 0.7f, Tema.DugmeMetni, TextAlignmentOptions.Center);
+            _rozetYazisi.fontStyle = FontStyles.Bold;
+            rozet.gameObject.SetActive(false);
             _paraYazisi = Yazi("Para", Alan(ust, 0.36f, 0.56f), Tema.KucukBoyut, Tema.Vurgu, TextAlignmentOptions.Center);
             _canYazisi = Yazi("Can", Alan(ust, 0.56f, 0.80f), Tema.KucukBoyut, Tema.Metin, TextAlignmentOptions.Center);
             _canYazisi.enableAutoSizing = true;
