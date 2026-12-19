@@ -1,4 +1,4 @@
-ozet:b7f3c2997d68665fbb5a61a11553f1928c6d97e4657ba9b23e467f925c098456
+ozet:02e2f2bcc0b82bc3e1313a8ee1d3cb63f9840434a4f70aac3b1a4f00cf72234b
 parametreler.csv
 veri/ak_bayraklari.json
 veri/bolumler/bolum_001.json

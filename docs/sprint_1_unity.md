@@ -183,10 +183,13 @@ Parametrelerin bağlanacağı olaylar:
 
 ### E7 — Cihaz (Esnek)
 
+**Öncelikli platform iOS'tur (2026-12-19 kararı).** Android ikincildir: S1-34 yapıldı ve masaüstünde `file://` ile
+sınandı, cihazda denenmedi; çalıştığı varsayılır. Android'e ayrıca zaman ayrılmaz.
+
 | # | İş | Büyüklük | Kabul |
 |---|---|---|---|
-| S1-34 | Veri okumayı Android'de çalışır yapmak (`StreamingAssets` oradan dosya olarak okunamaz) | K | Android derlemesi veriyi yüklüyor |
-| S1-35 | Bir telefonda deneme derlemesi: güvenli alan, dokunma hassasiyeti, kare hızı | O | Örnek bölümler telefonda oynanıyor; ölçülen kare hızı yazıldı |
+| S1-34 | Veri okumayı Android'de çalışır yapmak (`StreamingAssets` oradan dosya olarak okunamaz) | K | Yapıldı (`VeriHazirlayici`, `dizin.txt`); cihazda denenmedi |
+| S1-35 | Bir **iPhone**'da deneme derlemesi: güvenli alan (çentik, ana ekran çubuğu), dokunma hassasiyeti, kare hızı | O | Örnek bölümler iPhone'da oynanıyor; ölçülen kare hızı yazıldı. Önkoşul: Unity Hub'dan iOS Build Support modülü (Xcode 16 kurulu) ve imzalama için Apple geliştirici hesabı |
 
 ## Çoklu ajan düzeni
 
@@ -347,4 +350,6 @@ Bir iş şu koşullarla biter:
 2. Bölüm haritası ve ana ekran (S.9, S.10'un ilk parçası): can, para, günlük ödül penceresi.
 3. Kurtarma bölümü ana teması (S.7): sahne ve geçiş efekti.
 4. Ses altyapısı ve ilk efektler.
-5. Sprint 1'den taşan "Esnek" işler.
+5. Sprint 1'den taşan "Esnek" işler (S1-35 iPhone denemesi).
+6. **Görsel tasarım:** sanat yönü (palet, taş biçimleri, kedi karakteri, yazı tipi), önce oyun ekranı, sonra paneller ve
+   meta ekranları. Görseller `docs/gorsel_sartnamesi.md`'ye göre anahtar anahtar girer.

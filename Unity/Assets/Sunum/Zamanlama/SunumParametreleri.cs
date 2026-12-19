@@ -43,8 +43,17 @@ namespace CatRoyal.Sunum.Zamanlama
         public const string DusmeIvmesi = "sunum_dusme_ivmesi";
         public const string DusmeAzamiHizi = "sunum_dusme_azami_hizi";
         public const string IpucuBeklemeSuresi = "sunum_ipucu_bekleme_suresi";
+        public const string GudumluUcusSuresi = "sunum_gudumlu_ucus_suresi";
+        public const string DusmeEsnemeSuresi = "sunum_dusme_esneme_suresi";
+        public const string DusmeEsnemeGenligi = "sunum_dusme_esneme_genligi";
 
-        /// <summary>Tahta animasyonunun 13 sunum_ parametresi; mini oyun fiziğininkiler (sunum_mini_oyun_*) dışarıda.</summary>
+        /// <summary>Gösterge okur (hedef öğesinin simgeye uçuşu, GDD 7.1.5); tahta zamanlaması kullanmaz.</summary>
+        public const string HedefUcusSuresi = "sunum_hedef_ucus_suresi";
+
+        /// <summary>
+        /// Tahta animasyonunun 16 sunum_ parametresi; mini oyun fiziğininkiler (sunum_mini_oyun_*) ve göstergenin
+        /// okuduğu <see cref="HedefUcusSuresi"/> dışarıda.
+        /// </summary>
         public static readonly IReadOnlyList<string> Hepsi = new[]
         {
             CizgiIlerlemeHizi,
@@ -60,11 +69,14 @@ namespace CatRoyal.Sunum.Zamanlama
             DusmeIvmesi,
             DusmeAzamiHizi,
             IpucuBeklemeSuresi,
+            GudumluUcusSuresi,
+            DusmeEsnemeSuresi,
+            DusmeEsnemeGenligi,
         };
     }
 
     /// <summary>
-    /// sunum_ parametrelerinin saniyeye çevrilmiş hâli. Kurulurken 13 parametrenin hepsi bir kez okunur.
+    /// sunum_ parametrelerinin saniyeye çevrilmiş hâli. Kurulurken 16 parametrenin hepsi bir kez okunur.
     /// Düşme süresi ivme ve azami hızdan hesaplanır (GDD 5.1.4): taş durgun başlar, azami hıza kadar hızlanır.
     /// </summary>
     public sealed class SunumSureleri
@@ -100,6 +112,9 @@ namespace CatRoyal.Sunum.Zamanlama
             DusmeIvmesi = Pozitif(SunumParametreAdlari.DusmeIvmesi);
             DusmeAzamiHizi = Pozitif(SunumParametreAdlari.DusmeAzamiHizi);
             IpucuBeklemeSuresi = Negatifsiz(SunumParametreAdlari.IpucuBeklemeSuresi);
+            GudumluUcusSuresi = Negatifsiz(SunumParametreAdlari.GudumluUcusSuresi);
+            DusmeEsnemeSuresi = Negatifsiz(SunumParametreAdlari.DusmeEsnemeSuresi);
+            DusmeEsnemeGenligi = Negatifsiz(SunumParametreAdlari.DusmeEsnemeGenligi);
         }
 
         /// <summary>hücre/sn (GDD 3.2.3).</summary>
@@ -126,6 +141,19 @@ namespace CatRoyal.Sunum.Zamanlama
 
         /// <summary>Hamle yapılmazsa ipucuna kadar geçen süre (GDD 5.8.2). Olaya bağlı değil; gösterge okur.</summary>
         public double IpucuBeklemeSuresi { get; }
+
+        /// <summary>
+        /// Güdümlünün uçuşu (GDD 3.4.3): iniş adımı kalkıştan en az bu kadar sonra başlar. Çekirdekte iniş kalkıştan bir
+        /// adım sonradır; renk küresi + güdümlüde bir sonraki kalkış aynı adımda olduğundan kalkışlar da bu aralıkla
+        /// dizilir (sunum_renk_gudumlu_kalkis_arasi daha büyükse o geçerli).
+        /// </summary>
+        public double GudumluUcusSuresi { get; }
+
+        /// <summary>Oturan taşın esnemesinin süresi (S1-28).</summary>
+        public double DusmeEsnemeSuresi { get; }
+
+        /// <summary>Esnemenin en büyük oranı; 0 esnemeyi kapatır.</summary>
+        public double DusmeEsnemeGenligi { get; }
 
         /// <summary>Durgun başlayan taşın azami hıza ulaşma süresi.</summary>
         public double DusmeHizlanmaSuresi => DusmeAzamiHizi / DusmeIvmesi;

@@ -31,7 +31,11 @@ namespace CatRoyal.Sunum.Zamanlama
         public OlayZamanlayici(SunumSureleri sureler, SabitSureler sabitSureler = null)
         {
             Sureler = sureler ?? throw new ArgumentNullException(nameof(sureler));
-            _sabit = sabitSureler ?? new SabitSureler();
+            _sabit = sabitSureler ?? new SabitSureler
+            {
+                InisEsnemesi = Sureler.DusmeEsnemeSuresi,
+                InisEsnemeGenligi = Sureler.DusmeEsnemeGenligi,
+            };
         }
 
         /// <summary>Okunan sunum_ parametreleri; düşme kinematiği de buradadır.</summary>
@@ -274,6 +278,11 @@ namespace CatRoyal.Sunum.Zamanlama
                     case IsinGonderildi _ when oncekindeIsin:
                         // GDD 3.5.4: ardışık iki ışın arası.
                         Neden(Sureler.RenkIsinAraligi);
+                        break;
+
+                    case GudumluIndi _:
+                        // GDD 3.4.3: iniş, kalkıştan bir adım sonradır; arada uçuş görünür.
+                        Neden(Sureler.GudumluUcusSuresi);
                         break;
 
                     case GudumluKalkti _ when oncekindeKalkis:

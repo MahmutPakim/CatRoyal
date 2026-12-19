@@ -54,13 +54,13 @@ namespace CatRoyal.Sunum.Testler.Zamanlama
         // ------------------------------------------------------------------ Parametreler
 
         [Test]
-        public void Zamanlayici_13_sunum_parametresinin_hepsini_okur()
+        public void Zamanlayici_16_sunum_parametresinin_hepsini_okur()
         {
             var okunan = new HashSet<string>();
             var kaynak = new KaydedenKaynak(new ParametreTablosuKaynagi(Tablo), okunan);
             var zamanlayici = new OlayZamanlayici(kaynak);
 
-            Assert.That(SunumParametreAdlari.Hepsi.Count, Is.EqualTo(13));
+            Assert.That(SunumParametreAdlari.Hepsi.Count, Is.EqualTo(16));
             Assert.That(okunan, Is.EquivalentTo(SunumParametreAdlari.Hepsi));
             Assert.That(SunumParametreAdlari.Hepsi.All(Tablo.Var), Is.True, "Hepsi parametreler.csv'de.");
             Assert.That(zamanlayici.Sureler.CizgiAdimi, Is.EqualTo(1 / Tablo.Sayi("sunum_cizgi_ilerleme_hizi")).Within(Pay));
@@ -327,12 +327,51 @@ namespace CatRoyal.Sunum.Testler.Zamanlama
                 new HucreVuruldu(H(8, 1), VurusTuru.Gudumlu, 3),
             };
 
-            BeklemeParametreyiIzler(SunumParametreAdlari.RenkGudumluKalkisArasi, 0.05, 0.15, z => Ara(z.Hesapla(olaylar), 2, 4));
+            // Uçuş süresi kapalıyken kalkış arası ölçülür (açıkken ikisinin büyüğü geçerli; aşağıda).
+            var ucussuz = Tablo.Degistir(SunumParametreAdlari.GudumluUcusSuresi, 0);
+            OlayZamanlayici Z(double kalkisArasi) => new OlayZamanlayici(new ParametreTablosuKaynagi(
+                ucussuz.Degistir(SunumParametreAdlari.RenkGudumluKalkisArasi, kalkisArasi)));
+            Assert.That(Ara(Z(0.05).Hesapla(olaylar), 2, 4), Is.EqualTo(0.05).Within(Pay));
+            Assert.That(Ara(Z(0.15).Hesapla(olaylar), 2, 4), Is.EqualTo(0.15).Within(Pay));
 
             // Uçuş inişe kadar sürer.
-            var cizelge = Zamanlayici(SunumParametreAdlari.RenkGudumluKalkisArasi, 0.15).Hesapla(olaylar);
+            var cizelge = Z(0.15).Hesapla(olaylar);
             Assert.That(cizelge[2].Bitis, Is.EqualTo(cizelge[5].Baslangic).Within(Pay));
             Assert.That(cizelge[4].Bitis, Is.EqualTo(cizelge[7].Baslangic).Within(Pay));
+
+            // Oyundaki değerlerle: iniş aynı adımdaki sonraki kalkışı da bekletir; aralık ikisinin büyüğüdür.
+            var oyun = Zamanlayici();
+            Assert.That(Ara(oyun.Hesapla(olaylar), 2, 4),
+                Is.EqualTo(Math.Max(oyun.Sureler.GudumluUcusSuresi, oyun.Sureler.RenkGudumluKalkisArasi)).Within(Pay));
+        }
+
+        [Test]
+        public void Gudumlu_ucus_suresi_kalkistan_inise_kadardir()
+        {
+            var tahta = new Tahta(9, 9);
+            var g = tahta.OzelTasUret(TasTuru.Gudumlu);
+            var olaylar = new List<Olay>
+            {
+                new OzelTasEtkinlesti(H(5, 5), g, Tetik.Dokunma, 0),
+                new HucreVuruldu(H(5, 5), VurusTuru.Gudumlu, 0),
+                new GudumluKalkti(H(5, 5), H(1, 1), GudumluYuku.Yok, 0),
+                new GudumluIndi(H(5, 5), H(1, 1), GudumluYuku.Yok, 1),
+                new HucreVuruldu(H(1, 1), VurusTuru.Gudumlu, 1),
+            };
+
+            BeklemeParametreyiIzler(SunumParametreAdlari.GudumluUcusSuresi, 0.2, 0.4, z => Ara(z.Hesapla(olaylar), 2, 3));
+            var cizelge = Zamanlayici().Hesapla(olaylar);
+            Assert.That(cizelge[2].Bitis, Is.EqualTo(cizelge[3].Baslangic).Within(Pay), "Uçuş inişe kadar sürer.");
+        }
+
+        [Test]
+        public void Inis_esnemesi_parametre_tablosundan_okunur()
+        {
+            var z = new OlayZamanlayici(new ParametreTablosuKaynagi(Tablo
+                .Degistir(SunumParametreAdlari.DusmeEsnemeSuresi, 0.15)
+                .Degistir(SunumParametreAdlari.DusmeEsnemeGenligi, 0.2)));
+            Assert.That(z.SabitSureler.InisEsnemesi, Is.EqualTo(0.15).Within(Pay));
+            Assert.That(z.SabitSureler.InisEsnemeGenligi, Is.EqualTo(0.2).Within(Pay));
         }
 
         // ------------------------------------------------------------------ 8. Tahta temizleme

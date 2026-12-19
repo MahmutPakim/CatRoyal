@@ -56,8 +56,8 @@ namespace CatRoyal.Sunum.Zamanlama
         public double IpucuSallanmasi { get; set; } = 0.18;
 
         // ------------------------------------------------------------------ İniş esnemesi (S1-28)
-        // Düşen taş oturunca kısa bir an yanlara yayılıp basılır. Parametre tablosunda karşılığı yoktur (yeni parametre
-        // eklenmedi); gerekirse sunum_dusme_esneme_suresi / sunum_dusme_esneme_genligi olarak taşınabilir.
+        // Düşen taş oturunca kısa bir an yanlara yayılıp basılır. Oyunda değerler parametre tablosundan gelir
+        // (sunum_dusme_esneme_suresi, sunum_dusme_esneme_genligi; OlayZamanlayici kurulurken); buradakiler varsayılandır.
 
         /// <summary>Oturan taşın esnemesinin süresi; hamlenin son düşmesinde oynatma esneme bitince biter.</summary>
         public double InisEsnemesi { get; set; } = 0.08;

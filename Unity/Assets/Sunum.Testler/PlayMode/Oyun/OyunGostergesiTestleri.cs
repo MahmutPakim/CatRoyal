@@ -190,16 +190,19 @@ namespace CatRoyal.Sunum.Testler.Oyun
             _ekran.OlayiIsle(new HedefIlerledi(simge.Tur, onceki - 1));
             Assert.That(_ekran.Ucuslar.UcanSayisi, Is.EqualTo(1));
 
+            float sure = _ekran.Ucuslar.UcusSuresi;
+            Assert.That(sure, Is.EqualTo((float)OyunVerisi.Yukle().Parametreler.Sayi("sunum_hedef_ucus_suresi")).Within(1e-5f),
+                "uçuş süresi parametre tablosundan");
             float baslangic = Time.time;
             while (_ekran.Ucuslar.UcanSayisi > 0)
             {
                 Assert.That(simge.GosterilenSayi, Is.EqualTo(onceki), "uçuş inmeden sayaç değişti");
                 Assert.That(simge.SayiMetni, Is.EqualTo(onceki.ToString()));
-                Assert.That(Time.time - baslangic, Is.LessThan(UcusHavuzu.UcusSuresi + 1f), "uçuş inmedi");
+                Assert.That(Time.time - baslangic, Is.LessThan(sure + 1f), "uçuş inmedi");
                 yield return null;
             }
 
-            Assert.That(Time.time - baslangic, Is.GreaterThanOrEqualTo(UcusHavuzu.UcusSuresi - 0.05f), "uçuş süresinden önce indi");
+            Assert.That(Time.time - baslangic, Is.GreaterThanOrEqualTo(sure - 0.05f), "uçuş süresinden önce indi");
             Assert.That(simge.GosterilenSayi, Is.EqualTo(onceki - 1), "uçuş inince sayaç düşmedi");
         }
 

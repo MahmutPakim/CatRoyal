@@ -266,6 +266,7 @@ namespace CatRoyal.Sunum.Oyun
             }
 
             double kapasite = _koku.Veri.Parametreler.Sayi(ParametreAdlari.DolumKapasitesi);
+            _ucuslar.UcusSuresi = (float)_koku.Veri.Parametreler.Sayi(CatRoyal.Sunum.Zamanlama.SunumParametreAdlari.HedefUcusSuresi);
             Durum.Kur(oturum.KalanHamle, oturum.DolumDegeri, kapasite, hedefler);
             _bolumYazisi.text = _denetleyici.Tanim != null ? Metinler.Al("bolum.baslik", _denetleyici.Tanim.Numara) : string.Empty;
             SimgeleriKur();

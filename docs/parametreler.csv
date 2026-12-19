@@ -26,12 +26,16 @@ yedek_hamle_sayisi,denge,Yedek hamle hakkının gönderdiği ek hamle,3,2–5,ha
 sunum_renk_cizgi_patlama_arasi,denge,Renk küresi + çizgi kombinasyonunda dönüşen çizgi taşlarının ardışık etkinleşme aralığı,0.12,0.05–0.4,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.7
 sunum_renk_bomba_beklemesi,denge,Renk küresi + bomba kombinasyonunda dönüşümden sonra patlamaya kadar bekleme,0.4,0.2–1.0,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.8
 sunum_renk_gudumlu_kalkis_arasi,denge,Renk küresi + güdümlü kombinasyonunda ardışık iki güdümlü taşın kalkış aralığı,0.05,0.03–0.2,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.9
+sunum_gudumlu_ucus_suresi,denge,Güdümlü taşın kalkıştan inişe uçuş süresi (iniş adımından önceki bekleme),0.25,0.15–0.5,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",3.4.3
 sunum_tahta_temizleme_halka_arasi,denge,Renk küresi + renk küresi kombinasyonunda halkalar arasındaki süre,0.06,0.02–0.15,sn,"Sunum katmanı, çekirdek mantığı etkilemez.","4.3.10, 4.4.2"
 sunum_dusme_ivmesi,denge,Düşen taşın hız artışı,40,20–80,hücre/sn²,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
 sunum_dusme_azami_hizi,denge,Düşen taşın ulaşabileceği en yüksek hız,15,8–25,hücre/sn,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
+sunum_dusme_esneme_suresi,denge,Düşen taş oturunca yanlara yayılıp basılmasının (esneme) süresi,0.08,0–0.2,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
+sunum_dusme_esneme_genligi,denge,İniş esnemesinin en büyük oranı (0.12: en çok %12 yayılır ve basılır; 0 esnemeyi kapatır),0.12,0–0.3,oran,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
 ayarli_dolgu_siki_olasiligi,mekanik,Set yolundan gelen dolguda sıkı düzeyin seçilme olasılığı; zorluk arttıkça düşürülür,0.35,0–1,olasılık,"Belirsiz; olasılıklar kendi tasarımın. Zorluk etiketine göre ayrı değer verilebilir. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",5.3.6
 karistirma_deneme_sayisi,mekanik,Olası hamle kalmadığında yapılan azami yer değiştirme denemesi,20,5–50,deneme,"Kendi tasarımın. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",5.6.2
 sunum_ipucu_bekleme_suresi,denge,Oyuncu hamle yapmazsa ipucunun gösterilmesine kadar geçen süre,5,3–10,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",5.8.2
+sunum_hedef_ucus_suresi,denge,Kırılan hedef öğesinin ekrandaki hedef simgesine uçuş süresi,0.55,0.3–1.0,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",7.1.5
 uretici_yayilma_hucre_sayisi,mekanik,Üretici engel kırılınca çevresine bıraktığı kaplama ya da zemin hücresi sayısı,3,1–8,hücre,"Orta; davranış kesin, sayı kendi tasarımın. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",6.3.2
 tehlike_yayilma_sayisi,mekanik,Patlayan bir yayılan tehlike hücresinin çevresine fırlattığı yeni tehlike sayısı,2,1–4,hücre,"Orta; davranış kesin, sayı kendi tasarımın. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",6.3.3
 tahta_genislik_standart,mekanik,Standart tahtanın sütun sayısı; aynı zamanda genişliğin üst sınırı,9,8–9,sütun,Mekanik kural değeri; analizdeki kurala sadık (yuvarlanmadı).,"2.1.1, 8.1.1"

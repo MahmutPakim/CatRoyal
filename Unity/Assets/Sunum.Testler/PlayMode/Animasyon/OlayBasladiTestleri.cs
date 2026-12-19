@@ -196,14 +196,14 @@ namespace CatRoyal.Sunum.Testler.Animasyon
             yield return _d.UyumuDogrula("ekran değişiminden sonra");
         }
 
-        // ------------------------------------------------------------------ 13 sunum_ parametresi
+        // ------------------------------------------------------------------ 16 sunum_ parametresi
 
         /// <summary>
-        /// Görünüm süreleri zamanlayıcıdan alır: 13 parametrenin her biri değişince görünümün zamanlayıcısındaki karşılığı
+        /// Görünüm süreleri zamanlayıcıdan alır: 16 parametrenin her biri değişince görünümün zamanlayıcısındaki karşılığı
         /// değişir. (İpucu beklemesini denetleyici okur; görünüm de aynı değeri zamanlayıcıdan verir.)
         /// </summary>
         [UnityTest]
-        public IEnumerator Gorunum_13_sunum_parametresinin_hepsini_zamanlayicidan_okur()
+        public IEnumerator Gorunum_16_sunum_parametresinin_hepsini_zamanlayicidan_okur()
         {
             var karsiliklar = new Dictionary<string, System.Func<SunumSureleri, double>>
             {
@@ -220,6 +220,9 @@ namespace CatRoyal.Sunum.Testler.Animasyon
                 [SunumParametreAdlari.DusmeIvmesi] = s => s.DusmeIvmesi,
                 [SunumParametreAdlari.DusmeAzamiHizi] = s => s.DusmeAzamiHizi,
                 [SunumParametreAdlari.IpucuBeklemeSuresi] = s => s.IpucuBeklemeSuresi,
+                [SunumParametreAdlari.GudumluUcusSuresi] = s => s.GudumluUcusSuresi,
+                [SunumParametreAdlari.DusmeEsnemeSuresi] = s => s.DusmeEsnemeSuresi,
+                [SunumParametreAdlari.DusmeEsnemeGenligi] = s => s.DusmeEsnemeGenligi,
             };
             Assert.That(karsiliklar.Keys, Is.EquivalentTo(SunumParametreAdlari.Hepsi));
 

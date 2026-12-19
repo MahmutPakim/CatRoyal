@@ -10,12 +10,15 @@ namespace CatRoyal.Sunum.Oyun
     /// havuzundan gelir: inen öğe yok edilmez, gizlenip havuza döner; bir sonraki uçuş onu kullanır. Uçuşları gösterge
     /// her karede <see cref="Ilerlet"/> ile yürütür; ilerletme bellek ayırmaz.
     ///
-    /// Süre şimdilik <see cref="UcusSuresi"/> sabitidir (parametre ihtiyacı: <c>sunum_hedef_ucus_suresi</c>).
+    /// Süre <see cref="UcusSuresi"/>: gösterge kurulurken <c>sunum_hedef_ucus_suresi</c>'nden atanır.
     /// </summary>
     public sealed class UcusHavuzu
     {
-        /// <summary>Bir uçuşun süresi, saniye. Parametre tablosunda karşılığı yok; gerekirse oraya taşınır.</summary>
-        public const float UcusSuresi = 0.55f;
+        /// <summary>Tablo okunmadığında (testte) bir uçuşun süresi, saniye.</summary>
+        public const float VarsayilanUcusSuresi = 0.55f;
+
+        /// <summary>Bir uçuşun süresi, saniye (sunum_hedef_ucus_suresi).</summary>
+        public float UcusSuresi { get; set; } = VarsayilanUcusSuresi;
 
         /// <summary>Uçan öğenin boyu, tuval birimi.</summary>
         private const float OgeBoyu = 96f;
