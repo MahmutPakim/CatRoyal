@@ -46,7 +46,6 @@ namespace CatRoyal.Sunum.Testler.Akis
             Assert.That(_oyun.Hata, Is.Null);
 
             _koku = UnityEngine.Object.FindAnyObjectByType<OyunKoku>();
-            _koku.GetComponent<EskiArayuz>().enabled = false;
             _arayuz = AkisArayuzu.Baglan(_koku);
             yield return null;
             yield return null;
@@ -116,7 +115,8 @@ namespace CatRoyal.Sunum.Testler.Akis
             Assert.That(Denetleyici.Asama, Is.EqualTo(BolumAsamasi.Oyun));
             Assert.That(Denetleyici.Akis.CarpanIsareti, Is.EqualTo(1));
             yield return null;
-            Assert.That(Yonetici.GecerliEkran, Is.Null, "Oyun aşamasında bölüm öncesi ekranı kalmamalı");
+            Assert.That(Yonetici.GecerliEkran, Is.InstanceOf<CatRoyal.Sunum.Oyun.OyunGostergesiEkrani>(),
+                "Oyun aşamasında bölüm öncesi ekranı kalmamalı, oyun göstergesi açılmalı");
         }
 
         [UnityTest]

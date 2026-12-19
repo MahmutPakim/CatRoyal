@@ -358,8 +358,8 @@ namespace CatRoyal.Sunum.Cati
             if (koku != null && koku.Ekranlar != null)
             {
                 rapor.Dogrula(koku.Hata == null && koku.Denetleyici.Hata == null, "oyun hatasız açıldı: " + (koku.Hata ?? koku.Denetleyici.Hata ?? "-"));
-                rapor.Dogrula(koku.GetComponent<EskiArayuz>() != null && koku.Denetleyici.Asama == BolumAsamasi.BolumOncesi,
-                    "eski arayüz yerinde, bölüm öncesi aşaması");
+                rapor.Dogrula(koku.GetComponent<CatRoyal.Sunum.Akis.AkisArayuzu>() != null && koku.Denetleyici.Asama == BolumAsamasi.BolumOncesi,
+                    "akış arayüzü bağlı, bölüm öncesi aşaması");
                 CatiDenetimi.OranlariDenetle(rapor);
                 yield return CatiDenetimi.ArayuzuDenetle(koku.Ekranlar, rapor);
             }

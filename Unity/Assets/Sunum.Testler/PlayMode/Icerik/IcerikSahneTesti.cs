@@ -47,7 +47,6 @@ namespace CatRoyal.Sunum.Testler.Icerik
             }
 
             Assert.That(_oyun.Hata, Is.Null);
-            _koku.GetComponent<EskiArayuz>().enabled = false;
         }
 
         /// <summary>Deneme paketini sahte sunucuya koyar ve eşitler (dosya yazılmaz; veri/bolumler değişmez).</summary>

@@ -38,6 +38,9 @@ namespace CatRoyal.Sunum.Akis
         /// <summary>Sonuç ekranı.</summary>
         public SonucEkrani Sonuc { get; private set; }
 
+        /// <summary>Kökün kısa bildirimlerini gösteren şerit.</summary>
+        public BildirimGostergesi Bildirim { get; private set; }
+
         /// <summary>Şu an açık akış penceresi; yoksa <see cref="AkisPenceresi.Yok"/>.</summary>
         public AkisPenceresi AcikPencere => _pencere != null && _pencere.Acik ? _pencereTuru : AkisPenceresi.Yok;
 
@@ -46,7 +49,7 @@ namespace CatRoyal.Sunum.Akis
 
         /// <summary>
         /// Ekranları kurar ve köke bağlar. <see cref="OyunKoku.Awake"/> sonrasında (yönetici ve denetleyici varken)
-        /// çağrılır; ikinci çağrı aynı örneği verir. Eski arayüzle birlikte çalışmaz: onu orkestratör kaldırır.
+        /// çağrılır; ikinci çağrı aynı örneği verir.
         /// </summary>
         public static AkisArayuzu Baglan(OyunKoku koku)
         {
@@ -81,6 +84,7 @@ namespace CatRoyal.Sunum.Akis
             BolumOncesi.Hazirla(koku);
             Sonuc = UiPrefablari.EkranOrnekle<SonucEkrani>(yonetici);
             Sonuc.Hazirla(koku);
+            Bildirim = BildirimGostergesi.Kur(koku);
 
             _denetleyici.AsamaDegisti += AsamaDegisti;
         }

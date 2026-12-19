@@ -43,7 +43,6 @@ namespace CatRoyal.Sunum.Testler.Icerik
             }
 
             Assert.That(_oyun.Hata, Is.Null);
-            _koku.GetComponent<EskiArayuz>().enabled = false;
         }
 
         [TearDown]

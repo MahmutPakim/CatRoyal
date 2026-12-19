@@ -120,10 +120,11 @@ namespace CatRoyal.Sunum
 
         private void Awake()
         {
-            // Bileşenler veri yüklenmeden eklenir: yükleme hatasını da arayüz gösterir.
+            // Bileşenler veri yüklenmeden eklenir: yükleme hatasını da arayüz (bölüm öncesi ekranı) gösterir.
             Denetleyici = gameObject.AddComponent<BolumDenetleyici>();
-            gameObject.AddComponent<EskiArayuz>().Bagla(this, Denetleyici);
             Ekranlar = EkranYoneticisi.Kur(transform);
+            CatRoyal.Sunum.Oyun.OyunArayuzu.Baglan(this);
+            CatRoyal.Sunum.Akis.AkisArayuzu.Baglan(this);
         }
 
         private void Start()

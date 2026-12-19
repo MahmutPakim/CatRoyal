@@ -44,11 +44,6 @@ namespace CatRoyal.Sunum.Testler.Oyun
             yield return _oyun.Ac();
             _koku = Object.FindAnyObjectByType<OyunKoku>();
             Assert.That(_koku, Is.Not.Null);
-            var eski = _koku.GetComponent<EskiArayuz>();
-            if (eski != null)
-            {
-                eski.enabled = false;
-            }
 
             _ekran = OyunArayuzu.Baglan(_koku);
             yield return Bekle(() => _oyun.BolumOncesiHazir || _oyun.Hata != null, 5f, "Bölüm öncesi gelmedi");

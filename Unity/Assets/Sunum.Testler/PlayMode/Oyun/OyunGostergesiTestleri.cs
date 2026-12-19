@@ -42,12 +42,6 @@ namespace CatRoyal.Sunum.Testler.Oyun
             _koku = Object.FindAnyObjectByType<OyunKoku>();
             Assert.That(_koku, Is.Not.Null);
 
-            // Birleştirmeden sonraki düzen: eski arayüz yok, gösterge bağlı.
-            var eski = _koku.GetComponent<EskiArayuz>();
-            if (eski != null)
-            {
-                eski.enabled = false;
-            }
 
             _ekran = OyunArayuzu.Baglan(_koku);
             Assert.That(OyunArayuzu.Baglan(_koku), Is.SameAs(_ekran), "ikinci bağlama yeni gösterge kurmamalı");
@@ -136,35 +130,44 @@ namespace CatRoyal.Sunum.Testler.Oyun
             var hamleler = OlasiHamleBulucu.Bul(_oyun.Tahta, yalnizIlki: true);
             Assume.That(hamleler.Count, Is.GreaterThan(0));
 
-            var onceki = _ekran.Simgeler.ToDictionary(s => s.Tur, s => s.GosterilenSayi);
+            // Olaylar animasyonla aynı anda, tek tek yayınlanır (TahtaGorunumu.OlayBasladi). Gösterge yayına bu
+            // dinleyiciden önce abone olduğu için, olay geldiği anda göstergenin tepkisi okunabilir.
+            string hamleMetni = null;
             int baslayanUcus = 0;
+            var erkenInen = new List<string>();
             void Say(Olay olay)
             {
-                if (olay is HedefIlerledi)
+                if (olay is HamleSayaciDegisti)
+                {
+                    hamleMetni = _ekran.HamleMetni;
+                }
+                else if (olay is HedefIlerledi ilerleme)
                 {
                     baslayanUcus++;
+
+                    // Bu ilerlemenin uçuşu daha inmedi: gösterilen sayı yeni kalandan büyük olmalı.
+                    var simge = _ekran.Simgeler.FirstOrDefault(s => s.Tur.Equals(ilerleme.Tur));
+                    if (simge != null && simge.GosterilenSayi <= ilerleme.Kalan)
+                    {
+                        erkenInen.Add($"{ilerleme.Tur}: gösterilen {simge.GosterilenSayi}, kalan {ilerleme.Kalan}");
+                    }
                 }
             }
 
             Denetleyici.OlayOynatildi += Say;
-            _oyun.HamleOyna(hamleler[0].Cikilan, hamleler[0].Gidilen);
-            Denetleyici.OlayOynatildi -= Say;
-
-            // Olaylar oynatma başlarken geldi (bugün toplu): hamle sayacı aynı anda değişti.
-            Assert.That(_ekran.HamleMetni, Is.EqualTo(oturum.KalanHamle.ToString()), "hamle sayacı olayla değişmedi");
-
-            // Uçuşu süren her türün sayacı henüz değişmedi.
-            foreach (var simge in _ekran.Simgeler)
+            try
             {
-                if (_ekran.Durum.TurunBekleyenUcusu(simge.Tur) > 0)
-                {
-                    Assert.That(simge.GosterilenSayi, Is.EqualTo(onceki[simge.Tur]), simge.Tur + ": uçuş inmeden sayaç değişti");
-                }
+                _oyun.HamleOyna(hamleler[0].Cikilan, hamleler[0].Gidilen);
+                yield return Bekle(() => !_oyun.Gorunum.Mesgul && _ekran.Ucuslar.UcanSayisi == 0, 30f, "Oynatma ya da uçuşlar bitmedi");
+            }
+            finally
+            {
+                Denetleyici.OlayOynatildi -= Say;
             }
 
-            Debug.Log($"S1-18 gerçek hamle: {baslayanUcus} hedef ilerlemesi, {_ekran.Ucuslar.UcanSayisi} uçuş başladı");
-
-            yield return Bekle(() => !_oyun.Gorunum.Mesgul && _ekran.Ucuslar.UcanSayisi == 0, 30f, "Oynatma ya da uçuşlar bitmedi");
+            Assert.That(hamleMetni, Is.EqualTo(oturum.KalanHamle.ToString()), "hamle sayacı olayla aynı anda değişmedi");
+            Assert.That(erkenInen, Is.Empty, "uçuş inmeden sayaç değişti");
+            Debug.Log($"S1-18 gerçek hamle: {baslayanUcus} hedef ilerlemesi");
             yield return null;
             foreach (var simge in _ekran.Simgeler)
             {

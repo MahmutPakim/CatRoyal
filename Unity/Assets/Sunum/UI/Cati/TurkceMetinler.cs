@@ -195,6 +195,13 @@ namespace CatRoyal.Sunum.Cati
             ["oyun.ekran_sayaci"] = "Ekran {0}/{1}",
             ["oyun.para"] = "Para: {0}",
             ["oyun.can"] = "Can: {0}",
+
+            // --- Orkestrator (Dalga 2 birlestirmesi) ---
+            ["gelistirici.deneme_paketi"] = "Deneme paketi kur",
+            ["gelistirici.durak_tanitim"] = "Tanıtım",
+            ["gelistirici.durak_kurtarma"] = "Kurtarma",
+            ["gelistirici.durak_bonus"] = "Bonus",
+            ["gelistirici.durak_yakinda"] = "Yakında",
         };
     }
 }

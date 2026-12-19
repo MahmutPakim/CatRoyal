@@ -9,8 +9,7 @@ namespace CatRoyal.Sunum.Oyun
     /// ekranları ile pencereler F-Akış'ındır; o aşamalara geçildiğinde gösterge açıksa ekran boşaltılır (F kendi
     /// ekranına geçer).
     ///
-    /// Oyunun kendi koduna bağlanmaz: birleştirmede orkestratör <c>OyunKoku</c>'ndan çağırır ve <c>EskiArayuz</c>'ü
-    /// kaldırır. EskiArayuz yan yana çalışırken çağrılırsa tahta çerçevesi bu göstergeye geçer.
+    /// <c>OyunKoku.Awake</c> çağırır.
     /// </summary>
     public static class OyunArayuzu
     {

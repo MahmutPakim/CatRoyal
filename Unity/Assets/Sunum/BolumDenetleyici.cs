@@ -8,6 +8,7 @@ using CatRoyal.Cekirdek.MiniOyun;
 using CatRoyal.Cekirdek.Model;
 using CatRoyal.Cekirdek.Olaylar;
 using CatRoyal.Sunum.Cati;
+using CatRoyal.Sunum.Icerik;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -62,6 +63,7 @@ namespace CatRoyal.Sunum
         private BolumTanimi _tanim;
         private BolumSonucu _sonuc;
         private TahtaGorunumu _gorunum;
+        private KurtarmaMiniOyunu _kurtarmaMiniOyunu;
         private Camera _kamera;
 
         private BolumAsamasi _asama = BolumAsamasi.BolumOncesi;
@@ -73,6 +75,7 @@ namespace CatRoyal.Sunum
         private float _ipucuBeklemesi;
         private bool _ikinciUyari;
         private bool _cikisOnayi;
+        private bool _artanGosteriSuruyor;
 
         private DateTime Simdi => _koku.Simdi;
 
@@ -128,9 +131,8 @@ namespace CatRoyal.Sunum
         /// <summary>
         /// Tahtada oynatılan çekirdek olayı. Olaydaki tahta konumları <see cref="EkranKonumu"/> ile ekrana çevrilir.
         ///
-        /// Şimdilik bir hamlenin bütün olayları, oynatma başlarken sırayla ve art arda yayınlanır: tahta görünümü
-        /// olayları tek tek bildirmiyor. Görünüm adım adım bildirdiğinde yayın <see cref="OlayiYayinla"/> üzerinden
-        /// animasyonla aynı ana çekilir; dinleyenin değişmesi gerekmez.
+        /// Her olay animasyonunun başladığı anda, liste sırasıyla ve tam bir kez yayınlanır
+        /// (<see cref="TahtaGorunumu.OlayBasladi"/>); oynatma atlanırsa başlamamış olaylar o anda sırayla gelir.
         /// </summary>
         public event Action<Olay> OlayOynatildi;
 
@@ -164,6 +166,12 @@ namespace CatRoyal.Sunum
             _kamera.transform.position = new Vector3(0f, 0f, -10f);
 
             _gorunum = new GameObject("Tahta").AddComponent<TahtaGorunumu>();
+
+            // Olaylar animasyonla aynı anda yayınlanır: görünüm her olayın başladığı anı bildirir (S1-27).
+            _gorunum.OlayBasladi += OlayiYayinla;
+
+            // Mini oyunla oynanan kurtarma bölümü (S1-31).
+            _kurtarmaMiniOyunu = new KurtarmaMiniOyunu(koku);
             BolumOncesineGec();
         }
 
@@ -173,6 +181,7 @@ namespace CatRoyal.Sunum
         /// </summary>
         internal void KapanirkenCikisiIsle()
         {
+            _kurtarmaMiniOyunu?.KapanirkenCikisiIsle();
             if (_asama == BolumAsamasi.Oyun && _akis != null)
             {
                 _akis.SonucuIsle(Simdi, cikildi: true);
@@ -196,6 +205,7 @@ namespace CatRoyal.Sunum
             _sonuc = null;
             _seciliArac = null;
             _basilanHucre = null;
+            _artanGosteriSuruyor = false;
             _ikinciUyari = false;
             _cikisOnayi = false;
             _gorunum.gameObject.SetActive(false);
@@ -254,6 +264,11 @@ namespace CatRoyal.Sunum
         /// <returns>Bölüm başladıysa true; can yoksa ya da bölüm başlatılamadıysa false.</returns>
         public bool BolumuBaslat()
         {
+            if (KurtarmaMiniOyunu.Oynanir(_tanim))
+            {
+                return MiniOyunluKurtarmayiBaslat();
+            }
+
             if (_tanim == null || !_tanim.Oynanabilir)
             {
                 return false;
@@ -334,8 +349,7 @@ namespace CatRoyal.Sunum
 
         /// <summary>
         /// Yeni arayüz (S1-14) dokunmayı tutuyor mu: pencere açık ya da işaretçi bir arayüz öğesinin üstünde. Arayüz
-        /// yöneticisi henüz ekran kurmadıysa (yalnız <see cref="EskiArayuz"/>) bir şey tutmaz; eski arayüz OnGUI'dir,
-        /// uGUI ışınına girmez, onun şeritleri <see cref="GostergeUstunde"/> ile ayrılır.
+        /// yöneticisi henüz kurulmadıysa bir şey tutmaz; göstergenin şeritleri ayrıca <see cref="GostergeUstunde"/> ile ayrılır.
         /// </summary>
         private bool ArayuzTutuyor(Vector2 ekran)
         {
@@ -360,14 +374,24 @@ namespace CatRoyal.Sunum
             if (_gorunum.Mesgul)
             {
                 _sonHamleZamani = Time.time;
+
+                // GDD 9.12: artan hamle gösterisinin tahtadaki kısmı dokunarak atlanır (olaylar yine bildirilir).
+                if (_artanGosteriSuruyor && Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
+                {
+                    _gorunum.Atla();
+                }
+
                 return;
             }
+
+            _artanGosteriSuruyor = false;
 
             // GDD 7.6.2, 7.6.3: kazanılan bölümde kalan hamleler çizgi taşına dönüşüp patlar; sonra sonuç ekranı gelir.
             if (_oturum.Durum == BolumDurumu.Kazanildi && !_oturum.ArtanHamlelerBildirildi)
             {
                 var gosteri = new List<Olay>();
                 _oturum.ArtanHamleGosterisi(gosteri);
+                _artanGosteriSuruyor = gosteri.Count > 0;
                 OlaylariOynat(gosteri);
                 return;
             }
@@ -459,10 +483,6 @@ namespace CatRoyal.Sunum
             if (olaylar.Count > 0)
             {
                 StartCoroutine(_gorunum.Oynat(olaylar));
-                foreach (var olay in olaylar)
-                {
-                    OlayiYayinla(olay);
-                }
             }
         }
 
@@ -594,6 +614,35 @@ namespace CatRoyal.Sunum
                 _koku.Bildir(hata.Message);
                 Debug.LogException(hata);
             }
+        }
+
+        /// <summary>
+        /// Mini oyunla oynanan kurtarma bölümünü başlatır (S1-31; GDD 10.2.7): masa kapanınca sonuç çekirdekte işlenir,
+        /// kayıt yazılır ve sonuç aşamasına geçilir. Kayıpta can düşmez (10.2.8). Eşleştirme oturumu yoktur.
+        /// </summary>
+        private bool MiniOyunluKurtarmayiBaslat()
+        {
+            MiniOyunDurdur(true);
+            _gorunum.gameObject.SetActive(false);
+            bool basladi = _kurtarmaMiniOyunu.Baslat(_tanim, (akis, sonuc) =>
+            {
+                MiniOyunDurdur(false);
+                _akis = akis;
+                _oturum = null;
+                _sonuc = sonuc;
+                _seciliArac = null;
+                _ikinciUyari = false;
+                _cikisOnayi = false;
+                AsamayaGec(BolumAsamasi.Sonuc);
+            });
+
+            if (!basladi)
+            {
+                MiniOyunDurdur(false);
+            }
+
+            _secilenTakviyeler.Clear();
+            return basladi;
         }
 
         /// <summary>Mini oyun açıkken kök (düzenli kayıt), denetleyici (girdi) ve arayüz durur.</summary>

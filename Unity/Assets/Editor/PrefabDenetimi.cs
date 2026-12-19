@@ -26,7 +26,6 @@ namespace CatRoyal.Sunum.EditorAraclari
 
         private static readonly string[] AnahtarTaranacakDosyalar =
         {
-            "Assets/Sunum/EskiArayuz.cs",
             "Assets/Sunum/OyunKoku.cs",
             "Assets/Sunum/BolumDenetleyici.cs",
             "Assets/Sunum/UI/Cati/MetinAdlari.cs",
