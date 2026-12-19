@@ -1,6 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using CatRoyal.Cekirdek.Meta;
+using CatRoyal.Cekirdek.Sunucu;
+using CatRoyal.Cekirdek.Tasarim;
+using CatRoyal.Cekirdek.Veri;
 using CatRoyal.Sunum.Cati;
+using CatRoyal.Sunum.Icerik;
 using UnityEngine;
 
 namespace CatRoyal.Sunum
@@ -22,6 +28,7 @@ namespace CatRoyal.Sunum
 
         // Yol tembel çözülür (H-01): alan başlatıcısında persistentDataPath okunmaz.
         private OyuncuDeposu _depo = new OyuncuDeposu();
+        private IndirilenPaketDeposu _paketDeposu = new IndirilenPaketDeposu();
         private IDisposable _analitikBagi;
         private float _sonKayitDenetimi;
         private string _bildirim;
@@ -35,8 +42,35 @@ namespace CatRoyal.Sunum
 
         public ZorlukEtiketTablosu Etiketler { get; private set; }
 
-        /// <summary>Sıradaki bölümün kaynağı.</summary>
+        /// <summary>Sıradaki bölümün kaynağı (<see cref="PaketKaynagi"/>).</summary>
         public IBolumKaynagi BolumKaynagi { get; private set; }
+
+        /// <summary>
+        /// Bölüm kitaplığına dayanan kaynak (S1-30): ilerlemeye göre bölüm, paket durumları, kurtarma bölümleri.
+        /// Kitaplıkta paket yokken örnek bölüm dosyalarını sırayla verir. <see cref="BolumKaynagi"/> ile aynı nesnedir.
+        /// </summary>
+        public PaketBolumKaynagi PaketKaynagi { get; private set; }
+
+        /// <summary>Kurulu bölüm paketleri (GDD 8.11).</summary>
+        public BolumKitapligi Kitaplik { get; private set; }
+
+        /// <summary>
+        /// Sahte sunucu (Aşama 1): gerçek sunucu gelene dek bellekte çalışır. Paket yayımlamak ya da yapılandırma
+        /// değiştirmek için doğrudan kullanılır; sonra <see cref="SunucuylaEsitle"/> çağrılır.
+        /// </summary>
+        public YerelSahteSunucu Sunucu { get; private set; }
+
+        /// <summary>Bonus bölümü işareti (S1-32); veri yüklenene dek null.</summary>
+        public BonusIsareti Bonus { get; private set; }
+
+        /// <summary>Engel tanıtım pencerelerini kuyruğa ekleyen (S1-32); veri yüklenene dek null.</summary>
+        public EngelTanitimlari EngelTanitimlari { get; private set; }
+
+        /// <summary>Pencere kuyruğunu ekran yöneticisine bağlayan (S1-32); veri yüklenene dek null.</summary>
+        public KuyrukPenceresiBaglayici PencereBaglayici { get; private set; }
+
+        /// <summary>Bölüm tanımı bonus bölümü mü (GDD 8.7)? Ekranlar rozet için bunu kullanır.</summary>
+        public bool BonusMu(BolumTanimi tanim) => Bonus != null && Bonus.Mi(tanim);
 
         /// <summary>Bölüm akışını yürüten denetleyici.</summary>
         public BolumDenetleyici Denetleyici { get; private set; }
@@ -62,6 +96,13 @@ namespace CatRoyal.Sunum
         {
             get => _depo;
             set => _depo = value;
+        }
+
+        /// <summary>İndirilen paketlerin deposu. Yalnız <c>Start</c>'tan önce değiştirilir (test, geçici klasör).</summary>
+        internal IndirilenPaketDeposu PaketDeposu
+        {
+            get => _paketDeposu;
+            set => _paketDeposu = value;
         }
 
         /// <summary>
@@ -94,14 +135,15 @@ namespace CatRoyal.Sunum
             try
             {
                 Veri = OyunVerisi.Yukle();
-                if (Veri.BolumDosyalari.Count == 0)
+                if (Veri.BolumDosyalari.Count == 0 && Veri.PaketKlasorleri.Count == 0)
                 {
                     throw new InvalidOperationException(Metinler.Al("hata.bolum_yok"));
                 }
 
                 OyuncuyuYukle();
                 Etiketler = Veri.EtiketTablosu();
-                BolumKaynagi = new DosyaSirasiBolumKaynagi(Veri, Etiketler);
+                IcerigiKur();
+                PencereleriKur();
                 Denetleyici.Kur(this);
             }
             catch (Exception hata)
@@ -109,6 +151,151 @@ namespace CatRoyal.Sunum
                 Hata = hata.Message;
                 Debug.LogException(hata);
             }
+        }
+
+        // ------------------------------------------------------------------ İçerik ve sunucu (S1-30)
+
+        /// <summary>
+        /// Bölüm kitaplığını kurar: uygulamayla gelen paketler (K6), sonra diske yazılmış indirilen paketler (sürümü
+        /// yeniyse yerine geçer). Kaynak kitaplığa dayanır; paket yoksa örnek bölüm dosyalarına düşer. Sonra sahte
+        /// sunucuyla eşitlenir.
+        /// </summary>
+        private void IcerigiKur()
+        {
+            Sunucu = new YerelSahteSunucu(_saat);
+            Kitaplik = new BolumKitapligi(Veri.Parametreler);
+
+            var uyarilar = new List<string>();
+            for (int i = 0; i < Veri.PaketKlasorleri.Count; i++)
+            {
+                try
+                {
+                    Kitaplik.Kur(Veri.PaketOku(i));
+                }
+                catch (Exception hata) when (hata is BolumVerisiHatasi || hata is IOException)
+                {
+                    uyarilar.Add(Path.GetFileName(Veri.PaketKlasorleri[i]) + ": " + hata.Message);
+                }
+            }
+
+            foreach (var paket in _paketDeposu.Oku(uyarilar))
+            {
+                try
+                {
+                    Kitaplik.Kur(paket);
+                }
+                catch (BolumVerisiHatasi hata)
+                {
+                    uyarilar.Add(hata.Message);
+                }
+            }
+
+            foreach (string uyari in uyarilar)
+            {
+                Debug.LogWarning("CatRoyal: " + Metinler.Al("icerik.paket_kurulamadi", uyari));
+            }
+
+            if (uyarilar.Count > 0)
+            {
+                Bildir(Metinler.Al("icerik.paket_kurulamadi", uyarilar[0]));
+            }
+
+            var dosyaSirasi = Veri.BolumDosyalari.Count > 0 ? new DosyaSirasiBolumKaynagi(Veri, Etiketler) : null;
+            PaketKaynagi = new PaketBolumKaynagi(Kitaplik, () => Oyuncu, Etiketler, Veri.Parametreler, dosyaSirasi);
+            BolumKaynagi = PaketKaynagi;
+            if (!PaketKaynagi.PaketVar && dosyaSirasi == null)
+            {
+                throw new InvalidOperationException(Metinler.Al("icerik.paket_kurulamadi", string.Join("; ", uyarilar)));
+            }
+
+            SunucuylaEsitle();
+        }
+
+        /// <summary>
+        /// Sahte sunucuyla eşitler: oyuncu ayarları, zorluk etiketleri, dönemler ve olaylar
+        /// (<see cref="SunucuEsitleyici.Uygula"/>); yayımlanmış en yüksek bölüm ve yeni ya da güncellenmiş paketler
+        /// (<see cref="PaketBolumKaynagi.Esitle"/>). İnen paketler diske yazılır. Açılışta ve uygulama öne gelince
+        /// çağrılır; "bölümler indiriliyor" durumunda ekran da çağırabilir.
+        /// </summary>
+        /// <param name="diskeYaz">İnen paketler diske yazılsın mı? Geliştirici deneme paketi yazılmaz (S1-33).</param>
+        /// <returns>Sunucuya ulaşılamadıysa false.</returns>
+        public bool SunucuylaEsitle(bool diskeYaz = true)
+        {
+            if (Sunucu == null || Oyuncu == null || PaketKaynagi == null)
+            {
+                return false;
+            }
+
+            bool tamam = SunucuEsitleyici.Uygula(Sunucu, Oyuncu, Etiketler);
+            foreach (var paket in PaketKaynagi.Esitle(Sunucu))
+            {
+                // Paket değişti: tanıtım türleri yeniden okunur.
+                EngelTanitimlari?.Temizle();
+                if (!diskeYaz)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    _paketDeposu.Yaz(paket);
+                }
+                catch (IOException hata)
+                {
+                    Debug.LogWarning("CatRoyal: indirilen paket diske yazılamadı: " + hata.Message);
+                }
+            }
+
+            return tamam;
+        }
+
+        // ------------------------------------------------------------------ Pencere kuyruğu (S1-32)
+
+        /// <summary>
+        /// Bonus işaretini, engel tanıtımlarını ve pencere kuyruğunun ekran bağlantısını kurar. Kuyruktaki pencereler
+        /// yalnız bölüm öncesinde açılır; tanıtım bölümüne girilince tanıtım kayıtları kuyruğa eklenir.
+        /// </summary>
+        private void PencereleriKur()
+        {
+            Bonus = new BonusIsareti(Veri.Parametreler);
+            EngelTanitimlari = new EngelTanitimlari(Veri.Parametreler, TanitimBolumu);
+            PencereBaglayici = new KuyrukPenceresiBaglayici(
+                Ekranlar,
+                () => Oyuncu?.Pencereler,
+                TanitimPenceresi.Uret,
+                () => Denetleyici.Asama == BolumAsamasi.BolumOncesi && !Denetleyici.MiniOyunAcik);
+            Denetleyici.AsamaDegisti += AsamaDegisti;
+        }
+
+        /// <summary>İlerleme bölümünün verisi (önceki bölümlerin engel türleri için); yoksa null.</summary>
+        private BolumVerisi TanitimBolumu(int numara)
+        {
+            if (PaketKaynagi != null && PaketKaynagi.PaketVar)
+            {
+                return Kitaplik.Bolum(numara);
+            }
+
+            return numara >= 1 && numara <= Veri.BolumDosyalari.Count ? Veri.BolumOku(numara - 1) : null;
+        }
+
+        private void AsamaDegisti(BolumAsamasi asama)
+        {
+            if (asama != BolumAsamasi.BolumOncesi || PencereBaglayici == null)
+            {
+                return;
+            }
+
+            if (Oyuncu != null && Denetleyici.Hata == null)
+            {
+                EngelTanitimlari.Ekle(Oyuncu.Pencereler, Denetleyici.Tanim);
+            }
+
+            PencereBaglayici.Denetle();
+        }
+
+        private void OnDestroy()
+        {
+            PencereBaglayici?.Dispose();
         }
 
         // ------------------------------------------------------------------ Kayıt
@@ -138,6 +325,8 @@ namespace CatRoyal.Sunum
         /// <summary>Değişen durum en geç iki saniye içinde diske yazılır; değişmediyse dosyaya dokunulmaz.</summary>
         private void LateUpdate()
         {
+            PencereBaglayici?.Denetle();
+
             if (Time.unscaledTime - _sonKayitDenetimi >= KayitAraligi)
             {
                 _sonKayitDenetimi = Time.unscaledTime;
@@ -150,6 +339,11 @@ namespace CatRoyal.Sunum
             if (duraklatildi)
             {
                 Kaydet();
+            }
+            else
+            {
+                // Uygulama öne geldi: yeni bölümler yayımlanmış ya da beklenen paket inmiş olabilir (GDD 8.11.1).
+                SunucuylaEsitle();
             }
         }
 
@@ -210,14 +404,31 @@ namespace CatRoyal.Sunum
 
         // ------------------------------------------------------------------ Geliştirici kısayolları
 
-        /// <summary>Geliştirici kısayolu: bütün kapıları açacak kadar ilerlemiş sayar. Oyunun parçası değildir.</summary>
-        public void GelistiriciKapilariAc() => Oyuncu.EnYuksekBolum = 500;
+        /// <summary>
+        /// Geliştirici kısayolu: bütün kapıları açacak kadar ilerlemiş sayar. Oyunun parçası değildir. Paket kipinde
+        /// oynanan bölüm değişmesin diye o anki bölüm geliştirici seçimi olarak tutulur.
+        /// </summary>
+        public void GelistiriciKapilariAc()
+        {
+            bool paketKipi = PaketKaynagi != null && PaketKaynagi.PaketVar;
+            int simdiki = paketKipi ? PaketKaynagi.SiradakiNumara : 0;
+            Oyuncu.EnYuksekBolum = 500;
+            if (paketKipi)
+            {
+                PaketKaynagi.GelistiriciSec(simdiki);
+            }
+        }
 
         /// <summary>Geliştirici kısayolu: kaydı siler ve yeni oyuncuyla sürdürür.</summary>
         public void GelistiriciKaydiSil()
         {
             _depo.Sil();
             OyuncuyuYukle();
+            if (PaketKaynagi != null)
+            {
+                // Yeni oyuncu 1. bölümden başlar; geliştirici seçimi bırakılır.
+                PaketKaynagi.GelistiriciSec(null);
+            }
         }
     }
 }
