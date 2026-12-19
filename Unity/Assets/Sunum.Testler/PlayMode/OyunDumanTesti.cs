@@ -57,6 +57,9 @@ namespace CatRoyal.Sunum.Testler
 
             Assert.That(Ozet(_oyun.Tahta), Is.Not.EqualTo(tahtaOnce), "Hamle tahtayı değiştirmedi");
             GorunumuDogrula("hamle sonrası");
+
+            // S1-29: oynatmanın sonu eşitlemeden önce de tahtayla aynı olmalı (geliştirme uyuşmazlık uyarısı yok).
+            Assert.That(_oyun.Gorunum.UyusmazlikUyarisi, Is.EqualTo(0), "Duman testinde uyuşmazlık uyarısı çıktı");
         }
 
         private static string Ozet(Tahta tahta) =>

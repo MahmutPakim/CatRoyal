@@ -50,6 +50,9 @@ namespace CatRoyal.Sunum.Zamanlama
             // seçim düşmeden sonraki dalgadadır; bu yüzden bekleme bütün liste boyunca taşınır.
             var kureBeklemeleri = new Dictionary<int, double>();
             double saat = 0;
+
+            // Son oturan taşın iniş esnemesinin bittiği an (S1-28); görünüm ondan önce eşitlenmez.
+            double esnemeSonu = 0;
             int i = 0;
             while (i < olaylar.Count)
             {
@@ -60,6 +63,7 @@ namespace CatRoyal.Sunum.Zamanlama
                 {
                     while (son < olaylar.Count && DusmeOlayi(olaylar[son])) son++;
                     saat = DusmeleriZamanla(olaylar, i, son, saat, kayitlar);
+                    esnemeSonu = Math.Max(esnemeSonu, saat + Math.Max(0, _sabit.InisEsnemesi));
                 }
                 else if (olay is AdimliOlay)
                 {
@@ -76,7 +80,7 @@ namespace CatRoyal.Sunum.Zamanlama
                 i = son;
             }
 
-            return new ZamanCizelgesi(kayitlar, saat + _sabit.Bitis);
+            return new ZamanCizelgesi(kayitlar, Math.Max(saat + _sabit.Bitis, esnemeSonu));
         }
 
         public static bool DusmeOlayi(Olay olay) => olay is TasDustu || olay is TasGirdi || olay is TasCaprazKaydi;
@@ -208,8 +212,11 @@ namespace CatRoyal.Sunum.Zamanlama
             for (int i = adim.Ilk; i < adim.Son; i++) yield return olaylar[i];
         }
 
-        /// <summary>Olay bir bomba etkisi başlatıyorsa merkezi: halkaları sonraki adımlardadır.</summary>
-        private static Konum? BombaMerkezi(Olay olay)
+        /// <summary>
+        /// Olay bir bomba etkisi başlatıyorsa merkezi: halkaları sonraki adımlardadır (k. halka, olayın adımı + k).
+        /// Görünüm halka dalgasını bununla çizer.
+        /// </summary>
+        public static Konum? BombaMerkezi(Olay olay)
         {
             switch (olay)
             {
