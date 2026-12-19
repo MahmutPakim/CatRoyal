@@ -13,6 +13,7 @@ namespace CatRoyal.Sunum.Cati
         public const string Dugme = "ui/dugme";
         public const string Panel = "ui/panel";
         public const string SimgePara = "ui/simge_para";
+        public const string KralKedi = "ui/kral_kedi";
     }
 
     /// <summary>
@@ -21,21 +22,21 @@ namespace CatRoyal.Sunum.Cati
     /// <see cref="GorselKaynagi"/> değişir. Ölçüler tuval birimidir (1080 genişlik, K4).
     ///
     /// Görseller tek bir noktadan gelir: <see cref="Gorsel"/> → <see cref="GorselKaynagi"/>. Kaynak bağlı değilse ya
-    /// da dosya yoksa <see cref="Boya"/> düz renkli yer tutucu çizer. GorselKatalogu (B-Katalog) birleşince bağlantı
-    /// tek satırdır: <c>UiTema.Varsayilan.GorselKaynagi = GorselKatalogu.DosyaSprite;</c>
+    /// da dosya yoksa <see cref="Boya"/> düz renkli yer tutucu çizer. <see cref="Varsayilan"/> tema GorselKatalogu'na
+    /// bağlıdır (<c>GorselKatalogu.DosyaSprite</c>); <c>new UiTema()</c> bağsız, yalnız yer tutucu çizer.
     /// </summary>
     public sealed class UiTema
     {
         /// <summary>Oyunun kullandığı tema. <see cref="EkranYoneticisi.Kur"/> başka bir tema verilmezse bunu kullanır.</summary>
-        public static UiTema Varsayilan { get; } = new UiTema();
+        public static UiTema Varsayilan { get; } = new UiTema { GorselKaynagi = GorselKatalogu.DosyaSprite };
 
         // ------------------------------------------------------------------ Renkler (yer tutucu)
 
-        public Color Arkaplan { get; set; } = new Color(0.09f, 0.10f, 0.14f, 1f);
-        public Color Panel { get; set; } = new Color(0.17f, 0.19f, 0.26f, 1f);
-        public Color PanelKenari { get; set; } = new Color(0.36f, 0.40f, 0.52f, 1f);
-        public Color Dugme { get; set; } = new Color(0.25f, 0.55f, 0.95f, 1f);
-        public Color DugmeBasili { get; set; } = new Color(0.18f, 0.42f, 0.78f, 1f);
+        public Color Arkaplan { get; set; } = new Color(0.11f, 0.07f, 0.17f, 1f);
+        public Color Panel { get; set; } = new Color(0.26f, 0.14f, 0.36f, 1f);
+        public Color PanelKenari { get; set; } = new Color(0.55f, 0.40f, 0.68f, 1f);
+        public Color Dugme { get; set; } = new Color(0.27f, 0.70f, 0.30f, 1f);
+        public Color DugmeBasili { get; set; } = new Color(0.19f, 0.52f, 0.22f, 1f);
         public Color DugmePasif { get; set; } = new Color(0.35f, 0.37f, 0.42f, 1f);
         public Color DugmeMetni { get; set; } = Color.white;
         public Color Metin { get; set; } = new Color(0.95f, 0.95f, 0.97f, 1f);
@@ -47,7 +48,7 @@ namespace CatRoyal.Sunum.Cati
         /// <summary>Pencerelerin arkasındaki karartma.</summary>
         public Color Karartma { get; set; } = new Color(0f, 0f, 0f, 0.6f);
 
-        public Color BildirimArkaplani { get; set; } = new Color(0.05f, 0.06f, 0.09f, 0.9f);
+        public Color BildirimArkaplani { get; set; } = new Color(0.08f, 0.04f, 0.12f, 0.9f);
 
         // ------------------------------------------------------------------ Yazı
 
@@ -102,7 +103,7 @@ namespace CatRoyal.Sunum.Cati
 
         /// <summary>
         /// Arayüz görsellerinin TEK kaynağı: <c>ui/&lt;ad&gt;</c> anahtarından sprite; yoksa null. Bağlı değilse
-        /// (bugünkü durum) bütün çerçeveler düz renkli yer tutucudur.
+        /// bütün çerçeveler düz renkli yer tutucudur.
         /// </summary>
         public Func<string, Sprite> GorselKaynagi { get; set; }
 

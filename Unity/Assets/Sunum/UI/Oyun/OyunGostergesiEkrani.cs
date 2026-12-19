@@ -609,7 +609,21 @@ namespace CatRoyal.Sunum.Oyun
             _rozetYazisi = Yazi("RozetYazisi", UiAraclari.Ac("Yazi", rozet), Tema.KucukBoyut * 0.7f, Tema.DugmeMetni, TextAlignmentOptions.Center);
             _rozetYazisi.fontStyle = FontStyles.Bold;
             rozet.gameObject.SetActive(false);
-            _paraYazisi = Yazi("Para", Alan(ust, 0.36f, 0.56f), Tema.KucukBoyut, Tema.Vurgu, TextAlignmentOptions.Center);
+            // Para simgesi (ui/simge_para): dosya varsa yazının solunda durur, yoksa yazı alanın tamamını kullanır.
+            var paraSimgesi = Tema.Gorsel(UiAnahtarlari.SimgePara);
+            float paraSol = 0.36f;
+            if (paraSimgesi != null)
+            {
+                var simge = Alan(ust, 0.36f, 0.41f);
+                simge.name = "ParaSimgesi";
+                var simgeResmi = simge.gameObject.AddComponent<Image>();
+                simgeResmi.sprite = paraSimgesi;
+                simgeResmi.preserveAspect = true;
+                simgeResmi.raycastTarget = false;
+                paraSol = 0.41f;
+            }
+
+            _paraYazisi = Yazi("Para", Alan(ust, paraSol, 0.56f), Tema.KucukBoyut, Tema.Vurgu, TextAlignmentOptions.Center);
             _canYazisi = Yazi("Can", Alan(ust, 0.56f, 0.80f), Tema.KucukBoyut, Tema.Metin, TextAlignmentOptions.Center);
             _canYazisi.enableAutoSizing = true;
             _canYazisi.fontSizeMin = 18f;

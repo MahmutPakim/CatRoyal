@@ -588,5 +588,15 @@
   "kenar_payi": 4,
   "dokuz_dilim": false,
   "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/kral_kedi",
+  "grup": "ui",
+  "aciklama": "Kral kedi karakteri (bölüm öncesi ekranı).",
+  "genislik": 512,
+  "yukseklik": 512,
+  "kenar_payi": 8,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
  }
 ]

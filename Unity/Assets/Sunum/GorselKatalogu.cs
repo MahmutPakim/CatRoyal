@@ -572,10 +572,11 @@ namespace CatRoyal.Sunum
             liste.Add(new GorselTanimi("minioyun/masa", "minioyun", "Masa zemini; dokuz dilimli, masaya göre uzar.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32)));
             liste.Add(new GorselTanimi("minioyun/kaybetme_cizgisi", "minioyun", "Kaybetme çizgisi; yatayda uzar, dikeyde ince kalır.", 64, 16, HucrePikseli, 0, orta, new Vector4(8, 0, 8, 0)));
 
-            // Henüz çizilmeyen, ileride kullanılacak anahtarlar (UI çatısı; S1-13): yer tutucuları yoktur.
+            // Arayüz görselleri (UI çatısı; S1-13): yer tutucuları yoktur, dosya yoksa tema düz renk çizer.
             liste.Add(new GorselTanimi("ui/dugme", "ui", "Düğme çerçevesi; dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32), false));
             liste.Add(new GorselTanimi("ui/panel", "ui", "Panel ve pencere çerçevesi; dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32), false));
             liste.Add(new GorselTanimi("ui/simge_para", "ui", "Para simgesi.", 96, 96, HucrePikseli, 4, orta, yok, false));
+            liste.Add(new GorselTanimi("ui/kral_kedi", "ui", "Kral kedi karakteri (bölüm öncesi ekranı).", 512, 512, HucrePikseli, 8, orta, yok, false));
 
             if (parametreler == null)
             {

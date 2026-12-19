@@ -81,6 +81,21 @@ namespace CatRoyal.Sunum.Akis
             var ust = ArayuzYapisi.Dikey(Icerik, "Ust", tema.Aralik * 0.5f, new RectOffset(kenar, kenar, kenar, 0), true);
             ArayuzYapisi.UstteYapistir(ust);
 
+            // Kral kedi (ui/kral_kedi): başlığın üstünde; dosya yoksa hiç kurulmaz, düzen eskisi gibi kalır.
+            var kral = tema.Gorsel(UiAnahtarlari.KralKedi);
+            if (kral != null)
+            {
+                var kralNesnesi = new GameObject("KralKedi", typeof(RectTransform), typeof(Image), typeof(LayoutElement)) { layer = 5 };
+                kralNesnesi.transform.SetParent(ust, false);
+                var kralResmi = kralNesnesi.GetComponent<Image>();
+                kralResmi.sprite = kral;
+                kralResmi.preserveAspect = true;
+                kralResmi.raycastTarget = false;
+                var kralYeri = kralNesnesi.GetComponent<LayoutElement>();
+                kralYeri.minHeight = 280f;
+                kralYeri.preferredHeight = 280f;
+            }
+
             _baslik = ArayuzYapisi.Yazi(ust, "Baslik", tema, tema.BaslikBoyutu, tema.Metin, true);
             _zorluk = ArayuzYapisi.Yazi(ust, "Zorluk", tema, tema.GovdeBoyutu, tema.SolukMetin, true);
             _hata = ArayuzYapisi.Yazi(ust, "Hata", tema, tema.KucukBoyut, tema.Olumsuz);

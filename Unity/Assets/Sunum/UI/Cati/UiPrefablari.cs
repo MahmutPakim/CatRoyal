@@ -55,7 +55,23 @@ namespace CatRoyal.Sunum.Cati
                     $"Yapı taşı prefabı yok: Resources/{YapiTasiKlasoru}/{ad}. Menüden CatRoyal → Arayüz → Prefabları Üret çalıştırın.");
             }
 
-            return UnityEngine.Object.Instantiate(prefab, ebeveyn, false);
+            var nesne = UnityEngine.Object.Instantiate(prefab, ebeveyn, false);
+            CerceveyiTazele(nesne, ad, UiTema.Varsayilan);
+            return nesne;
+        }
+
+        /// <summary>
+        /// Prefab üretildiğinde görsel dosyası yoksa çerçeve düz renkli kaydedilir. Dosya sonradan geldiyse panel ve
+        /// düğme çerçevesi örneklenirken temadan yeniden boyanır; prefabı yeniden üretmek gerekmez.
+        /// </summary>
+        private static void CerceveyiTazele(GameObject nesne, string ad, UiTema tema)
+        {
+            string anahtar = ad == "UiPanel" ? UiAnahtarlari.Panel : ad == "UiDugme" ? UiAnahtarlari.Dugme : null;
+            var resim = anahtar != null ? nesne.GetComponent<UnityEngine.UI.Image>() : null;
+            if (resim != null && resim.sprite == null)
+            {
+                tema.Boya(resim, anahtar, resim.color);
+            }
         }
 
         private static T Ornekle<T>(EkranYoneticisi yonetici, string klasor, string ad, UiKatmani katman) where T : UiGorunumu

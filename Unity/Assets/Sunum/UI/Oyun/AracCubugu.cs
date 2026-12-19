@@ -240,7 +240,8 @@ namespace CatRoyal.Sunum.Oyun
             _tema.Boya(dugme.Zemin, UiAnahtarlari.Dugme, renk);
             if (dugme.Zemin.sprite != null)
             {
-                dugme.Zemin.color = renk;
+                // Görsel kendi rengini taşır: normal düğme boyanmaz, durum renkleri yarı yarıya karışır.
+                dugme.Zemin.color = renk == _tema.Dugme ? Color.white : Color.Lerp(Color.white, renk, 0.6f);
             }
 
             dugme.Yazi.color = metin;
