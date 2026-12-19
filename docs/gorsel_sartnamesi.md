@@ -32,6 +32,15 @@ okur, yani buradaki ölçüler ile oyundaki ayarlar ayrışmaz. Bu belge çekird
 
 Dokuz dilimli görsellerde kenarlık (sol, alt, sağ, üst) pikseldir; köşeler bozulmaz, kenarlar ve orta uzar.
 
+
+## AI ile üretim (Gemini, API'siz)
+
+`python3 Araclar/GorselUret/gorsel_uret.py galeri` → http://127.0.0.1:8765. Her sayfanın prompt'unu Gemini'ye yapıştır,
+görseli indir, "İndirilenlerden al" de; betik arka planı siler, nesneleri keser, bu şartnamedeki ölçü ve kenar
+payına getirir. Adaya tıklayınca dosya `Resources/Gorseller/<anahtar>.png` olarak yazılır. Sayfa düzeni ve tarifler
+`Araclar/GorselUret/sayfalar.json`, ortak stil `stil.md`. Katalog değişirse **CatRoyal → Görsel Kataloğunu Dışa Aktar
+(AI hattı)** ile `katalog.json` yenilenir.
+
 ## Anahtar şeması
 
 | Anahtar | Dosya (`Resources/Gorseller/` altında) | Ölçü (piksel) | Kenar payı | Not |

@@ -33,6 +33,37 @@ namespace CatRoyal.Sunum.EditorAraclari
             Debug.Log(sonuc.Metin);
         }
 
+        /// <summary>
+        /// Şartnamedeki anahtarları Araclar/GorselUret/katalog.json dosyasına yazar. AI görsel hattı (gorsel_uret.py)
+        /// ölçüleri ve kenar paylarını buradan okur; böylece katalogla ayrışmaz.
+        /// </summary>
+        [MenuItem("CatRoyal/Görsel Kataloğunu Dışa Aktar (AI hattı)")]
+        public static void KataloguDisaAktar()
+        {
+            var tanimlar = GorselKatalogu.Tanimlar(ParametreleriOku());
+            var sb = new StringBuilder();
+            sb.Append("[\n");
+            for (int i = 0; i < tanimlar.Count; i++)
+            {
+                var t = tanimlar[i];
+                sb.Append("  {\"anahtar\": \"").Append(t.Anahtar)
+                    .Append("\", \"grup\": \"").Append(t.Grup)
+                    .Append("\", \"aciklama\": \"").Append(t.Aciklama.Replace("\\", "\\\\").Replace("\"", "\\\""))
+                    .Append("\", \"genislik\": ").Append(t.Genislik)
+                    .Append(", \"yukseklik\": ").Append(t.Yukseklik)
+                    .Append(", \"kenar_payi\": ").Append(t.KenarPayi)
+                    .Append(", \"dokuz_dilim\": ").Append(t.DokuzDilim ? "true" : "false")
+                    .Append(", \"kullaniliyor\": ").Append(t.YerTutucuVar ? "true" : "false")
+                    .Append(i < tanimlar.Count - 1 ? "},\n" : "}\n");
+            }
+
+            sb.Append("]\n");
+            string yol = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Araclar", "GorselUret", "katalog.json"));
+            Directory.CreateDirectory(Path.GetDirectoryName(yol));
+            File.WriteAllText(yol, sb.ToString(), new UTF8Encoding(false));
+            Debug.Log("Görsel kataloğu yazıldı: " + yol + " (" + tanimlar.Count + " anahtar)");
+        }
+
         public static Sonuc Uret()
         {
             GorselKatalogu.OnbellegiSifirla();
