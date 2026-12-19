@@ -1442,17 +1442,24 @@ namespace CatRoyal.Sunum
                 if (kimlikB.HasValue) _tasKonumlari[kimlikB.Value] = a;
             }
 
-            var tasiyici = birinci != null ? birinci : ikinci;
-            AnimasyonEkle(tasiyici, bas, sure, oran =>
+            // Her taşın kendi animasyonu olur: biri eşleşip havuza dönünce (Iade animasyonlarını iptal eder) ya da
+            // düşmeye geçince öteki yolda kalmasın.
+            TasiKaydir(birinci, konumA, konumB, geriDon, bas, sure);
+            TasiKaydir(ikinci, konumB, konumA, geriDon, bas, sure);
+        }
+
+        private void TasiKaydir(GameObject nesne, Vector3 nereden, Vector3 nereye, bool geriDon, double bas, double sure)
+        {
+            if (nesne == null)
+            {
+                return;
+            }
+
+            AnimasyonEkle(nesne, bas, sure, oran =>
             {
                 float o = geriDon ? 1f - Mathf.Abs((2f * oran) - 1f) : oran;
-                if (birinci != null) birinci.transform.position = Vector3.Lerp(konumA, konumB, o);
-                if (ikinci != null) ikinci.transform.position = Vector3.Lerp(konumB, konumA, o);
-            }, () =>
-            {
-                if (birinci != null) birinci.transform.position = geriDon ? konumA : konumB;
-                if (ikinci != null) ikinci.transform.position = geriDon ? konumB : konumA;
-            }, konum: true);
+                nesne.transform.position = Vector3.Lerp(nereden, nereye, o);
+            }, () => nesne.transform.position = geriDon ? nereden : nereye, konum: true);
         }
 
         private void Kucult(GameObject nesne, double bas, double sure)
