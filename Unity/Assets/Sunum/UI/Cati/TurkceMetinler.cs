@@ -189,6 +189,12 @@ namespace CatRoyal.Sunum.Cati
             ["icerik.engel_ad.Kilit"] = "Kilit",
             ["icerik.engel_ad.Ortu"] = "Örtü",
             ["icerik.engel_ad.SertKaplama"] = "Sert kaplama",
+
+            // --- E-Oyun ---
+            ["oyun.hamle_etiketi"] = "Hamle",
+            ["oyun.ekran_sayaci"] = "Ekran {0}/{1}",
+            ["oyun.para"] = "Para: {0}",
+            ["oyun.can"] = "Can: {0}",
         };
     }
 }
