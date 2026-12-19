@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using CatRoyal.Cekirdek.Meta;
@@ -125,14 +126,34 @@ namespace CatRoyal.Sunum
             Ekranlar = EkranYoneticisi.Kur(transform);
             CatRoyal.Sunum.Oyun.OyunArayuzu.Baglan(this);
             CatRoyal.Sunum.Akis.AkisArayuzu.Baglan(this);
+            CatRoyal.Sunum.MiniOyun.MiniOyunArayuzu.Baglan(this);
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
             // Hedef kare hızı (S1-02). Mobilde vSync sayısı yok sayılır; editörde ve masaüstünde hızı bu belirlesin.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
 
+            // Android'de veri APK'nın içindedir: önce kalıcı klasöre çıkarılır (S1-34). Öteki platformlarda bekleme yok.
+            if (VeriHazirlayici.CikarmaGerekli)
+            {
+                string cikarmaHatasi = null;
+                yield return VeriHazirlayici.Hazirla(h => cikarmaHatasi = h);
+                if (cikarmaHatasi != null)
+                {
+                    Hata = cikarmaHatasi;
+                    Debug.LogError("CatRoyal: veri hazırlanamadı: " + cikarmaHatasi);
+                    yield break;
+                }
+            }
+
+            Yukle();
+        }
+
+        /// <summary>Veriyi ve oyuncuyu yükler, içeriği ve denetleyiciyi kurar; hata olursa <see cref="Hata"/>'ya yazar.</summary>
+        private void Yukle()
+        {
             try
             {
                 Veri = OyunVerisi.Yukle();

@@ -137,13 +137,7 @@ namespace CatRoyal.Sunum.Akis
                 return;
             }
 
-            // Mini oyun açıkken arayüz görünmez (mini oyunun kendi çizimi vardır).
-            var tuval = _koku.Ekranlar.Tuval;
-            if (tuval != null && tuval.Tuval.enabled == _denetleyici.MiniOyunAcik)
-            {
-                tuval.Tuval.enabled = !_denetleyici.MiniOyunAcik;
-            }
-
+            // Mini oyun açıkken ekranı mini oyun arayüzü (S1-25) tutar; tuval açık kalır.
             // Kök bu bileşenden sonra bağlandıysa aşama olayını kaçırmış olabiliriz: ilk veri gelince bir kez uygula.
             if (!_ilkGosterim && (_denetleyici.Tanim != null || _koku.Hata != null || _denetleyici.Hata != null))
             {

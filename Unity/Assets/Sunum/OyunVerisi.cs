@@ -13,7 +13,8 @@ namespace CatRoyal.Sunum
     /// Oyunun çalışma anında okuduğu veriler: parametreler.csv, AK bayrakları, uygulamayla gelen bölüm paketleri
     /// (karar K6: <c>veri/paket_NNN/</c>, <see cref="PaketKlasoru"/>) ve örnek bölüm dosyaları (<c>veri/bolumler</c>;
     /// örnek ve test verisi). Dosyalar StreamingAssets/CatRoyal altındadır; editörde VeriEsitleyici onları depo
-    /// kökünden kopyalar.
+    /// kökünden kopyalar. StreamingAssets'in dosya olarak okunamadığı platformlarda (Android) önce
+    /// <see cref="VeriHazirlayici.Hazirla"/> kalıcı kopyayı hazırlar.
     /// </summary>
     public sealed class OyunVerisi
     {
@@ -35,7 +36,8 @@ namespace CatRoyal.Sunum
         /// <summary>Uygulamayla gelen paket klasörlerinin (<c>veri/paket_NNN</c>) tam yolları, numaraya göre sıralı.</summary>
         public IReadOnlyList<string> PaketKlasorleri { get; }
 
-        private static string Kok => Path.Combine(Application.streamingAssetsPath, "CatRoyal");
+        /// <summary>Veri klasörü: StreamingAssets ya da Android'de çıkarılmış kalıcı kopyası (<see cref="VeriHazirlayici"/>).</summary>
+        private static string Kok => VeriHazirlayici.VeriKoku;
 
         public static OyunVerisi Yukle()
         {

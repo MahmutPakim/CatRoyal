@@ -13,15 +13,18 @@ namespace CatRoyal.Sunum
     /// (<see cref="FirlatBirlestirOyunu"/>). Sahne nesneleri düşürür, temasları ve kaybetme bölgesini çekirdeğe
     /// bildirir, çekirdeğin kararlarını (birleşme, ortaya çıkma, otomatik atış, bitiş) gösterir.
     ///
-    /// Masa birimi dünya birimidir: masanın sol alt köşesi (0, 0). Geçici olan: gösterge IMGUI ile çizilir, nesneler
-    /// renkli dairelerdir.
+    /// Masa birimi dünya birimidir: masanın sol alt köşesi (0, 0). Gösterge (siparişler, atış sayısı, çıkış, sonuç
+    /// penceresi) bu sınıfta değildir: açılınca <see cref="Acildi"/> yayınlanır ve yeni arayüz
+    /// (<c>CatRoyal.Sunum.MiniOyun.MiniOyunArayuzu</c>, S1-25) bağlanır; durumu <see cref="Oyun"/>'dan okur,
+    /// çıkışı <see cref="Kapat"/> ile ister. Nesneler hâlâ renkli dairelerdir.
     /// </summary>
     public sealed class FirlatBirlestirSahnesi : MonoBehaviour
     {
         /// <summary>Daire dokusunun yarıçapı (birim); nesneler bu yarıçaptan ölçeklenir.</summary>
         internal const float DokuYaricapi = 0.46f;
 
-        private const float UstSerit = 96f;
+        /// <summary>Gösterge bağlanmadığında masanın üstünde bırakılan şerit (piksel, ölçeklenmemiş).</summary>
+        private const float VarsayilanUstSerit = 96f;
 
         private readonly Dictionary<int, MasaNesnesiGorunumu> _gorunumler = new Dictionary<int, MasaNesnesiGorunumu>();
         private readonly Collider2D[] _yakinlar = new Collider2D[32];
@@ -39,8 +42,21 @@ namespace CatRoyal.Sunum
         private TextMesh _onizlemeYazi;
         private Transform _ipucu;
         private bool _basildi;
-        private GUIStyle _baslik;
-        private GUIStyle _metin;
+
+        /// <summary>Bir mini oyun masası açıldı (kurulduktan sonra). Gösterge buna abone olur.</summary>
+        public static event Action<FirlatBirlestirSahnesi> Acildi;
+
+        /// <summary>Masa kapanmak üzere (sonuç <c>kapandi</c> geri çağrısına verilmeden hemen önce), son durumla.</summary>
+        public event Action<MiniOyunDurumu> Kapaniyor;
+
+        /// <summary>Oyunun kuralları ve durumu; kapandıktan sonra null. Gösterge yalnız okur.</summary>
+        public FirlatBirlestirOyunu Oyun => _oyun;
+
+        /// <summary>Üst gösterge şeridinin yüksekliği (piksel); masa onun altına sığar. Verilmezse varsayılan şerit.</summary>
+        public Func<float> UstSeritPiksel { get; set; }
+
+        /// <summary>Bu ekran konumundaki dokunmayı arayüz mü tutuyor (düğme, pencere)? Tutuyorsa atış başlamaz.</summary>
+        public Func<Vector2, bool> ArayuzTutuyor { get; set; }
 
         /// <summary>Mini oyunu açar. Oyun bitince ya da oyuncu çıkınca <paramref name="kapandi"/> son durumla çağrılır.</summary>
         public static FirlatBirlestirSahnesi Ac(FirlatBirlestirVerisi veri, ParametreTablosu p, ulong tohum, Action<MiniOyunDurumu> kapandi)
@@ -51,10 +67,13 @@ namespace CatRoyal.Sunum
             sahne._oyun = new FirlatBirlestirOyunu(veri, p, tohum);
             sahne._kapandi = kapandi;
             sahne.Kur();
+            Acildi?.Invoke(sahne);
             return sahne;
         }
 
         private static float Olcek => Mathf.Max(1f, Mathf.Min(Screen.width / 420f, Screen.height / 720f));
+
+        private float UstSerit => UstSeritPiksel != null ? Mathf.Max(0f, UstSeritPiksel()) : VarsayilanUstSerit * Olcek;
 
         private float Genislik => (float)_veri.MasaGenisligi;
         private float Yukseklik => (float)_veri.MasaYuksekligi;
@@ -241,7 +260,7 @@ namespace CatRoyal.Sunum
             }
 
             Vector2 ekran = isaretci.position.ReadValue();
-            bool gostergeUstunde = ekran.y > Screen.height - (UstSerit * Olcek);
+            bool gostergeUstunde = ekran.y > Screen.height - UstSerit || (ArayuzTutuyor != null && ArayuzTutuyor(ekran));
             if (isaretci.press.wasPressedThisFrame)
             {
                 _basildi = !gostergeUstunde;
@@ -364,7 +383,7 @@ namespace CatRoyal.Sunum
         private void KamerayiAyarla()
         {
             // Masa, üst gösterge şeridinin altına sığar.
-            float seritPayi = Mathf.Clamp01((UstSerit * Olcek) / Screen.height);
+            float seritPayi = Mathf.Clamp01(UstSerit / Mathf.Max(1f, Screen.height));
             float dikey = ((Yukseklik * 0.5f) + 0.4f) / Mathf.Max(1f - seritPayi, 0.2f);
             float yatay = ((Genislik * 0.5f) + 0.4f) / Mathf.Max(_kamera.aspect, 0.01f);
             _kamera.orthographicSize = Mathf.Max(dikey, yatay);
@@ -380,67 +399,24 @@ namespace CatRoyal.Sunum
             }
         }
 
-        private void Kapat()
-        {
-            var durum = _oyun.Durum;
-            _kamera.orthographicSize = _oncekiBoyut;
-            _kamera.transform.position = _oncekiKonum;
-            _oyun = null;
-            Destroy(gameObject);
-            _kapandi?.Invoke(durum);
-        }
-
-        // ------------------------------------------------------------------ Gösterge (GDD 10.8.3–10.8.5)
-
-        private void OnGUI()
+        /// <summary>
+        /// Masayı kapatır: süren oyundan çıkmak kayıp sayılır (GDD 9.1.3; kurtarma bölümünde can düşmez), biten oyunda
+        /// sonuç penceresinden devam etmektir (10.8.5). Son durum <c>kapandi</c> geri çağrısına verilir.
+        /// </summary>
+        public void Kapat()
         {
             if (_oyun == null)
             {
                 return;
             }
 
-            float olcek = Olcek;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(olcek, olcek, 1f));
-            float genislik = Screen.width / olcek;
-            float yukseklik = Screen.height / olcek;
-            _baslik = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold };
-            _metin = new GUIStyle(GUI.skin.label) { fontSize = 15, wordWrap = true };
-
-            string siparisler = string.Join("    ", _oyun.Siparisler.Select(s => $"S{s.Seviye}: {s.Uretilen}/{s.Istenen}{(s.Tamam ? " ✓" : string.Empty)}"));
-            if (_oyun.KalanGizli > 0)
-            {
-                siparisler += $"    Gizli: {_oyun.KalanGizli}";
-            }
-
-            GUI.Label(new Rect(12, 8, genislik - 100, 28), "Sipariş  " + siparisler, _baslik);
-            GUI.Label(
-                new Rect(12, 38, genislik - 24, 24),
-                $"Atış: {_oyun.AtisSayisi}    Sıradaki: S{_oyun.SiradakiSeviye}    Sonraki: S{_oyun.SonrakiSeviye}",
-                _metin);
-            if (_oyun.Durum == MiniOyunDurumu.Oynaniyor)
-            {
-                GUI.Label(new Rect(12, 62, genislik - 24, 24), $"Otomatik atış: {Mathf.CeilToInt((float)_oyun.OtomatikAtisaKalan)} sn", _metin);
-                if (GUI.Button(new Rect(genislik - 84, 8, 72, 30), "Çık"))
-                {
-                    // Süren oyundan çıkmak kayıp sayılır (GDD 9.1.3).
-                    Kapat();
-                }
-
-                return;
-            }
-
-            // GDD 10.8.5: mini oyunun kendi kazanma/kaybetme penceresi.
-            var pencere = new Rect((genislik - 280f) / 2f, (yukseklik - 150f) / 2f, 280f, 150f);
-            GUI.Box(pencere, string.Empty);
-            GUI.Label(
-                new Rect(pencere.x + 16, pencere.y + 14, pencere.width - 32, 30),
-                _oyun.Durum == MiniOyunDurumu.Kazanildi ? "Siparişler tamamlandı!" : "Masa taştı",
-                _baslik);
-            GUI.Label(new Rect(pencere.x + 16, pencere.y + 50, pencere.width - 32, 30), $"Atış sayısı: {_oyun.AtisSayisi}", _metin);
-            if (GUI.Button(new Rect(pencere.x + 16, pencere.y + 100, pencere.width - 32, 34), "Devam"))
-            {
-                Kapat();
-            }
+            var durum = _oyun.Durum;
+            Kapaniyor?.Invoke(durum);
+            _kamera.orthographicSize = _oncekiBoyut;
+            _kamera.transform.position = _oncekiKonum;
+            _oyun = null;
+            Destroy(gameObject);
+            _kapandi?.Invoke(durum);
         }
     }
 

@@ -202,6 +202,19 @@ namespace CatRoyal.Sunum.Cati
             ["gelistirici.durak_kurtarma"] = "Kurtarma",
             ["gelistirici.durak_bonus"] = "Bonus",
             ["gelistirici.durak_yakinda"] = "Yakında",
+
+            // --- I-MiniOyun (S1-25) ---
+            ["minioyun.siparis"] = "Siparişler",
+            ["minioyun.siparis_ogesi"] = "S{0}: {1}/{2}",
+            ["minioyun.siparis_tamam"] = "S{0}: tamam",
+            ["minioyun.gizli"] = "Gizli: {0}",
+            ["minioyun.atis_satiri"] = "Atış: {0}    Sıradaki: S{1}    Sonraki: S{2}",
+            ["minioyun.otomatik"] = "Otomatik atış: {0} sn",
+            ["minioyun.cik"] = "Çık",
+            ["minioyun.kazanildi"] = "Siparişler tamamlandı!",
+            ["minioyun.kaybedildi"] = "Masa taştı",
+            ["minioyun.atis_sayisi"] = "Atış sayısı: {0}",
+            ["minioyun.devam"] = "Devam",
         };
     }
 }

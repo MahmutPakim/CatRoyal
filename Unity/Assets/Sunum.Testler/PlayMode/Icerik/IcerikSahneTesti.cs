@@ -142,7 +142,7 @@ namespace CatRoyal.Sunum.Testler.Icerik
             yield return null;
             var masa = UnityEngine.Object.FindAnyObjectByType<FirlatBirlestirSahnesi>();
             Assert.That(masa, Is.Not.Null, "Masa açılmadı.");
-            typeof(FirlatBirlestirSahnesi).GetMethod("Kapat", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(masa, null);
+            masa.Kapat();
             yield return null;
 
             Assert.That(mini.Acik, Is.False);

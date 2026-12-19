@@ -1,0 +1,10 @@
+ozet:b7f3c2997d68665fbb5a61a11553f1928c6d97e4657ba9b23e467f925c098456
+parametreler.csv
+veri/ak_bayraklari.json
+veri/bolumler/bolum_001.json
+veri/bolumler/bolum_002.json
+veri/bolumler/bolum_003.json
+veri/bolumler/bolum_004.json
+veri/bolumler/bolum_005.json
+veri/bolumler/bolum_006.json
+veri/zorluk_etiketleri.json
