@@ -413,6 +413,7 @@ namespace CatRoyal.Cekirdek.Meta
         private bool _sonucIslendi;
         private bool _ilkOynayis;
         private bool _kurtarma;
+        private bool _miniOyunBasladi;
 
         public BolumAkisi(Oyuncu oyuncu, ZorlukEtiketTablosu etiketler, int bolum)
         {
@@ -633,71 +634,121 @@ namespace CatRoyal.Cekirdek.Meta
                 return sonuc;
             }
 
-            var p = _oyuncu.Parametreler;
             if (!cikildi && Oturum.Durum == BolumDurumu.Kazanildi)
             {
-                _sonucIslendi = true;
-                sonuc.Kazanildi = true;
-                sonuc.Para = Kurtarma
-                    ? p.TamSayi(Tasarim.TasarimParametreAdlari.KurtarmaKazanmaParasi)
-                    : EtiketOdulleri.KazanmaParasi(p, Etiket, Oturum.KalanHamle);
-                sonuc.Yildiz = p.TamSayi(MetaParametreAdlari.BolumBasinaYildiz);
-                _oyuncu.Cuzdan.Ekle(sonuc.Para);
-                _oyuncu.Yildiz += sonuc.Yildiz;
-
-                int taban = EtiketOdulleri.HatPuani(p, Etiket, OzelDurum);
-
-                // GDD 9.8.5, 9.10.3: sezon hattı puanına çarpan uygulanmaz.
-                if (_oyuncu.SezonHattiAcik)
-                {
-                    sonuc.SezonHatPuani = taban;
-                    _oyuncu.SezonHatti.PuanEkle(taban);
-                }
-
-                // GDD 9.9.3, 9.10.2: haftalık hat ve basamaklı toplama olayları puanı çarpanla alır.
-                sonuc.OlayTabanPuani = taban;
-                sonuc.KalanHamle = Oturum.KalanHamle;
-                sonuc.OlayPuani = taban * _carpanIsareti;
-                if (_oyuncu.HaftalikHatAcik)
-                {
-                    sonuc.HaftalikHatPuani = sonuc.OlayPuani;
-                    _oyuncu.HaftalikHat.PuanEkle(sonuc.OlayPuani);
-                }
-
-                _oyuncu.KazanimKaydet();
-                _oyuncu.Zorluk.KazanimKaydet(Bolum, _ilkOynayis && !Yarismali);
-                _teklif.Sifirla();
-                if (Bolum >= _oyuncu.EnYuksekBolum)
-                {
-                    _oyuncu.EnYuksekBolum = Bolum + 1;
-
-                    // GDD 9.4.5: açılış bölümüne ulaşılınca özelliğin pencereleri akışa eklenir.
-                    OzellikTanitimlari.KapilariDenetle(_oyuncu);
-                }
-
-                _oyuncu.Olaylar.BolumSonucunuDagit(sonuc, Kurtarma, simdi);
-                return sonuc;
+                Kazan(sonuc, Oturum.KalanHamle, simdi);
             }
-
-            if (cikildi || Oturum.Durum == BolumDurumu.Kaybedildi)
+            else if (cikildi || Oturum.Durum == BolumDurumu.Kaybedildi)
             {
-                _sonucIslendi = true;
-                if (!KayiptaCanDusmez)
-                {
-                    int once = _oyuncu.Can.Mevcut(simdi);
-                    _oyuncu.Can.BolumKaybi(simdi);
-                    sonuc.CanDustu = _oyuncu.Can.Mevcut(simdi) < once;
-                }
-
-                _oyuncu.KayipKaydet();
-                _oyuncu.Zorluk.BasarisizlikKaydet(Bolum, _ilkOynayis && !Yarismali);
-                _teklif.Sifirla();
-                sonuc.Kaybedildi = true;
-                _oyuncu.Olaylar.BolumSonucunuDagit(sonuc, Kurtarma, simdi);
+                Kaybet(sonuc, simdi);
             }
 
             // AK-13 A: "baştan başlatılmalı" durumunda can düşmez ve kayıp sayılmaz.
             return sonuc;
+        }
+
+        /// <summary>
+        /// Kurtarma bölümü fırlat-birleştir mini oyununa bağlıysa (GDD 10.2.7) eşleştirme tahtası kurulmaz; bölüme
+        /// giriş koşulu ve çarpan işareti yine geçerlidir (9.1.2, 9.10.1). Mini oyunda başlangıç takviyesi yoktur.
+        /// </summary>
+        /// <returns>Can yoksa ya da bölüm bir kurtarma bölümü değilse false.</returns>
+        public bool MiniOyunuBaslat(DateTime simdi)
+        {
+            if (!Kurtarma || _miniOyunBasladi || Oturum != null || !_oyuncu.Can.BolumeGirebilir(simdi))
+            {
+                return false;
+            }
+
+            _carpanIsareti = _oyuncu.Carpan.BolumeGir(simdi, _oyuncu.CarpanSecimiAcik);
+            _miniOyunBasladi = true;
+            return true;
+        }
+
+        /// <summary>
+        /// Mini oyunun sonucunu kurtarma bölümünün sonucu olarak işler (GDD 10.8.5, 10.2.4, 10.2.8): kazanınca
+        /// kurtarma parası verilir ve ilerleme sürer; kaybedince ya da çıkınca can düşmez, bölüm tekrarlanır.
+        /// </summary>
+        public BolumSonucu MiniOyunSonucunuIsle(MiniOyun.MiniOyunDurumu durum, DateTime simdi)
+        {
+            var sonuc = new BolumSonucu { Etiket = _etiketler.Etiket(Bolum) };
+            if (!_miniOyunBasladi || _sonucIslendi)
+            {
+                return sonuc;
+            }
+
+            if (durum == MiniOyun.MiniOyunDurumu.Kazanildi)
+            {
+                Kazan(sonuc, 0, simdi);
+            }
+            else
+            {
+                // Oyun sürerken çıkmak da kayıp sayılır (9.1.3).
+                Kaybet(sonuc, simdi);
+            }
+
+            return sonuc;
+        }
+
+        private void Kazan(BolumSonucu sonuc, int kalanHamle, DateTime simdi)
+        {
+            var p = _oyuncu.Parametreler;
+            _sonucIslendi = true;
+            sonuc.Kazanildi = true;
+            sonuc.Para = Kurtarma
+                ? p.TamSayi(Tasarim.TasarimParametreAdlari.KurtarmaKazanmaParasi)
+                : EtiketOdulleri.KazanmaParasi(p, Etiket, kalanHamle);
+            sonuc.Yildiz = p.TamSayi(MetaParametreAdlari.BolumBasinaYildiz);
+            _oyuncu.Cuzdan.Ekle(sonuc.Para);
+            _oyuncu.Yildiz += sonuc.Yildiz;
+
+            int taban = EtiketOdulleri.HatPuani(p, Etiket, OzelDurum);
+
+            // GDD 9.8.5, 9.10.3: sezon hattı puanına çarpan uygulanmaz.
+            if (_oyuncu.SezonHattiAcik)
+            {
+                sonuc.SezonHatPuani = taban;
+                _oyuncu.SezonHatti.PuanEkle(taban);
+            }
+
+            // GDD 9.9.3, 9.10.2: haftalık hat ve basamaklı toplama olayları puanı çarpanla alır.
+            sonuc.OlayTabanPuani = taban;
+            sonuc.KalanHamle = kalanHamle;
+            sonuc.OlayPuani = taban * _carpanIsareti;
+            if (_oyuncu.HaftalikHatAcik)
+            {
+                sonuc.HaftalikHatPuani = sonuc.OlayPuani;
+                _oyuncu.HaftalikHat.PuanEkle(sonuc.OlayPuani);
+            }
+
+            _oyuncu.KazanimKaydet();
+            _oyuncu.Zorluk.KazanimKaydet(Bolum, _ilkOynayis && !Yarismali);
+            _teklif.Sifirla();
+            if (Bolum >= _oyuncu.EnYuksekBolum)
+            {
+                _oyuncu.EnYuksekBolum = Bolum + 1;
+
+                // GDD 9.4.5: açılış bölümüne ulaşılınca özelliğin pencereleri akışa eklenir.
+                OzellikTanitimlari.KapilariDenetle(_oyuncu);
+            }
+
+            _oyuncu.Olaylar.BolumSonucunuDagit(sonuc, Kurtarma, simdi);
+        }
+
+        private void Kaybet(BolumSonucu sonuc, DateTime simdi)
+        {
+            _sonucIslendi = true;
+            if (!KayiptaCanDusmez)
+            {
+                int once = _oyuncu.Can.Mevcut(simdi);
+                _oyuncu.Can.BolumKaybi(simdi);
+                sonuc.CanDustu = _oyuncu.Can.Mevcut(simdi) < once;
+            }
+
+            _oyuncu.KayipKaydet();
+            _oyuncu.Zorluk.BasarisizlikKaydet(Bolum, _ilkOynayis && !Yarismali);
+            _teklif.Sifirla();
+            sonuc.Kaybedildi = true;
+            _oyuncu.Olaylar.BolumSonucunuDagit(sonuc, Kurtarma, simdi);
         }
     }
 }

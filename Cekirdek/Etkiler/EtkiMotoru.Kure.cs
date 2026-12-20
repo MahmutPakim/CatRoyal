@@ -235,7 +235,8 @@ namespace CatRoyal.Cekirdek.Etkiler
             }
 
             _b.Rastgele.Karistir(hedefler);
-            _olaylar.Add(new RenkSecildi(islem.Hucre, renk.Value, hedefler.Count, _simdi));
+            _olaylar.Add(new RenkSecildi(
+                islem.Hucre, renk.Value, hedefler.Count, _simdi, islem.Kure, islem.KullanilanRenkler.Count));
 
             long son;
             switch (islem.Mod)

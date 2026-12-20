@@ -20,13 +20,19 @@ namespace CatRoyal.Cekirdek.Meta
     {
         private readonly KurtarmaTakvimi _takvim;
         private readonly Func<int, bool> _temaPaketiVar;
+        private readonly Func<int, bool>? _miniOyunVar;
 
         /// <param name="takvim">Eşleme tablosu.</param>
         /// <param name="temaPaketiVar">Dönüşümlü temanın paketi indirildi mi? Ana tema için sorulmaz.</param>
-        public KurtarmaAkisi(KurtarmaTakvimi takvim, Func<int, bool> temaPaketiVar)
+        /// <param name="miniOyunVar">
+        /// Kurtarma bölümü numarası fırlat-birleştir mini oyununa bağlı mı (GDD 10.2.7)? Bağ, bölüm paketindeki mini
+        /// oyun dosyasıdır (<see cref="BolumKitapligi.KurtarmaMiniOyunu"/>). Verilmezse hiçbir bölüm bağlı sayılmaz.
+        /// </param>
+        public KurtarmaAkisi(KurtarmaTakvimi takvim, Func<int, bool> temaPaketiVar, Func<int, bool>? miniOyunVar = null)
         {
             _takvim = takvim;
             _temaPaketiVar = temaPaketiVar;
+            _miniOyunVar = miniOyunVar;
         }
 
         public KurtarmaBolumuDurumu Durum { get; private set; } = KurtarmaBolumuDurumu.NormalAkis;
@@ -36,6 +42,12 @@ namespace CatRoyal.Cekirdek.Meta
 
         /// <summary>Kurtarma bölümü mü oynanacak? Yedek bölümde ve normal akışta false.</summary>
         public bool KurtarmaOynanir => Durum == KurtarmaBolumuDurumu.KurtarmaBolumu;
+
+        /// <summary>
+        /// Kurtarma bölümü eşleştirme tahtası yerine fırlat-birleştir mini oyunuyla mı oynanacak (GDD 10.2.7, 10.8.5)?
+        /// Ödül ve can kuralı aynıdır; yalnızca oynanan oyun değişir.
+        /// </summary>
+        public bool MiniOyunOynanir => KurtarmaOynanir && _miniOyunVar != null && _miniOyunVar(Esleme!.KurtarmaNo);
 
         /// <summary>Temanın indirilen paketinin kimliği; ana temada null.</summary>
         public static string? TemaPaketi(int tema) => tema == KurtarmaTakvimi.AnaTema ? null : "kurtarma_tema_" + tema;

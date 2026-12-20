@@ -26,12 +26,16 @@ yedek_hamle_sayisi,denge,Yedek hamle hakkının gönderdiği ek hamle,3,2–5,ha
 sunum_renk_cizgi_patlama_arasi,denge,Renk küresi + çizgi kombinasyonunda dönüşen çizgi taşlarının ardışık etkinleşme aralığı,0.12,0.05–0.4,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.7
 sunum_renk_bomba_beklemesi,denge,Renk küresi + bomba kombinasyonunda dönüşümden sonra patlamaya kadar bekleme,0.4,0.2–1.0,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.8
 sunum_renk_gudumlu_kalkis_arasi,denge,Renk küresi + güdümlü kombinasyonunda ardışık iki güdümlü taşın kalkış aralığı,0.05,0.03–0.2,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.9
+sunum_gudumlu_ucus_suresi,denge,Güdümlü taşın kalkıştan inişe uçuş süresi (iniş adımından önceki bekleme),0.25,0.15–0.5,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",3.4.3
 sunum_tahta_temizleme_halka_arasi,denge,Renk küresi + renk küresi kombinasyonunda halkalar arasındaki süre,0.06,0.02–0.15,sn,"Sunum katmanı, çekirdek mantığı etkilemez.","4.3.10, 4.4.2"
 sunum_dusme_ivmesi,denge,Düşen taşın hız artışı,40,20–80,hücre/sn²,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
 sunum_dusme_azami_hizi,denge,Düşen taşın ulaşabileceği en yüksek hız,15,8–25,hücre/sn,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
+sunum_dusme_esneme_suresi,denge,Düşen taş oturunca yanlara yayılıp basılmasının (esneme) süresi,0.08,0–0.2,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
+sunum_dusme_esneme_genligi,denge,İniş esnemesinin en büyük oranı (0.12: en çok %12 yayılır ve basılır; 0 esnemeyi kapatır),0.12,0–0.3,oran,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
 ayarli_dolgu_siki_olasiligi,mekanik,Set yolundan gelen dolguda sıkı düzeyin seçilme olasılığı; zorluk arttıkça düşürülür,0.35,0–1,olasılık,"Belirsiz; olasılıklar kendi tasarımın. Zorluk etiketine göre ayrı değer verilebilir. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",5.3.6
 karistirma_deneme_sayisi,mekanik,Olası hamle kalmadığında yapılan azami yer değiştirme denemesi,20,5–50,deneme,"Kendi tasarımın. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",5.6.2
 sunum_ipucu_bekleme_suresi,denge,Oyuncu hamle yapmazsa ipucunun gösterilmesine kadar geçen süre,5,3–10,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",5.8.2
+sunum_hedef_ucus_suresi,denge,Kırılan hedef öğesinin ekrandaki hedef simgesine uçuş süresi,0.55,0.3–1.0,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",7.1.5
 uretici_yayilma_hucre_sayisi,mekanik,Üretici engel kırılınca çevresine bıraktığı kaplama ya da zemin hücresi sayısı,3,1–8,hücre,"Orta; davranış kesin, sayı kendi tasarımın. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",6.3.2
 tehlike_yayilma_sayisi,mekanik,Patlayan bir yayılan tehlike hücresinin çevresine fırlattığı yeni tehlike sayısı,2,1–4,hücre,"Orta; davranış kesin, sayı kendi tasarımın. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",6.3.3
 tahta_genislik_standart,mekanik,Standart tahtanın sütun sayısı; aynı zamanda genişliğin üst sınırı,9,8–9,sütun,Mekanik kural değeri; analizdeki kurala sadık (yuvarlanmadı).,"2.1.1, 8.1.1"
@@ -219,6 +223,20 @@ ortakli_atis_bilye_donusumu,denge,Kullanılmayan bilyelerin dönüşüm oranı v
 can_istegi_azami_yardim,denge,Bir can isteğinin karşılanabileceği azami yardım sayısı,5,1–10,yardım,Kendi tasarımın.,10.7.3
 takim_azami_uye,denge,Bir takımdaki azami üye sayısı,40,20–50,üye,"Sunucu tarafı, kendi tasarımın.",10.7.8
 mini_oyun_otomatik_atis_sn,denge,Mini oyunda otomatik atıştan önceki bekleme,8,5–15,sn,Kendi tasarımın.,10.8.4
+mini_oyun_nisan_ipucu_sn,denge,Mini oyunda atış yapılmadan geçen ve nişan ipucunu gösteren süre,3,1–8,sn,Kendi tasarımın; otomatik atış süresinden kısa olmalı.,10.8.4
+mini_oyun_kaybetme_bekleme_sn,denge,Bir nesnenin kaybetme bölgesinde kalıp oyunu bitirdiği süre,2,1–5,sn,"Kendi tasarımın; ""takılı kalma""nın ölçüsü.",10.8.2
+mini_oyun_atis_araligi_sn,denge,Mini oyunda iki atış arasındaki en kısa süre,0.5,0.2–1.5,sn,Kendi tasarımın.,10.8.1
+sunum_mini_oyun_yercekimi_olcegi,denge,Mini oyun nesnelerine uygulanan yerçekiminin proje yerçekimine (9.81 birim/sn²) oranı,1.5,0.5–3,kat,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_surtunme,denge,Mini oyun nesnelerinin ve masa kenarlarının sürtünme katsayısı,0.4,0–1,oran,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_sekme,denge,Mini oyun nesnelerinin ve masa kenarlarının sekme katsayısı (0: hiç sekmez),0.05,0–0.5,oran,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_kutle_ussu,denge,Nesne kütlesinin yarıçapa bağlılığı: kütle = yarıçap ^ üs (2: alanla orantılı; 0: hepsi eşit),2,0–3,üs,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_dogrusal_sonum,denge,Mini oyun nesnelerinin doğrusal hız sönümü,0.2,0–2,1/sn,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_acisal_sonum,denge,Mini oyun nesnelerinin dönme hızı sönümü; yuvarlanmayı keser,2,0–10,1/sn,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_birakma_yuksekligi,denge,Atılan nesnenin üst kenarının masanın üst kenarına göre yüksekliği (eksi: masanın içinden bırakılır),0,-1–1,masa birimi,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_birlesme_hiz_devri,denge,Birleşmede doğan nesneye aktarılan hız: birleşen iki nesnenin ortalama hızının oranı,0.5,0–1,oran,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_birlesme_baslangic_olcegi,denge,Birleşmede doğan nesnenin ilk yarıçapının kendi yarıçapına oranı; komşularla iç içe doğmasını önler,0.5,0.3–1,oran,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_birlesme_buyume_suresi,denge,Birleşmede doğan nesnenin ilk yarıçapından kendi yarıçapına büyüme süresi,0.2,0–0.5,sn,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.1
+sunum_mini_oyun_degme_payi,denge,Birleşme anında birleşenlere değen nesneler aranırken yarıçapa eklenen pay (gizli nesnenin ortaya çıkması),0.04,0–0.2,masa birimi,"Sunum katmanı (2B fizik); kurallar çekirdekte. Deneme masasında ölçümle ayarlandı (S1-06).",10.8.3
 acilis_ilk_toplama_olayi,denge,İlk basamaklı toplama olayının açıldığı bölüm,44,30–60,bölüm,Yüksek; değer kendi tasarımın.,"10.9.1, 9.4"
 olay_turu_acilis_araligi,denge,Yeni bir basamaklı toplama olayı türünün açılması için ortalama bölüm aralığı,12,5–25,bölüm,Orta (yayılma deseni); değer kendi tasarımın.,"10.9.1, 9.4"
 toplama_olayi_basamak_sayisi,denge,Basamaklı toplama olayının basamak sayısı,8,3–25,basamak,Kendi tasarımın; olay türüne göre değişir.,10.9.1

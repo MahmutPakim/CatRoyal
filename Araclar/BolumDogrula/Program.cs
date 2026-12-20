@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using CatRoyal.Cekirdek.MiniOyun;
 using CatRoyal.Cekirdek.Tasarim;
 using CatRoyal.Cekirdek.Veri;
 using CatRoyal.Cekirdek.Yapilandirma;
@@ -10,7 +11,8 @@ using CatRoyal.Cekirdek.Yapilandirma;
 namespace CatRoyal.Araclar
 {
     /// <summary>
-    /// Bir klasördeki bölüm dosyalarını (bolum_NNN.json, kurtarma_NNN.json) tasarım kurallarına karşı denetler.
+    /// Bir klasördeki bölüm dosyalarını (bolum_NNN.json, kurtarma_NNN.json, minioyun_NNN.json) tasarım kurallarına
+    /// karşı denetler. minioyun_NNN.json, NNN numaralı kurtarma bölümüne bağlı fırlat-birleştir mini oyunudur.
     /// Çıkış kodu: 0 hata yok, 1 hata var, 2 araç çalışamadı.
     /// </summary>
     public static class Program
@@ -35,7 +37,21 @@ namespace CatRoyal.Araclar
             var bolumler = Oku(klasor, "bolum_*.json", p, sorunlar);
             var kurtarma = Oku(klasor, "kurtarma_*.json", p, sorunlar).ToDictionary(b => b.Kimlik);
 
-            sorunlar.AddRange(BolumDogrulayici.PaketiDogrula(bolumler, p, kurtarma));
+            var miniOyunlar = new Dictionary<int, FirlatBirlestirVerisi>();
+            foreach (string yol in Directory.GetFiles(klasor, "minioyun_*.json").OrderBy(y => y, StringComparer.Ordinal))
+            {
+                try
+                {
+                    var veri = FirlatBirlestirVerisi.Oku(File.ReadAllText(yol));
+                    miniOyunlar[veri.Kimlik] = veri;
+                }
+                catch (BolumVerisiHatasi okumaHatasi)
+                {
+                    sorunlar.Add(new BolumSorunu(SorunDuzeyi.Hata, Path.GetFileName(yol), "10.8.5", okumaHatasi.Message));
+                }
+            }
+
+            sorunlar.AddRange(BolumDogrulayici.PaketiDogrula(bolumler, p, kurtarma, null, miniOyunlar));
 
             if (ozet)
             {
@@ -59,7 +75,7 @@ namespace CatRoyal.Araclar
             }
 
             int hata = sorunlar.Count(s => s.Duzey == SorunDuzeyi.Hata);
-            Console.WriteLine($"{bolumler.Count} bölüm, {kurtarma.Count} kurtarma bölümü: {hata} hata, {sorunlar.Count - hata} uyarı.");
+            Console.WriteLine($"{bolumler.Count} bölüm, {kurtarma.Count} kurtarma bölümü, {miniOyunlar.Count} mini oyun: {hata} hata, {sorunlar.Count - hata} uyarı.");
             return hata > 0 ? 1 : 0;
         }
 

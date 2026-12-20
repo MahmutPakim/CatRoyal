@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using CatRoyal.Cekirdek.Meta;
+using CatRoyal.Cekirdek.MiniOyun;
 using CatRoyal.Cekirdek.Veri;
 using CatRoyal.Cekirdek.Yapilandirma;
 
@@ -60,6 +61,12 @@ namespace CatRoyal.Cekirdek.Tasarim
         /// <summary>Kurtarma bölümü numarası → bölüm dosyasının metni.</summary>
         public Dictionary<int, string> KurtarmaBolumleri { get; } = new Dictionary<int, string>();
 
+        /// <summary>
+        /// Kurtarma bölümü numarası → fırlat-birleştir mini oyununun bölüm dosyası (GDD 10.2.7). Numarası burada
+        /// olan kurtarma bölümü mini oyunla oynanır; eşleştirme bölümü dosyası gerekmez.
+        /// </summary>
+        public Dictionary<int, string> MiniOyunBolumleri { get; } = new Dictionary<int, string>();
+
         public Dictionary<int, ZorlukEtiketi> Etiketler { get; } = new Dictionary<int, ZorlukEtiketi>();
 
         public string HaritaGorseli => PaketDuzeni.HaritaGorseli(Paket);
@@ -84,6 +91,7 @@ namespace CatRoyal.Cekirdek.Tasarim
                 ["surum"] = Surum,
                 ["bolumler"] = Sozluk(Bolumler, metin => metin),
                 ["kurtarmaBolumleri"] = Sozluk(KurtarmaBolumleri, metin => metin),
+                ["miniOyunBolumleri"] = Sozluk(MiniOyunBolumleri, metin => metin),
                 ["etiketler"] = Sozluk(Etiketler, etiket => etiket.ToString()),
             });
         }
@@ -128,6 +136,7 @@ namespace CatRoyal.Cekirdek.Tasarim
             var paket = new BolumPaketiVerisi(Tam("paket"), Tam("surum"));
             foreach (var cift in Metinler("bolumler")) paket.Bolumler[cift.Key] = cift.Value;
             foreach (var cift in Metinler("kurtarmaBolumleri")) paket.KurtarmaBolumleri[cift.Key] = cift.Value;
+            foreach (var cift in Metinler("miniOyunBolumleri")) paket.MiniOyunBolumleri[cift.Key] = cift.Value;
             foreach (var cift in Metinler("etiketler"))
             {
                 if (!Enum.TryParse(cift.Value, out ZorlukEtiketi etiket) || !Enum.IsDefined(typeof(ZorlukEtiketi), etiket))
@@ -214,6 +223,18 @@ namespace CatRoyal.Cekirdek.Tasarim
                 BolumYukleyici.JsondanOku(cift.Value, _p);
             }
 
+            foreach (var cift in paket.MiniOyunBolumleri)
+            {
+                var veri = FirlatBirlestirVerisi.Oku(cift.Value);
+                var hata = FirlatBirlestirDogrulayici.Dogrula(veri).FirstOrDefault(s => s.Duzey == SorunDuzeyi.Hata);
+                if (veri.Kimlik != cift.Key || hata != null)
+                {
+                    throw new BolumVerisiHatasi(
+                        $"Paket {paket.Paket}: {cift.Key}. kurtarma bölümünün mini oyunu geçersiz" +
+                        (hata == null ? $" ({veri.Kimlik} kimliğini taşıyor)." : $": {hata.Mesaj}"));
+                }
+            }
+
             _paketler[paket.Paket] = paket;
             return true;
         }
@@ -246,6 +267,20 @@ namespace CatRoyal.Cekirdek.Tasarim
                 if (paket.KurtarmaBolumleri.TryGetValue(kurtarmaNo, out string? metin))
                 {
                     return BolumYukleyici.JsondanOku(metin, _p);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Kurtarma bölümüne bağlı fırlat-birleştir mini oyunu (GDD 10.2.7); bağlı değilse null.</summary>
+        public FirlatBirlestirVerisi? KurtarmaMiniOyunu(int kurtarmaNo)
+        {
+            foreach (var paket in _paketler.Values.OrderBy(p => p.Paket))
+            {
+                if (paket.MiniOyunBolumleri.TryGetValue(kurtarmaNo, out string? metin))
+                {
+                    return FirlatBirlestirVerisi.Oku(metin);
                 }
             }
 
