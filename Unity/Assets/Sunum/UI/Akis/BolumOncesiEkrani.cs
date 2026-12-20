@@ -41,6 +41,13 @@ namespace CatRoyal.Sunum.Akis
         private Button _oyna;
         private Button _doldur;
         private Button _gelistirici;
+        private TMP_Text _ustCan;
+        private TMP_Text _ustPara;
+        private TMP_Text _ustYildiz;
+        private RectTransform _hedefSatiri;
+        private object _kurulanHedefler;
+        private readonly Image[] _takviyeSimgeleri = new Image[Takviyeler.Length];
+        private readonly GameObject[] _paraSimgeleri = new GameObject[Takviyeler.Length];
 
         /// <summary>Ekran, kök ve denetleyici durumuna bağlanır. Prefab örneklendikten sonra bir kez çağrılır.</summary>
         public void Hazirla(OyunKoku koku)
@@ -76,111 +83,228 @@ namespace CatRoyal.Sunum.Akis
         {
             var tema = Tema;
             ArayuzYapisi.IcerigiTemizle(Icerik);
-
-            int kenar = Mathf.RoundToInt(tema.KenarBoslugu);
-            var ust = ArayuzYapisi.Dikey(Icerik, "Ust", tema.Aralik * 0.5f, new RectOffset(kenar, kenar, kenar, 0), true);
-            ArayuzYapisi.UstteYapistir(ust);
-
-            // Kral kedi (ui/kral_kedi): başlığın üstünde; dosya yoksa hiç kurulmaz, düzen eskisi gibi kalır.
-            var kral = tema.Gorsel(UiAnahtarlari.KralKedi);
-            if (kral != null)
+            if (transform.Find("SahneArkaplani") == null)
             {
-                var kralNesnesi = new GameObject("KralKedi", typeof(RectTransform), typeof(Image), typeof(LayoutElement)) { layer = 5 };
-                kralNesnesi.transform.SetParent(ust, false);
-                var kralResmi = kralNesnesi.GetComponent<Image>();
-                kralResmi.sprite = kral;
-                kralResmi.preserveAspect = true;
-                kralResmi.raycastTarget = false;
-                var kralYeri = kralNesnesi.GetComponent<LayoutElement>();
-                kralYeri.minHeight = 280f;
-                kralYeri.preferredHeight = 280f;
+                UiSusu.ArkaPlan(transform, tema, 0.45f);
             }
 
-            _baslik = ArayuzYapisi.Yazi(ust, "Baslik", tema, tema.BaslikBoyutu, tema.Metin, true);
+            // Üst çubuk: (ana ekran açıksa) geri düğmesi, can / para / yıldız sayaçları.
+            bool anaEkran = CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu.Etkin;
+            UiSusu.UstCubuk(
+                Icerik, tema, out _ustCan, out _ustPara, out _ustYildiz,
+                anaEkran ? UiAnahtarlari.SimgeGeri : null,
+                anaEkran ? (System.Action)AnaEkranaDon : null);
+
+            // Bölüm kartı: kurdeleli başlık, zorluk, hedefler, takviyeler, bilgi satırları ve "Oyna".
+            var kartNesnesi = UiPrefablari.YapiTasiOrnekle("UiPanel", Icerik);
+            kartNesnesi.name = "Kart";
+            var kart = (RectTransform)kartNesnesi.transform;
+            kart.anchorMin = new Vector2(0.04f, 0.5f);
+            kart.anchorMax = new Vector2(0.96f, 0.5f);
+            kart.pivot = new Vector2(0.5f, 0.5f);
+            kart.anchoredPosition = new Vector2(0f, -10f);
+            kart.sizeDelta = Vector2.zero;
+            var duzen = kartNesnesi.GetComponent<VerticalLayoutGroup>() ?? kartNesnesi.AddComponent<VerticalLayoutGroup>();
+            duzen.padding = new RectOffset(44, 44, 10, 44);
+            duzen.spacing = 18f;
+            duzen.childAlignment = TextAnchor.UpperCenter;
+            duzen.childControlWidth = true;
+            duzen.childControlHeight = true;
+            duzen.childForceExpandWidth = true;
+            duzen.childForceExpandHeight = false;
+            var sigdir = kartNesnesi.GetComponent<ContentSizeFitter>() ?? kartNesnesi.AddComponent<ContentSizeFitter>();
+            sigdir.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var ust = kart;
+
+            _baslik = UiSusu.SeritBaslik(ust, tema, "Baslik", 170f, 90f);
             _zorluk = ArayuzYapisi.Yazi(ust, "Zorluk", tema, tema.GovdeBoyutu, tema.SolukMetin, true);
+            UiSusu.Kenarla(_zorluk, 0.2f);
             _hata = ArayuzYapisi.Yazi(ust, "Hata", tema, tema.KucukBoyut, tema.Olumsuz);
             _paraCan = ArayuzYapisi.Yazi(ust, "ParaCan", tema, tema.KucukBoyut, tema.SolukMetin);
-            _hedef = ArayuzYapisi.Yazi(ust, "Hedef", tema, tema.KucukBoyut, tema.Metin);
+
+            // Hedef kutusu: hedef simgeleri ve hamle sayısı.
+            var kutu = ArayuzYapisi.Dikey(ust, "HedefKutusu", 8f, new RectOffset(20, 20, 16, 18), true);
+            var kutuZemini = kutu.gameObject.AddComponent<Image>();
+            kutuZemini.color = new Color(0.05f, 0.02f, 0.10f, 0.45f);
+            kutuZemini.raycastTarget = false;
+            var hedefEtiketi = ArayuzYapisi.Yazi(kutu, "HedefEtiketi", tema, tema.KucukBoyut, tema.Vurgu, true);
+            hedefEtiketi.text = Metinler.Al("bolum.hedefler");
+            UiSusu.Kenarla(hedefEtiketi, 0.2f);
+            _hedefSatiri = ArayuzYapisi.Yatay(kutu, "HedefSatiri", 30f);
+            var hedefYatay = _hedefSatiri.GetComponent<HorizontalLayoutGroup>();
+            hedefYatay.childForceExpandWidth = false;
+            hedefYatay.childControlWidth = false;
+            hedefYatay.childControlHeight = false;
+            var hedefYeri = _hedefSatiri.gameObject.AddComponent<LayoutElement>();
+            hedefYeri.minHeight = 150f;
+            hedefYeri.preferredHeight = 150f;
+            _hedef = ArayuzYapisi.Yazi(kutu, "Hedef", tema, tema.GovdeBoyutu, tema.Metin, true);
+            UiSusu.Kenarla(_hedef, 0.2f);
 
             _takviyeBasligi = ArayuzYapisi.Yazi(ust, "TakviyeBasligi", tema, tema.GovdeBoyutu, tema.Vurgu, true);
+            UiSusu.Kenarla(_takviyeBasligi, 0.2f);
+            var takviyeSatiri = ArayuzYapisi.Yatay(ust, "TakviyeSatiri", 18f);
+            var takviyeYeri = takviyeSatiri.gameObject.AddComponent<LayoutElement>();
+            takviyeYeri.minHeight = 200f;
+            takviyeYeri.preferredHeight = 200f;
+            takviyeSatiri.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
             for (int i = 0; i < Takviyeler.Length; i++)
             {
                 var tur = Takviyeler[i];
-                _takviyeDugmeleri[i] = ArayuzYapisi.Dugme(ust, "Takviye_" + tur, tema, 100f, tema.KucukBoyut + 4f, () => TakviyeTiklandi(tur));
+                _takviyeDugmeleri[i] = TakviyeKutusu(takviyeSatiri, tur, tema, i);
             }
 
             _ciftRenk = ArayuzYapisi.Yazi(ust, "CiftRenk", tema, tema.KucukBoyut, tema.Olumlu);
-            _seri = ArayuzYapisi.Yazi(ust, "Seri", tema, tema.KucukBoyut, tema.Olumlu);
+            _seri = ArayuzYapisi.Yazi(ust, "Seri", tema, tema.KucukBoyut, tema.Olumlu, true);
             _sezon = ArayuzYapisi.Yazi(ust, "SezonHatti", tema, tema.KucukBoyut, tema.SolukMetin);
             _haftalik = ArayuzYapisi.Yazi(ust, "HaftalikHat", tema, tema.KucukBoyut, tema.SolukMetin);
 
             _carpanBasligi = ArayuzYapisi.Yazi(ust, "CarpanBasligi", tema, tema.KucukBoyut, tema.Vurgu, true);
             _carpanSatiri = ArayuzYapisi.Yatay(ust, "CarpanSatiri", tema.Aralik * 0.5f);
 
-            var alt = ArayuzYapisi.Dikey(Icerik, "Alt", tema.Aralik * 0.5f, new RectOffset(kenar, kenar, 0, kenar), true);
-            ArayuzYapisi.AltaYapistir(alt);
-            _doldur = ArayuzYapisi.Dugme(alt, "CanlariDoldur", tema, 100f, tema.KucukBoyut + 4f, () =>
-            {
-                if (_koku != null)
-                {
-                    _koku.CanlariDoldur();
-                }
-            });
-            _oyna = ArayuzYapisi.Dugme(alt, "Oyna", tema, tema.DugmeYuksekligi, tema.GovdeBoyutu + 4f, () =>
+            _oyna = ArayuzYapisi.Dugme(ust, "Oyna", tema, 160f, tema.BaslikBoyutu, () =>
             {
                 if (_koku != null && _koku.Denetleyici != null)
                 {
                     _koku.Denetleyici.BolumuBaslat();
                 }
             });
-            _gelistirici = GelistiriciArayuzu.DugmeEkle(alt, tema, () => _koku);
-
-            if (CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu.Etkin)
+            _doldur = ArayuzYapisi.Dugme(ust, "CanlariDoldur", tema, 110f, tema.GovdeBoyutu, () =>
             {
-                AnaEkranDugmesiKur(tema);
+                if (_koku != null)
+                {
+                    _koku.CanlariDoldur();
+                }
+            });
+            ArayuzYapisi.DugmeRengi(_doldur, tema.Vurgu);
+
+            // Geliştirici düğmesi altta, küçük ve soluk.
+            int kenar = Mathf.RoundToInt(tema.KenarBoslugu);
+            var alt = ArayuzYapisi.Dikey(Icerik, "Alt", 0f, new RectOffset(kenar * 6, kenar * 6, 0, kenar), true);
+            ArayuzYapisi.AltaYapistir(alt);
+            _gelistirici = GelistiriciArayuzu.DugmeEkle(alt, tema, () => _koku);
+            if (_gelistirici != null)
+            {
+                ArayuzYapisi.DugmeRengi(_gelistirici, tema.DugmePasif);
+                var yer = _gelistirici.GetComponent<LayoutElement>();
+                if (yer != null)
+                {
+                    yer.minHeight = 80f;
+                    yer.preferredHeight = 80f;
+                }
             }
         }
 
-        /// <summary>Sol üstte ana ekrana dönen yuvarlak düğme (giriş/ana ekran kaplaması açıksa).</summary>
-        private void AnaEkranDugmesiKur(UiTema tema)
+        /// <summary>Kare takviye kutusu: üstte taşın simgesi, altta durum yazısı (adet, fiyat, kilit).</summary>
+        private Button TakviyeKutusu(RectTransform satir, TakviyeTuru tur, UiTema tema, int sira)
         {
-            var alan = UiAraclari.Ac("AnaEkranDugmesi", Icerik);
-            alan.anchorMin = alan.anchorMax = alan.pivot = new Vector2(0f, 1f);
-            alan.sizeDelta = new Vector2(120f, 120f);
-            alan.anchoredPosition = new Vector2(tema.KenarBoslugu * 0.5f, -tema.KenarBoslugu * 0.5f);
-            var zemin = alan.gameObject.AddComponent<Image>();
-            if (!tema.Boya(zemin, UiAnahtarlari.YuvarlakDugme, tema.Dugme))
+            var dugme = ArayuzYapisi.Dugme(satir, "Takviye_" + tur, tema, 200f, tema.KucukBoyut, () => TakviyeTiklandi(tur));
+            dugme.GetComponent<LayoutElement>().flexibleWidth = 1f;
+            var yazi = ArayuzYapisi.DugmeYazisi(dugme);
+            var yaziAlani = (RectTransform)yazi.transform;
+            yaziAlani.anchorMin = new Vector2(0.04f, 0.04f);
+            yaziAlani.anchorMax = new Vector2(0.96f, 0.32f);
+            yaziAlani.offsetMin = yaziAlani.offsetMax = Vector2.zero;
+            yazi.enableAutoSizing = true;
+            yazi.fontSizeMin = 18f;
+            yazi.fontSizeMax = tema.KucukBoyut;
+            yazi.textWrappingMode = TextWrappingModes.NoWrap;
+
+            var simgeAlani = UiAraclari.Ac("Simge", dugme.transform);
+            simgeAlani.anchorMin = new Vector2(0.14f, 0.32f);
+            simgeAlani.anchorMax = new Vector2(0.86f, 0.94f);
+            _takviyeSimgeleri[sira] = UiSusu.Simge(simgeAlani, tema, TakviyeSimgesi(tur));
+
+            var paraAlani = UiAraclari.Ac("ParaSimgesi", dugme.transform);
+            paraAlani.anchorMin = new Vector2(0.06f, 0.06f);
+            paraAlani.anchorMax = new Vector2(0.06f, 0.30f);
+            paraAlani.pivot = new Vector2(0f, 0.5f);
+            paraAlani.sizeDelta = new Vector2(44f, 0f);
+            UiSusu.Simge(paraAlani, tema, UiAnahtarlari.SimgePara);
+            _paraSimgeleri[sira] = paraAlani.gameObject;
+            return dugme;
+        }
+
+        private static string TakviyeSimgesi(TakviyeTuru tur)
+        {
+            switch (tur)
             {
-                tema.Boya(zemin, UiAnahtarlari.Dugme, tema.Dugme);
+                case TakviyeTuru.Cizgi: return "ozel/cizgi";
+                case TakviyeTuru.Bomba: return "ozel/bomba";
+                case TakviyeTuru.RenkKuresi: return "ozel/renk_kuresi";
+                default: return "ozel/gudumlu";
+            }
+        }
+
+        private void AnaEkranaDon()
+        {
+            var kaplama = _koku != null ? _koku.GetComponent<CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu>() : null;
+            if (kaplama != null)
+            {
+                kaplama.AnaEkraniGoster();
+            }
+        }
+
+        /// <summary>Hedef simgelerini bölümün hedeflerinden kurar (bölüm değişince).</summary>
+        private void HedefleriKur(CatRoyal.Cekirdek.Veri.BolumVerisi bolum)
+        {
+            for (int i = _hedefSatiri.childCount - 1; i >= 0; i--)
+            {
+                var cocuk = _hedefSatiri.GetChild(i).gameObject;
+                cocuk.SetActive(false);
+                Destroy(cocuk);
             }
 
-            alan.gameObject.AddComponent<Button>().onClick.AddListener(() =>
+            if (bolum == null)
             {
-                var kaplama = _koku != null ? _koku.GetComponent<CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu>() : null;
-                if (kaplama != null)
+                return;
+            }
+
+            var tema = Tema;
+            foreach (var hedef in bolum.Hedefler)
+            {
+                var hucre = UiAraclari.Ac("Hedef_" + hedef.Tur, _hedefSatiri);
+                hucre.anchorMin = hucre.anchorMax = new Vector2(0.5f, 0.5f);
+                hucre.sizeDelta = new Vector2(150f, 150f);
+                Sprite sprite = null;
+                const string renkOneki = "renk:";
+                if (hedef.Tur.StartsWith(renkOneki, System.StringComparison.Ordinal)
+                    && int.TryParse(hedef.Tur.Substring(renkOneki.Length), out int renkNo))
                 {
-                    kaplama.AnaEkraniGoster();
+                    sprite = GorselKatalogu.Tas(renkNo)?.Sprite;
                 }
-            });
 
-            var ic = UiAraclari.Ac("Simge", alan);
-            ic.anchorMin = new Vector2(0.22f, 0.22f);
-            ic.anchorMax = new Vector2(0.78f, 0.78f);
-            var simge = tema.Gorsel(UiAnahtarlari.SimgeGeri);
-            if (simge != null)
-            {
-                var resim = ic.gameObject.AddComponent<Image>();
-                resim.sprite = simge;
-                resim.preserveAspect = true;
-                resim.raycastTarget = false;
-            }
-            else
-            {
-                var yazi = ic.gameObject.AddComponent<TextMeshProUGUI>();
-                tema.Yazdir(yazi, tema.GovdeBoyutu, tema.DugmeMetni);
-                yazi.text = "<";
-                yazi.alignment = TextAlignmentOptions.Center;
-                yazi.raycastTarget = false;
+                if (sprite != null)
+                {
+                    var simge = UiAraclari.Ac("Simge", hucre);
+                    simge.anchorMin = new Vector2(0.12f, 0.28f);
+                    simge.anchorMax = new Vector2(0.88f, 1f);
+                    var resim = simge.gameObject.AddComponent<Image>();
+                    resim.sprite = sprite;
+                    resim.preserveAspect = true;
+                    resim.raycastTarget = false;
+                    var sayi = UiAraclari.Ac("Sayi", hucre);
+                    sayi.anchorMax = new Vector2(1f, 0.3f);
+                    var yazi = sayi.gameObject.AddComponent<TextMeshProUGUI>();
+                    tema.Yazdir(yazi, tema.GovdeBoyutu, tema.Metin);
+                    yazi.alignment = TextAlignmentOptions.Center;
+                    yazi.raycastTarget = false;
+                    yazi.text = hedef.Adet > 0 ? hedef.Adet.ToString() : string.Empty;
+                    UiSusu.Kenarla(yazi, 0.25f);
+                }
+                else
+                {
+                    hucre.sizeDelta = new Vector2(300f, 150f);
+                    var yazi = hucre.gameObject.AddComponent<TextMeshProUGUI>();
+                    tema.Yazdir(yazi, tema.KucukBoyut, tema.Metin);
+                    yazi.alignment = TextAlignmentOptions.Center;
+                    yazi.raycastTarget = false;
+                    yazi.enableAutoSizing = true;
+                    yazi.fontSizeMin = 18f;
+                    yazi.fontSizeMax = tema.KucukBoyut;
+                    yazi.text = MetinAdlari.HedefOzeti(hedef);
+                    UiSusu.Kenarla(yazi, 0.2f);
+                }
             }
         }
 
@@ -212,7 +336,8 @@ namespace CatRoyal.Sunum.Akis
                 ArayuzYapisi.Metin(_hata, Metinler.Al("hata.onek", hata));
             }
 
-            foreach (var yazi in new[] { _baslik, _zorluk, _paraCan, _hedef, _takviyeBasligi })
+            ArayuzYapisi.Goster(_paraCan, false);
+            foreach (var yazi in new[] { _baslik, _zorluk, _hedef, _takviyeBasligi })
             {
                 ArayuzYapisi.Goster(yazi, veri);
             }
@@ -240,13 +365,18 @@ namespace CatRoyal.Sunum.Akis
             ArayuzYapisi.Metin(_zorluk, MetinAdlari.Zorluk(tanim.Etiket));
             _zorluk.color = ZorlukRengi(tema, tanim.Etiket);
             ArayuzYapisi.Metin(_paraCan, ArayuzYapisi.ParaVeCan(oyuncu, simdi));
+            UstSayaclariYaz(oyuncu, simdi);
 
             var bolum = tanim.Veri;
+            if (!ReferenceEquals(_kurulanHedefler, bolum))
+            {
+                _kurulanHedefler = bolum;
+                HedefleriKur(bolum);
+            }
+
             ArayuzYapisi.Metin(
                 _hedef,
-                bolum != null
-                    ? Metinler.Al("bolum.hamle_hedef", bolum.Hamle, string.Join(", ", bolum.Hedefler.Select(MetinAdlari.HedefOzeti)))
-                    : Metinler.Al("bolum.oynanamaz"));
+                bolum != null ? Metinler.Al("bolum.hamle", bolum.Hamle) : Metinler.Al("bolum.oynanamaz"));
 
             ArayuzYapisi.Metin(_takviyeBasligi, Metinler.Al("bolum.takviyeler"));
             for (int i = 0; i < Takviyeler.Length; i++)
@@ -291,6 +421,21 @@ namespace CatRoyal.Sunum.Akis
             }
         }
 
+        private void UstSayaclariYaz(Oyuncu oyuncu, System.DateTime simdi)
+        {
+            var can = oyuncu.Can;
+            string canMetni = can.SinirsizAktif(simdi) ? Metinler.Al("can.sinirsiz") : can.Mevcut(simdi) + "/" + can.Azami;
+            var kalan = can.SonrakiCanaKalan(simdi);
+            if (kalan.HasValue && !can.SinirsizAktif(simdi))
+            {
+                canMetni = Metinler.Al("can.sayac_sure", canMetni, (int)kalan.Value.TotalMinutes, kalan.Value.Seconds);
+            }
+
+            ArayuzYapisi.Metin(_ustCan, canMetni);
+            ArayuzYapisi.Metin(_ustPara, oyuncu.Cuzdan.Bakiye.ToString());
+            ArayuzYapisi.Metin(_ustYildiz, oyuncu.Yildiz.ToString());
+        }
+
         private static Color ZorlukRengi(UiTema tema, ZorlukEtiketi etiket)
         {
             switch (etiket)
@@ -314,6 +459,17 @@ namespace CatRoyal.Sunum.Akis
             bool sinirsiz = oyuncu.Envanter.SinirsizAktif(tur, simdi);
             int? fiyat = oyuncu.Magaza.Fiyat(tur);
             var yazi = ArayuzYapisi.DugmeYazisi(dugme);
+            int sira = System.Array.IndexOf(Takviyeler, tur);
+            bool satinAlinir = acik && adet <= 0 && !sinirsiz && fiyat.HasValue;
+            if (_paraSimgeleri[sira] != null && _paraSimgeleri[sira].activeSelf != satinAlinir)
+            {
+                _paraSimgeleri[sira].SetActive(satinAlinir);
+            }
+
+            if (_takviyeSimgeleri[sira] != null)
+            {
+                _takviyeSimgeleri[sira].color = acik ? Color.white : new Color(0.3f, 0.3f, 0.35f, 0.8f);
+            }
 
             if (!acik)
             {
@@ -331,7 +487,7 @@ namespace CatRoyal.Sunum.Akis
                         secili ? "takviye.adetli_secili" : "takviye.adetli",
                         MetinAdlari.Takviye(tur),
                         sinirsiz ? Metinler.Al("takviye.sinirsiz") : adet.ToString()));
-                ArayuzYapisi.DugmeRengi(dugme, secili ? tema.Olumlu : tema.Dugme);
+                UiSusu.Boya(dugme, tema, secili ? DugmeTuru.Yesil : DugmeTuru.Mavi);
             }
             else if (!fiyat.HasValue)
             {
@@ -343,7 +499,7 @@ namespace CatRoyal.Sunum.Akis
             {
                 dugme.interactable = true;
                 ArayuzYapisi.Metin(yazi, Metinler.Al("takviye.satin_al", MetinAdlari.Takviye(tur), fiyat.Value));
-                ArayuzYapisi.DugmeRengi(dugme, tema.Dugme);
+                UiSusu.Boya(dugme, tema, DugmeTuru.Mavi);
             }
         }
 

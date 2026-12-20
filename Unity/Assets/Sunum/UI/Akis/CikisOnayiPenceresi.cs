@@ -30,7 +30,7 @@ namespace CatRoyal.Sunum.Akis
             ArayuzYapisi.IcerigiTemizle(Icerik);
             var panel = ArayuzYapisi.PencerePaneli(Icerik, tema);
 
-            ArayuzYapisi.Yazi(panel, "Baslik", tema, tema.BaslikBoyutu, tema.Metin, true).text = Metinler.Al("pencere.cikis.baslik");
+            ArayuzYapisi.PencereBasligi(panel, tema).text = Metinler.Al("pencere.cikis.baslik");
             ArayuzYapisi.Yazi(panel, "Metin", tema, tema.GovdeBoyutu, tema.Metin).text = Metinler.Al("pencere.cikis.metin");
 
             _devam = ArayuzYapisi.Dugme(panel, "Devam", tema, tema.DugmeYuksekligi, tema.GovdeBoyutu, Devam);

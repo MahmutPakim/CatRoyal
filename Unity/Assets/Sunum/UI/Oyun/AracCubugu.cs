@@ -24,8 +24,8 @@ namespace CatRoyal.Sunum.Oyun
         };
 
         private const float YonlendirmeYuksekligi = 56f;
-        private const float DugmeYuksekligi = 128f;
-        private const float AltBosluk = 16f;
+        private const float DugmeYuksekligi = 142f;
+        private const float AltBosluk = 14f;
 
         private sealed class Dugme
         {
@@ -33,6 +33,8 @@ namespace CatRoyal.Sunum.Oyun
             public Button Button;
             public Image Zemin;
             public TMP_Text Yazi;
+            public GameObject ParaSimgesi;
+            public Image Simge;
             public AracDurumu Durum;
             public bool Gosterildi;
         }
@@ -133,20 +135,59 @@ namespace CatRoyal.Sunum.Oyun
             _tema.Boya(dugme.Zemin, UiAnahtarlari.Dugme, _tema.Dugme);
             dugme.Button = kok.gameObject.AddComponent<Button>();
             dugme.Button.targetGraphic = dugme.Zemin;
+            BasmaEfekti.Ekle(dugme.Button);
+
+            // Üstte aracın simgesi, altta durum yazısı (adet, fiyat, kilit).
+            var simge = UiAraclari.Ac("Simge", kok);
+            simge.anchorMin = new Vector2(0.18f, 0.36f);
+            simge.anchorMax = new Vector2(0.82f, 0.95f);
+            dugme.Simge = UiSusu.Simge(simge, _tema, SimgeAnahtari(tur));
+            if (dugme.Simge == null && (tur == TakviyeTuru.Satir || tur == TakviyeTuru.Sutun))
+            {
+                dugme.Simge = UiSusu.Simge(simge, _tema, "ozel/cizgi");
+                if (tur == TakviyeTuru.Sutun)
+                {
+                    simge.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                }
+            }
 
             var yazi = UiAraclari.Ac("Yazi", kok);
+            yazi.anchorMin = new Vector2(0f, 0f);
+            yazi.anchorMax = new Vector2(1f, 0.38f);
             yazi.offsetMin = new Vector2(8f, 6f);
-            yazi.offsetMax = new Vector2(-8f, -6f);
+            yazi.offsetMax = new Vector2(-8f, 0f);
             dugme.Yazi = yazi.gameObject.AddComponent<TextMeshProUGUI>();
-            _tema.Yazdir(dugme.Yazi, _tema.KucukBoyut * 0.8f, _tema.DugmeMetni);
+            _tema.Yazdir(dugme.Yazi, _tema.KucukBoyut, _tema.DugmeMetni);
             dugme.Yazi.alignment = TextAlignmentOptions.Center;
             dugme.Yazi.enableAutoSizing = true;
             dugme.Yazi.fontSizeMin = 16f;
-            dugme.Yazi.fontSizeMax = _tema.KucukBoyut * 0.8f;
+            dugme.Yazi.fontSizeMax = _tema.KucukBoyut;
+            dugme.Yazi.textWrappingMode = TextWrappingModes.NoWrap;
             dugme.Yazi.raycastTarget = false;
+            UiSusu.Kenarla(dugme.Yazi, 0.2f);
+
+            var para = UiAraclari.Ac("ParaSimgesi", kok);
+            para.anchorMin = new Vector2(0.08f, 0.04f);
+            para.anchorMax = new Vector2(0.08f, 0.34f);
+            para.pivot = new Vector2(0f, 0.5f);
+            para.sizeDelta = new Vector2(40f, 0f);
+            UiSusu.Simge(para, _tema, UiAnahtarlari.SimgePara);
+            dugme.ParaSimgesi = para.gameObject;
+            para.gameObject.SetActive(false);
 
             dugme.Button.onClick.AddListener(() => Basildi(dugme));
             return dugme;
+        }
+
+        private static string SimgeAnahtari(TakviyeTuru tur)
+        {
+            switch (tur)
+            {
+                case TakviyeTuru.TekHucre: return UiAnahtarlari.AracTekHucre;
+                case TakviyeTuru.Satir: return UiAnahtarlari.AracSatir;
+                case TakviyeTuru.Sutun: return UiAnahtarlari.AracSutun;
+                default: return UiAnahtarlari.AracKaristir;
+            }
         }
 
         private Dugme Bul(TakviyeTuru tur)
@@ -214,37 +255,46 @@ namespace CatRoyal.Sunum.Oyun
             var durum = dugme.Durum;
             string ad = MetinAdlari.Takviye(dugme.Tur);
             string adet = durum.Sinirsiz ? Metinler.Al("arac.sinirsiz") : durum.Adet.ToString();
-            Color renk;
-            Color metin = _tema.DugmeMetni;
+            DugmeTuru zemin;
             switch (durum.Gorunum)
             {
                 case AracGorunumu.Kilitli:
-                    dugme.Yazi.text = ad + "\n" + Metinler.Al("arac.kilitli");
-                    renk = _tema.DugmePasif;
+                    dugme.Yazi.text = Metinler.Al("arac.kilitli");
+                    zemin = DugmeTuru.Gri;
                     break;
                 case AracGorunumu.SatinAl:
                     dugme.Yazi.text = Metinler.Al("arac.satin_al", ad, durum.Fiyat.Value);
-                    renk = durum.FiyatYetmiyor ? _tema.DugmePasif : _tema.PanelKenari;
+                    zemin = durum.FiyatYetmiyor ? DugmeTuru.Gri : DugmeTuru.Mavi;
                     break;
                 case AracGorunumu.Secili:
                     dugme.Yazi.text = Metinler.Al("takviye.adetli_secili", ad, adet);
-                    renk = _tema.Vurgu;
-                    metin = _tema.Arkaplan;
+                    zemin = DugmeTuru.Turuncu;
                     break;
                 default:
                     dugme.Yazi.text = Metinler.Al("arac.adetli", ad, adet);
-                    renk = _tema.Dugme;
+                    zemin = DugmeTuru.Yesil;
                     break;
             }
 
-            _tema.Boya(dugme.Zemin, UiAnahtarlari.Dugme, renk);
-            if (dugme.Zemin.sprite != null)
+            UiSusu.Boya(dugme.Button, _tema, zemin);
+            if (dugme.Zemin.sprite != null && durum.Gorunum == AracGorunumu.Secili)
             {
-                // Görsel kendi rengini taşır: normal düğme boyanmaz, durum renkleri yarı yarıya karışır.
-                dugme.Zemin.color = renk == _tema.Dugme ? Color.white : Color.Lerp(Color.white, renk, 0.6f);
+                // Seçili araç görselle birlikte hafif sıcak bir tonla da ayrılır.
+                dugme.Zemin.color = new Color(1f, 0.96f, 0.82f, 1f);
             }
 
-            dugme.Yazi.color = metin;
+            bool para = durum.Gorunum == AracGorunumu.SatinAl;
+            if (dugme.ParaSimgesi.activeSelf != para)
+            {
+                dugme.ParaSimgesi.SetActive(para);
+            }
+
+            if (dugme.Simge != null)
+            {
+                dugme.Simge.color = durum.Gorunum == AracGorunumu.Kilitli ? new Color(0.35f, 0.35f, 0.4f, 0.7f) : Color.white;
+            }
+
+            dugme.Yazi.color = _tema.DugmeMetni;
         }
 
         // ------------------------------------------------------------------ İstekler

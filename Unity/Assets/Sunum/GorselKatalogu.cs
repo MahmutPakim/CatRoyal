@@ -574,6 +574,21 @@ namespace CatRoyal.Sunum
 
             // Arayüz görselleri (UI çatısı; S1-13): yer tutucuları yoktur, dosya yoksa tema düz renk çizer.
             liste.Add(new GorselTanimi("ui/dugme", "ui", "Düğme çerçevesi; dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32), false));
+            foreach (var ad in new[] { "arac_tek_hucre", "arac_satir", "arac_sutun", "arac_karistir", "simge_kilit", "simge_onay", "simge_kupa", "simge_hamle" })
+            {
+                liste.Add(new GorselTanimi("ui/" + ad, "ui", "Oyun içi araç ve durum simgesi.", 128, 128, HucrePikseli, 4, orta, yok, false));
+            }
+
+            foreach (var ad in new[] { "kral_mutlu", "kral_uzgun" })
+            {
+                liste.Add(new GorselTanimi("ui/" + ad, "ui", "Kral kedinin sonuç ekranı duruşu (kazanma / kayıp).", 512, 512, HucrePikseli, 8, orta, yok, false));
+            }
+
+            foreach (var renk in new[] { "kirmizi", "mavi", "turuncu", "gri" })
+            {
+                liste.Add(new GorselTanimi("ui/dugme_" + renk, "ui", "Düğme çerçevesinin renk çeşidi (yeşilden renk kaydırmayla); dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32), false));
+            }
+
             liste.Add(new GorselTanimi("ui/panel", "ui", "Panel ve pencere çerçevesi; dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32), false));
             liste.Add(new GorselTanimi("ui/simge_para", "ui", "Para simgesi.", 96, 96, HucrePikseli, 4, orta, yok, false));
             liste.Add(new GorselTanimi("ui/kral_kedi", "ui", "Kral kedi karakteri (giriş, ana ve bölüm öncesi ekranı).", 512, 512, HucrePikseli, 8, orta, yok, false));

@@ -11,6 +11,20 @@ namespace CatRoyal.Sunum.Cati
     public static class UiAnahtarlari
     {
         public const string Dugme = "ui/dugme";
+        public const string DugmeKirmizi = "ui/dugme_kirmizi";
+        public const string DugmeMavi = "ui/dugme_mavi";
+        public const string DugmeTuruncu = "ui/dugme_turuncu";
+        public const string DugmeGri = "ui/dugme_gri";
+        public const string AracTekHucre = "ui/arac_tek_hucre";
+        public const string AracSatir = "ui/arac_satir";
+        public const string AracSutun = "ui/arac_sutun";
+        public const string AracKaristir = "ui/arac_karistir";
+        public const string SimgeKilit = "ui/simge_kilit";
+        public const string SimgeOnay = "ui/simge_onay";
+        public const string SimgeKupa = "ui/simge_kupa";
+        public const string SimgeHamle = "ui/simge_hamle";
+        public const string KralMutlu = "ui/kral_mutlu";
+        public const string KralUzgun = "ui/kral_uzgun";
         public const string Panel = "ui/panel";
         public const string SimgePara = "ui/simge_para";
         public const string KralKedi = "ui/kral_kedi";

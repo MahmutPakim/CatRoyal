@@ -718,5 +718,145 @@
   "kenar_payi": 8,
   "dokuz_dilim": false,
   "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/arac_tek_hucre",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/arac_satir",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/arac_sutun",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/arac_karistir",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_kilit",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_onay",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_kupa",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_hamle",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/kral_mutlu",
+  "grup": "ui",
+  "aciklama": "Kral kedi karakteri (bölüm öncesi ekranı).",
+  "genislik": 512,
+  "yukseklik": 512,
+  "kenar_payi": 8,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/kral_uzgun",
+  "grup": "ui",
+  "aciklama": "Kral kedi karakteri (bölüm öncesi ekranı).",
+  "genislik": 512,
+  "yukseklik": 512,
+  "kenar_payi": 8,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/dugme_kirmizi",
+  "grup": "ui",
+  "aciklama": "Düğme çerçevesinin renk çeşidi (yeşilden renk kaydırmayla), dokuz dilim",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 0,
+  "dokuz_dilim": true,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/dugme_mavi",
+  "grup": "ui",
+  "aciklama": "Düğme çerçevesinin renk çeşidi (yeşilden renk kaydırmayla), dokuz dilim",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 0,
+  "dokuz_dilim": true,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/dugme_turuncu",
+  "grup": "ui",
+  "aciklama": "Düğme çerçevesinin renk çeşidi (yeşilden renk kaydırmayla), dokuz dilim",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 0,
+  "dokuz_dilim": true,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/dugme_gri",
+  "grup": "ui",
+  "aciklama": "Düğme çerçevesinin renk çeşidi (yeşilden renk kaydırmayla), dokuz dilim",
+  "genislik": 128,
+  "yukseklik": 128,
+  "kenar_payi": 0,
+  "dokuz_dilim": true,
+  "kullaniliyor": false
  }
 ]

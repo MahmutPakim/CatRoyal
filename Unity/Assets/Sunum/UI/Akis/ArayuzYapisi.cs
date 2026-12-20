@@ -124,8 +124,14 @@ namespace CatRoyal.Sunum.Akis
 
             yazi.fontSize = boyut;
             yazi.text = string.Empty;
+            UiSusu.Kenarla(yazi, 0.2f);
 
             var dugme = nesne.GetComponent<Button>();
+            // Pasif düğme rengini görselden alır (gri çeşit); prefabın pasif tonu yalnız hafifçe karartır.
+            var renkler = dugme.colors;
+            renkler.disabledColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            dugme.colors = renkler;
+            BasmaEfekti.Ekle(dugme);
             if (tikla != null)
             {
                 dugme.onClick.AddListener(tikla);
@@ -136,14 +142,14 @@ namespace CatRoyal.Sunum.Akis
 
         public static TMP_Text DugmeYazisi(Button dugme) => dugme.GetComponentInChildren<TMP_Text>(true);
 
-        /// <summary>Düğmenin yer tutucu rengi (görsel dosyası yoksa); durumu gösterir.</summary>
+        /// <summary>
+        /// Düğmenin durum rengi: temadaki renge karşılık gelen düğme görseli (yeşil, kırmızı, mavi, turuncu, gri)
+        /// konur; görsel yoksa düz renk.
+        /// </summary>
         public static void DugmeRengi(Button dugme, Color renk)
         {
-            var resim = dugme.GetComponent<Image>();
-            if (resim != null && resim.sprite == null)
-            {
-                resim.color = renk;
-            }
+            var tema = UiTema.Varsayilan;
+            UiSusu.Boya(dugme, tema, UiSusu.TurBul(tema, renk));
         }
 
         /// <summary>Ortada, genişliği temadan gelen, yüksekliği içeriğine uyan pencere paneli.</summary>
@@ -157,7 +163,7 @@ namespace CatRoyal.Sunum.Akis
 
             var yerlesim = panel.AddComponent<VerticalLayoutGroup>();
             int kenar = Mathf.RoundToInt(tema.Aralik);
-            yerlesim.padding = new RectOffset(kenar, kenar, kenar, kenar);
+            yerlesim.padding = new RectOffset(kenar * 2, kenar * 2, kenar, kenar * 2);
             yerlesim.spacing = tema.Aralik;
             yerlesim.childAlignment = TextAnchor.UpperCenter;
             yerlesim.childControlWidth = true;
@@ -167,6 +173,9 @@ namespace CatRoyal.Sunum.Akis
             panel.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             return rt;
         }
+
+        /// <summary>Pencere panelinin kurdeleli başlığı (panelin ilk öğesi olarak çağrılır).</summary>
+        public static TMP_Text PencereBasligi(Transform panel, UiTema tema) => UiSusu.SeritBaslik(panel, tema, "Baslik", 150f);
 
         /// <summary>Para, can ve yıldız satırı (bölüm öncesi ve sonuç ekranı).</summary>
         public static string ParaVeCan(Oyuncu oyuncu, DateTime simdi)

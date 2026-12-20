@@ -98,7 +98,7 @@ namespace CatRoyal.Sunum.Testler
             Assert.That(kokCocuk, Is.EqualTo(beklenen.Count), an + ": taş köküne bağlı nesne sayısı");
 
             // 2. Hücre hücre: kimlik, konum ve (tür, renk) -> görünüm tutarlılığı.
-            var gorunumBicimi = new Dictionary<string, (string ad, Color renk)>();
+            var gorunumBicimi = new Dictionary<string, (string ad, Sprite sprite, Color renk)>();
             foreach (var konum in beklenen)
             {
                 var tas = tahta[konum].Tas;
@@ -114,7 +114,7 @@ namespace CatRoyal.Sunum.Testler
 
                 // Aynı (tür, renk) her yerde aynı biçimde çizilmeli; farklı normal renkler farklı görünmeli.
                 string anahtar = tas.Tur + ":" + tas.Renk + ":" + tas.CizgiYonu;
-                var bicim = (nesne.name, cizici.color);
+                var bicim = (nesne.name, cizici.sprite, cizici.color);
                 if (gorunumBicimi.TryGetValue(anahtar, out var onceki))
                 {
                     Assert.That(bicim, Is.EqualTo(onceki), $"{an}: aynı tür/renkli taşlar farklı çizilmiş ({anahtar})");
@@ -125,7 +125,8 @@ namespace CatRoyal.Sunum.Testler
                 }
             }
 
-            var normalRenkler = gorunumBicimi.Where(c => c.Key.StartsWith("Normal:")).Select(c => c.Value.renk).ToList();
+            // Taş görseli varsa renkler görselde ayrılır (ton beyaz kalır); yoksa yer tutucu tonla: ikisi birlikte farklı olmalı.
+            var normalRenkler = gorunumBicimi.Where(c => c.Key.StartsWith("Normal:")).Select(c => (c.Value.sprite, c.Value.renk)).ToList();
             Assert.That(normalRenkler.Distinct().Count(), Is.EqualTo(normalRenkler.Count), an + ": farklı renkli taşlar aynı görünüyor");
 
             // 3. Tahtada olmayan taşın görünümü kalmamış olmalı.

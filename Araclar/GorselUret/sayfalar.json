@@ -454,6 +454,68 @@
      }
     ]
    ]
+  },
+  {
+   "id": "arayuz_araclar",
+   "arkaplan": "#00FF00",
+   "anahtarlama": "kenar",
+   "aciklama": "In-game tool and status icons. Chunky, glossy, readable at small size, each centered in a square area.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "ui/arac_tek_hucre",
+      "tarif": "wooden mallet hammer with a shiny gold band, tilted diagonally"
+     },
+     {
+      "anahtar": "ui/arac_satir",
+      "tarif": "one thick glossy golden double-headed arrow pointing left and right (horizontal)"
+     },
+     {
+      "anahtar": "ui/arac_sutun",
+      "tarif": "one thick glossy golden double-headed arrow pointing up and down (vertical)"
+     },
+     {
+      "anahtar": "ui/arac_karistir",
+      "tarif": "two thick curved glossy purple arrows chasing each other in a circle (shuffle icon)"
+     }
+    ],
+    [
+     {
+      "anahtar": "ui/simge_kilit",
+      "tarif": "closed golden padlock"
+     },
+     {
+      "anahtar": "ui/simge_onay",
+      "tarif": "thick glossy green check mark"
+     },
+     {
+      "anahtar": "ui/simge_kupa",
+      "tarif": "golden trophy cup with two handles and a small ruby"
+     },
+     {
+      "anahtar": "ui/simge_hamle",
+      "tarif": "white cat paw print"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "kral_halleri",
+   "arkaplan": "#00FF00",
+   "anahtarlama": "kenar",
+   "aciklama": "Two poses of the cat king character from the attached reference image (same cat, same crown, same purple royal outfit).",
+   "satirlar": [
+    [
+     {
+      "anahtar": "ui/kral_mutlu",
+      "tarif": "the cat king cheering with both arms raised high, eyes closed happily, big open smile, full body"
+     },
+     {
+      "anahtar": "ui/kral_uzgun",
+      "tarif": "the cat king sad and disappointed, ears drooping, crown slightly tilted, a single small tear, holding his paws together, full body"
+     }
+    ]
+   ]
   }
  ]
 }

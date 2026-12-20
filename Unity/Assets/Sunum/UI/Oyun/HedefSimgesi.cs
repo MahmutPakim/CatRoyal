@@ -95,11 +95,25 @@ namespace CatRoyal.Sunum.Oyun
             sayi.fontStyle = FontStyles.Bold;
             sayi.alignment = TextAlignmentOptions.Center;
             sayi.raycastTarget = false;
+            UiSusu.Kenarla(sayi, 0.25f);
             simge._sayi = sayi;
+
+            // Tamamlanan hedefin onay işareti (ui/simge_onay): simgenin sağ altında, başta gizli.
+            var onay = UiAraclari.Ac("Onay", simgeKoku);
+            onay.anchorMin = new Vector2(0.55f, 0f);
+            onay.anchorMax = new Vector2(1.05f, 0.5f);
+            if (UiSusu.Simge(onay, tema, UiAnahtarlari.SimgeOnay) != null)
+            {
+                simge._onay = onay.gameObject;
+            }
+
+            onay.gameObject.SetActive(false);
             return simge;
         }
 
         /// <summary>Kalan adedi yazar; tamamlanan hedef temanın olumlu rengini alır.</summary>
+        private GameObject _onay;
+
         internal void Yaz(int kalan, UiTema tema)
         {
             if (kalan == GosterilenSayi)
@@ -110,6 +124,10 @@ namespace CatRoyal.Sunum.Oyun
             GosterilenSayi = kalan;
             _sayi.text = kalan.ToString(CultureInfo.InvariantCulture);
             _sayi.color = kalan == 0 ? tema.Olumlu : tema.Metin;
+            if (_onay != null)
+            {
+                _onay.SetActive(kalan == 0);
+            }
         }
 
         /// <summary>Uçan öğe indi: simge kısa bir süre büyür.</summary>

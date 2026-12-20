@@ -20,6 +20,7 @@ namespace CatRoyal.Sunum.MiniOyun
         public const float UstSeritYuksekligi = 330f;
 
         private FirlatBirlestirSahnesi _sahne;
+        private GameObject _arkaplan;
         private TMP_Text _siparisYazisi;
         private TMP_Text _atisYazisi;
         private TMP_Text _otomatikYazisi;
@@ -68,6 +69,17 @@ namespace CatRoyal.Sunum.MiniOyun
                 sahne.ArayuzTutuyor = ekran => Yonetici != null && (Yonetici.PencereAcik || Yonetici.IsaretciArayuzUstunde(ekran));
             }
 
+            // Masanın arkasında saray: kameranın en arkasına çizilen ayrı tuval.
+            if (sahne != null && _arkaplan == null && Camera.main != null)
+            {
+                _arkaplan = UiSusu.KameraArkaPlani(Camera.main, Tema, 0.5f, out _);
+            }
+
+            if (_arkaplan != null)
+            {
+                _arkaplan.SetActive(sahne != null);
+            }
+
             Yenile();
         }
 
@@ -75,7 +87,6 @@ namespace CatRoyal.Sunum.MiniOyun
         {
             var tema = Tema;
             ArayuzYapisi.IcerigiTemizle(Icerik);
-
             var serit = UiAraclari.Ac("UstSerit", Icerik);
             serit.anchorMin = new Vector2(0f, 1f);
             serit.anchorMax = new Vector2(1f, 1f);
@@ -113,6 +124,22 @@ namespace CatRoyal.Sunum.MiniOyun
         }
 
         protected override void Gosterildi() => Yenile();
+
+        protected override void Gizlendi()
+        {
+            if (_arkaplan != null)
+            {
+                _arkaplan.SetActive(false);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_arkaplan != null)
+            {
+                Destroy(_arkaplan);
+            }
+        }
 
         public override bool GeriIstendi()
         {

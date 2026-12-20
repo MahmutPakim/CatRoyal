@@ -159,8 +159,7 @@ namespace CatRoyal.Sunum.AnaEkran
             var dokun = Alan(ebeveyn, "Dokun", new Vector2(0f, 0.09f), new Vector2(1f, 0.17f));
             _dokunYazisi = Yazi(dokun, Metinler.Al("giris.dokun"), _tema.GovdeBoyutu * 1.1f, _tema.Metin, true);
             // Arka planın açık yerlerinde de okunsun: koyu kenar çizgisi.
-            _dokunYazisi.outlineWidth = 0.25f;
-            _dokunYazisi.outlineColor = new Color32(40, 16, 56, 255);
+            UiSusu.Kenarla(_dokunYazisi, 0.25f);
 
             // Ekranın tamamı tek düğme: dokununca ana ekran.
             var dokunma = UiAraclari.Ac("Dokunma", ebeveyn);
@@ -171,14 +170,10 @@ namespace CatRoyal.Sunum.AnaEkran
 
         private void AnaKur(RectTransform ebeveyn)
         {
-            // Üst şerit: can, para, yıldız sayaçları ve ayarlar düğmesi.
-            var ust = Alan(ebeveyn, "Ust", new Vector2(0f, 0.925f), new Vector2(1f, 1f));
-            _canYazisi = Sayac(ust, "Can", UiAnahtarlari.SimgeKalp, 0.02f, 0.28f, _tema.Olumsuz);
-            _paraYazisi = Sayac(ust, "Para", UiAnahtarlari.SimgePara, 0.30f, 0.56f, _tema.Vurgu);
-            _yildizYazisi = Sayac(ust, "Yildiz", UiAnahtarlari.SimgeYildiz, 0.58f, 0.84f, _tema.Vurgu);
-            SimgeDugmesi(ust, "Ayarlar", UiAnahtarlari.SimgeAyar, "...", new Vector2(0.86f, 0.05f), new Vector2(0.99f, 0.95f), AyarlariAc);
+            // Üst çubuk: can, para, yıldız sayaçları ve ayarlar düğmesi.
+            UiSusu.UstCubuk(ebeveyn, _tema, out _canYazisi, out _paraYazisi, out _yildizYazisi, sagSimge: UiAnahtarlari.SimgeAyar, sagTikla: AyarlariAc);
 
-            LogoKur(ebeveyn, new Vector2(0.14f, 0.75f), new Vector2(0.86f, 0.915f), _tema.BaslikBoyutu * 1.2f);
+            LogoKur(ebeveyn, new Vector2(0.12f, 0.75f), new Vector2(0.88f, 0.92f), _tema.BaslikBoyutu * 1.2f);
             _anaKrali = Resim(ebeveyn, "Kral", UiAnahtarlari.KralKedi, new Vector2(0.10f, 0.25f), new Vector2(0.90f, 0.75f));
 
             var oynaAlani = Alan(ebeveyn, "Oyna", new Vector2(0.14f, 0.08f), new Vector2(0.86f, 0.19f));
@@ -199,8 +194,10 @@ namespace CatRoyal.Sunum.AnaEkran
             }
 
             _oynaYazisi.fontSize = _tema.BaslikBoyutu;
+            UiSusu.Kenarla(_oynaYazisi, 0.25f);
             _oynaYazisi.text = Metinler.Al("ana.oyna");
             oyna.GetComponent<Button>().onClick.AddListener(Gizle);
+            BasmaEfekti.Ekle(oyna.GetComponent<Button>());
         }
 
         private void AyarlarKur(RectTransform ebeveyn)
@@ -240,7 +237,12 @@ namespace CatRoyal.Sunum.AnaEkran
             _sesDurumu = AyarSatiri(rt, "Ses", UiAnahtarlari.SimgeSes, "ayar.ses", 0.34f, () => { Ses = !Ses; SesiUygula(); });
             _titresimDurumu = AyarSatiri(rt, "Titresim", UiAnahtarlari.SimgeTitresim, "ayar.titresim", 0.12f, () => Titresim = !Titresim);
 
-            SimgeDugmesi(rt, "Kapat", UiAnahtarlari.SimgeKapat, "X", new Vector2(0.86f, 0.86f), new Vector2(1.02f, 1.02f), AyarlariKapat);
+            var kapat = UiAraclari.Ac("KapatAlani", rt);
+            kapat.anchorMin = kapat.anchorMax = new Vector2(1f, 1f);
+            kapat.pivot = new Vector2(0.5f, 0.5f);
+            kapat.sizeDelta = new Vector2(120f, 120f);
+            kapat.anchoredPosition = new Vector2(-30f, -30f);
+            UiSusu.YuvarlakDugme(kapat, _tema, UiAnahtarlari.SimgeKapat, "X", AyarlariKapat).name = "Kapat";
         }
 
         private TMP_Text AyarSatiri(RectTransform panel, string ad, string simge, string metinAnahtari, float alt, Action degistir)
@@ -269,6 +271,8 @@ namespace CatRoyal.Sunum.AnaEkran
             }
 
             yazi.fontSize = _tema.GovdeBoyutu;
+            UiSusu.Kenarla(yazi, 0.2f);
+            BasmaEfekti.Ekle(dugme.GetComponent<Button>());
             dugme.GetComponent<Button>().onClick.AddListener(() =>
             {
                 degistir();
@@ -293,56 +297,6 @@ namespace CatRoyal.Sunum.AnaEkran
             }
 
             Yazi(alan, "CatRoyal", yedekBoyut, _tema.Vurgu, true);
-        }
-
-        private TMP_Text Sayac(RectTransform ust, string ad, string simge, float sol, float sag, Color yedekRenk)
-        {
-            var alan = Alan(ust, ad, new Vector2(sol, 0.12f), new Vector2(sag, 0.88f));
-            var zemin = alan.gameObject.AddComponent<Image>();
-            zemin.raycastTarget = false;
-            if (!_tema.Boya(zemin, UiAnahtarlari.Hap, _tema.Panel))
-            {
-                zemin.color = _tema.Panel;
-            }
-
-            var simgeAlani = Alan(alan, "Simge", new Vector2(-0.06f, -0.15f), new Vector2(0.30f, 1.15f));
-            if (!SimgeKoy(simgeAlani, simge))
-            {
-                var nokta = simgeAlani.gameObject.AddComponent<Image>();
-                nokta.color = yedekRenk;
-                nokta.raycastTarget = false;
-                simgeAlani.anchorMin = new Vector2(0.06f, 0.25f);
-                simgeAlani.anchorMax = new Vector2(0.20f, 0.75f);
-            }
-
-            var yaziAlani = Alan(alan, "Deger", new Vector2(0.30f, 0f), new Vector2(0.96f, 1f));
-            var yazi = Yazi(yaziAlani, string.Empty, _tema.GovdeBoyutu, _tema.Metin, true);
-            yazi.enableAutoSizing = true;
-            yazi.fontSizeMin = 18f;
-            yazi.fontSizeMax = _tema.GovdeBoyutu;
-            return yazi;
-        }
-
-        private void SimgeDugmesi(RectTransform ebeveyn, string ad, string simge, string yedekYazi, Vector2 enAz, Vector2 enCok, Action tikla)
-        {
-            var alan = Alan(ebeveyn, ad, enAz, enCok);
-            var kare = alan.gameObject.AddComponent<AspectRatioFitter>();
-            kare.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            kare.aspectRatio = 1f;
-            var zemin = alan.gameObject.AddComponent<Image>();
-            if (!_tema.Boya(zemin, UiAnahtarlari.YuvarlakDugme, _tema.Dugme))
-            {
-                _tema.Boya(zemin, UiAnahtarlari.Dugme, _tema.Dugme);
-            }
-
-            zemin.preserveAspect = true;
-            alan.gameObject.AddComponent<Button>().onClick.AddListener(() => tikla());
-
-            var ic = Alan(alan, "Simge", new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.8f));
-            if (!SimgeKoy(ic, simge))
-            {
-                Yazi(ic, yedekYazi, _tema.GovdeBoyutu, _tema.DugmeMetni, true);
-            }
         }
 
         private bool SimgeKoy(RectTransform alan, string anahtar)
@@ -384,6 +338,11 @@ namespace CatRoyal.Sunum.AnaEkran
             yazi.fontStyle = kalin ? FontStyles.Bold : FontStyles.Normal;
             yazi.textWrappingMode = TextWrappingModes.NoWrap;
             yazi.raycastTarget = false;
+            if (kalin)
+            {
+                UiSusu.Kenarla(yazi, 0.22f);
+            }
+
             return yazi;
         }
 
@@ -400,9 +359,15 @@ namespace CatRoyal.Sunum.AnaEkran
 
         private void AyarlariYenile()
         {
-            _muzikDurumu.text = Metinler.Al(Muzik ? "ayar.acik" : "ayar.kapali");
-            _sesDurumu.text = Metinler.Al(Ses ? "ayar.acik" : "ayar.kapali");
-            _titresimDurumu.text = Metinler.Al(Titresim ? "ayar.acik" : "ayar.kapali");
+            Anahtar(_muzikDurumu, Muzik);
+            Anahtar(_sesDurumu, Ses);
+            Anahtar(_titresimDurumu, Titresim);
+        }
+
+        private void Anahtar(TMP_Text yazi, bool acik)
+        {
+            yazi.text = Metinler.Al(acik ? "ayar.acik" : "ayar.kapali");
+            UiSusu.Boya(yazi.GetComponentInParent<Button>(), _tema, acik ? DugmeTuru.Yesil : DugmeTuru.Gri);
         }
 
         private void Yenile()

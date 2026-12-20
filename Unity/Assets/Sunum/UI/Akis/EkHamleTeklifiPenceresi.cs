@@ -46,7 +46,7 @@ namespace CatRoyal.Sunum.Akis
             ArayuzYapisi.IcerigiTemizle(Icerik);
             var panel = ArayuzYapisi.PencerePaneli(Icerik, tema);
 
-            _baslik = ArayuzYapisi.Yazi(panel, "Baslik", tema, tema.BaslikBoyutu, tema.Metin, true);
+            _baslik = ArayuzYapisi.PencereBasligi(panel, tema);
             _metin = ArayuzYapisi.Yazi(panel, "Metin", tema, tema.GovdeBoyutu, tema.Metin);
             _ilk = ArayuzYapisi.Dugme(panel, "Ilk", tema, tema.DugmeYuksekligi, tema.GovdeBoyutu, IlkTiklandi);
             _ikinci = ArayuzYapisi.Dugme(panel, "Ikinci", tema, tema.DugmeYuksekligi, tema.GovdeBoyutu, IkinciTiklandi);
@@ -111,7 +111,7 @@ namespace CatRoyal.Sunum.Akis
                     : Metinler.Al("pencere.ek_hamle.metin", hamle, fiyat, bakiye));
             ArayuzYapisi.Metin(ArayuzYapisi.DugmeYazisi(_ilk), Metinler.Al("pencere.ek_hamle.satin_al", fiyat));
             ArayuzYapisi.Metin(ArayuzYapisi.DugmeYazisi(_ikinci), Metinler.Al("pencere.ek_hamle.vazgec"));
-            ArayuzYapisi.DugmeRengi(_ikinci, Tema.Dugme);
+            ArayuzYapisi.DugmeRengi(_ikinci, Tema.Olumsuz);
         }
 
         private void IlkTiklandi()

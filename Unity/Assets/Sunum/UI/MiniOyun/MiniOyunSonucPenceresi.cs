@@ -30,7 +30,7 @@ namespace CatRoyal.Sunum.MiniOyun
             var tema = Tema;
             ArayuzYapisi.IcerigiTemizle(Icerik);
             var panel = ArayuzYapisi.PencerePaneli(Icerik, tema);
-            _baslik = ArayuzYapisi.Yazi(panel, "Baslik", tema, tema.BaslikBoyutu, tema.Metin, true);
+            _baslik = ArayuzYapisi.PencereBasligi(panel, tema);
             _atis = ArayuzYapisi.Yazi(panel, "Atis", tema, tema.GovdeBoyutu, tema.Metin);
             _devam = ArayuzYapisi.Dugme(panel, "Devam", tema, tema.DugmeYuksekligi, tema.GovdeBoyutu, Devam);
             ArayuzYapisi.DugmeYazisi(_devam).text = Metinler.Al("minioyun.devam");

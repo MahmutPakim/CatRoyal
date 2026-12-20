@@ -60,6 +60,9 @@ namespace CatRoyal.Sunum.Oyun
         private TMP_Text _rozetYazisi;
         private Color? _kameraAsilRengi;
         private ZorlukCesidi _cesit;
+        private GameObject _oyunArkaplani;
+        private Image _arkaplanKarartmasi;
+        private Color _arkaplanKarartmasiRengi;
 
         private bool _esitlemeGerekli;
         private float _sonEsitleme;
@@ -195,6 +198,10 @@ namespace CatRoyal.Sunum.Oyun
             }
 
             _ucuslar?.Temizle();
+            if (_oyunArkaplani != null)
+            {
+                Destroy(_oyunArkaplani);
+            }
         }
 
         // ------------------------------------------------------------------ Yaşam döngüsü
@@ -224,7 +231,32 @@ namespace CatRoyal.Sunum.Oyun
             _ucuslar = new UcusHavuzu(Yonetici.Katman(UiKatmani.Ucan), UcusIndi);
         }
 
-        protected override void Gosterildi() => BolumuKur();
+        protected override void Gosterildi()
+        {
+            OyunArkaplaniniKur();
+            if (_oyunArkaplani != null)
+            {
+                _oyunArkaplani.SetActive(true);
+            }
+
+            BolumuKur();
+        }
+
+        /// <summary>
+        /// Tahtanın arkasındaki saray görseli: kameraya bağlı ayrı bir tuval, her şeyin en arkasında çizilir (tahta
+        /// ve gösterge üstte kalır). Zor bölümde karartma çeşidin arka plan rengini alır.
+        /// </summary>
+        private void OyunArkaplaniniKur()
+        {
+            var kamera = _denetleyici != null ? _denetleyici.Kamera : null;
+            if (_oyunArkaplani != null || kamera == null)
+            {
+                return;
+            }
+
+            _oyunArkaplani = UiSusu.KameraArkaPlani(kamera, Tema, 0.55f, out _arkaplanKarartmasi);
+            _arkaplanKarartmasiRengi = _arkaplanKarartmasi != null ? _arkaplanKarartmasi.color : default;
+        }
 
         protected override void Gizlendi()
         {
@@ -232,6 +264,10 @@ namespace CatRoyal.Sunum.Oyun
             _ucuslar?.Temizle();
             Durum.UcuslariUnut();
             ArkaplaniGeriVer();
+            if (_oyunArkaplani != null)
+            {
+                _oyunArkaplani.SetActive(false);
+            }
         }
 
         /// <summary>Geri tuşu: oyun sürerken çıkış onayını ister (onay penceresi F-Akış'ındır).</summary>
@@ -335,6 +371,13 @@ namespace CatRoyal.Sunum.Oyun
 
                 // Normal bölümde kameranın kendi rengi kalır; zor bölümde tablodaki çeşit.
                 kamera.backgroundColor = _cesit.RozetGorunur ? _cesit.Arkaplan : _kameraAsilRengi.Value;
+            }
+
+            if (_arkaplanKarartmasi != null)
+            {
+                var renk = _cesit.RozetGorunur ? _cesit.Arkaplan : _arkaplanKarartmasiRengi;
+                renk.a = _arkaplanKarartmasiRengi.a + (_cesit.RozetGorunur ? 0.15f : 0f);
+                _arkaplanKarartmasi.color = renk;
             }
         }
 
@@ -598,6 +641,7 @@ namespace CatRoyal.Sunum.Oyun
             bolumAlani.anchorMin = new Vector2(0f, 0.36f);
             _bolumYazisi = Yazi("Bolum", bolumAlani, Tema.BaslikBoyutu * 0.8f, Tema.Metin, TextAlignmentOptions.Left);
             _bolumYazisi.fontStyle = FontStyles.Bold;
+            UiSusu.Kenarla(_bolumYazisi, 0.22f);
 
             // Zorluk rozeti (S1-23): bölüm numarasının altında; normal bölümde gizli.
             var rozet = Alan(ust, 0f, 0.26f);
@@ -624,10 +668,25 @@ namespace CatRoyal.Sunum.Oyun
             }
 
             _paraYazisi = Yazi("Para", Alan(ust, paraSol, 0.56f), Tema.KucukBoyut, Tema.Vurgu, TextAlignmentOptions.Center);
-            _canYazisi = Yazi("Can", Alan(ust, 0.56f, 0.80f), Tema.KucukBoyut, Tema.Metin, TextAlignmentOptions.Center);
+            UiSusu.Kenarla(_paraYazisi, 0.2f);
+            float canSol = 0.57f;
+            var kalpSimgesi = Tema.Gorsel(UiAnahtarlari.SimgeKalp);
+            if (kalpSimgesi != null)
+            {
+                var kalp = Alan(ust, 0.57f, 0.62f);
+                kalp.name = "CanSimgesi";
+                var kalpResmi = kalp.gameObject.AddComponent<Image>();
+                kalpResmi.sprite = kalpSimgesi;
+                kalpResmi.preserveAspect = true;
+                kalpResmi.raycastTarget = false;
+                canSol = 0.62f;
+            }
+
+            _canYazisi = Yazi("Can", Alan(ust, canSol, 0.80f), Tema.KucukBoyut, Tema.Metin, TextAlignmentOptions.Center);
             _canYazisi.enableAutoSizing = true;
             _canYazisi.fontSizeMin = 18f;
             _canYazisi.fontSizeMax = Tema.KucukBoyut;
+            UiSusu.Kenarla(_canYazisi, 0.2f);
 
             var cikis = UiPrefablari.YapiTasiOrnekle("UiDugme", Alan(ust, 0.82f, 1f));
             cikis.name = "Cikis";
@@ -639,6 +698,7 @@ namespace CatRoyal.Sunum.Oyun
             }
 
             _cikisDugmesi = cikis.GetComponent<Button>();
+            UiSusu.Boya(_cikisDugmesi, Tema, DugmeTuru.Kirmizi);
             _cikisDugmesi.onClick.AddListener(CikisaBasildi);
 
             // 2. satır: kalan hamle | hedefler
@@ -653,6 +713,8 @@ namespace CatRoyal.Sunum.Oyun
             etiket.text = Metinler.Al("oyun.hamle_etiketi");
             _hamleYazisi = Yazi("Hamle", ParcaAl(hamleKutusu, 0.2f, 0.78f), Tema.BaslikBoyutu * 1.5f, Tema.Vurgu, TextAlignmentOptions.Center);
             _hamleYazisi.fontStyle = FontStyles.Bold;
+            UiSusu.Kenarla(_hamleYazisi, 0.28f);
+            UiSusu.Kenarla(etiket, 0.2f);
             _ekranYazisi = Yazi("Ekran", ParcaAl(hamleKutusu, 0f, 0.22f), Tema.KucukBoyut * 0.75f, Tema.SolukMetin, TextAlignmentOptions.Center);
 
             _hedefKutusu = Alan(orta, 0.29f, 1f);
@@ -677,6 +739,7 @@ namespace CatRoyal.Sunum.Oyun
             dolgu.raycastTarget = false;
             var dolumYazisi = UiAraclari.Ac("Yazi", _dolumKoku);
             _dolumYazisi = Yazi("Deger", dolumYazisi, Tema.KucukBoyut * 0.7f, Tema.Metin, TextAlignmentOptions.Center);
+            UiSusu.Kenarla(_dolumYazisi, 0.2f);
             _dolumKoku.gameObject.SetActive(false);
         }
 

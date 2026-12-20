@@ -22,6 +22,7 @@ namespace CatRoyal.Sunum.Cati
             ["can.sinirsiz"] = "sınırsız",
             ["can.oran"] = "{0}/{1}",
             ["can.sonraki"] = " (+1: {0}:{1:00})",
+            ["can.sayac_sure"] = "{0} <size=70%>{1}:{2:00}</size>",
 
             // ---- Giriş ve ana ekran, ayarlar
             ["giris.dokun"] = "Başlamak için dokun",
@@ -42,6 +43,8 @@ namespace CatRoyal.Sunum.Cati
             ["bolum.cift_renk_hazir"] = "Çift renk takviyesi hazır: bölüm çift renk modunda başlar.",
             ["bolum.seri_takviyesi"] = "Seri takviyesi: {0}. kademe",
             ["bolum.oyna"] = "Oyna",
+            ["bolum.hedefler"] = "Hedefler",
+            ["bolum.hamle"] = "{0} hamle",
             ["bolum.can_yok"] = "Can yok",
             ["bolum.canlari_doldur"] = "Canları doldur ({0} para)",
 
@@ -60,12 +63,12 @@ namespace CatRoyal.Sunum.Cati
             ["gelistirici.kaydi_sil"] = "Kaydı sil",
 
             // ---- Başlangıç takviyesi satırları
-            ["takviye.kilitli"] = "{0} — kilitli",
-            ["takviye.adetli"] = "{0} ({1})",
-            ["takviye.adetli_secili"] = "{0} ({1}) — seçili",
+            ["takviye.kilitli"] = "Kilitli",
+            ["takviye.adetli"] = "x{1}",
+            ["takviye.adetli_secili"] = "Seçili x{1}",
             ["takviye.sinirsiz"] = "sınırsız",
-            ["takviye.odul_yok"] = "{0} — yok (yalnızca ödül olarak gelir)",
-            ["takviye.satin_al"] = "{0} — satın al ({1} para)",
+            ["takviye.odul_yok"] = "Ödülle gelir",
+            ["takviye.satin_al"] = "   {1}",
 
             // ---- Takviye ve araç adları
             ["takviye.ad.cizgi"] = "Çizgi taşı",
@@ -86,9 +89,9 @@ namespace CatRoyal.Sunum.Cati
             ["oyun.dolum"] = "Dolum göstergesi: {0:0}/{1:0}",
 
             // ---- Araç çubuğu
-            ["arac.kilitli"] = "kilitli",
-            ["arac.satin_al"] = "{0}\n+{1}",
-            ["arac.adetli"] = "{0} ({1})",
+            ["arac.kilitli"] = "Kilitli",
+            ["arac.satin_al"] = "   {1}",
+            ["arac.adetli"] = "x{1}",
             ["arac.sinirsiz"] = "∞",
             ["arac.hucreye_dokun"] = "Aracı uygulamak için bir hücreye dokun.",
 
@@ -116,8 +119,8 @@ namespace CatRoyal.Sunum.Cati
             ["sonuc.hamle_yok"] = "Olası hamle kalmadı",
             ["sonuc.kaybedildi"] = "Bölüm kaybedildi",
             ["sonuc.kalan_hamle"] = "Kalan hamle: {0}",
-            ["sonuc.para"] = "Para: +{0}",
-            ["sonuc.yildiz"] = "Yıldız: +{0}",
+            ["sonuc.para"] = "+{0}",
+            ["sonuc.yildiz"] = "+{0}",
             ["sonuc.sezon_puani"] = "Sezon hattı: +{0} puan",
             ["sonuc.haftalik_puani"] = "Haftalık hat: +{0} puan",
             ["sonuc.seri"] = "Kazanma serisi: {0}",
@@ -205,8 +208,8 @@ namespace CatRoyal.Sunum.Cati
             // --- E-Oyun ---
             ["oyun.hamle_etiketi"] = "Hamle",
             ["oyun.ekran_sayaci"] = "Ekran {0}/{1}",
-            ["oyun.para"] = "Para: {0}",
-            ["oyun.can"] = "Can: {0}",
+            ["oyun.para"] = "{0}",
+            ["oyun.can"] = "{0}",
 
             // --- Orkestrator (Dalga 2 birlestirmesi) ---
             ["gelistirici.deneme_paketi"] = "Deneme paketi kur",
