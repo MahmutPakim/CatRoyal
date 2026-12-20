@@ -453,6 +453,7 @@ namespace CatRoyal.Sunum.Cati
             if (_secilebilir == null || _secilebilir.IsInteractable())
             {
                 _hedef = BasiliOlcek;
+                Sesler.Cal(Sesler.Tik, 1f, 0.6f);
             }
         }
 

@@ -445,6 +445,9 @@ namespace CatRoyal.Sunum
             }
         }
 
+        /// <summary>Geliştirici kısayolu: canları parasız doldurur (deneme için). Oyunun parçası değildir.</summary>
+        public void GelistiriciCanDoldur() => Oyuncu.Can.TamDoldur(Simdi);
+
         /// <summary>Geliştirici kısayolu: kaydı siler ve yeni oyuncuyla sürdürür.</summary>
         public void GelistiriciKaydiSil()
         {

@@ -143,6 +143,60 @@ namespace CatRoyal.Sunum.EditorAraclari
                     Cevap.AppendLine("yenile tamam");
                     _bekleBitis = simdi + 3.0;
                     break;
+                case "zaman":
+                    {
+                        float.TryParse(arg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float olcek);
+                        Time.timeScale = Mathf.Clamp(olcek, 0f, 10f);
+                        Cevap.AppendLine("zaman " + Time.timeScale);
+                        break;
+                    }
+
+                case "say":
+                    {
+                        // Adı verilen etkin nesneleri sayar; ilk birkaçının konum, ölçek ve rengini yazar.
+                        int adet = 0;
+                        foreach (var r in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+                        {
+                            if (r.gameObject.name != arg || !r.gameObject.activeInHierarchy) continue;
+                            if (adet++ < 4) Cevap.AppendLine($"  {r.transform.position} olcek {r.transform.lossyScale.x:F2} renk {r.color} sira {r.sortingOrder} sprite {(r.sprite ? r.sprite.name : "yok")} malzeme {(r.sharedMaterial ? r.sharedMaterial.shader.name : "yok")}");
+                        }
+
+                        Cevap.AppendLine("say " + arg + " " + adet + " timeScale " + Time.timeScale + " frame " + Time.frameCount);
+                        break;
+                    }
+
+                case "kombo":
+                    {
+                        // Kombo yazısını tahtanın ortasında dener: "kombo <seviye>".
+                        var tip = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("CatRoyal.Sunum.TahtaEfektleri")).FirstOrDefault(t => t != null);
+                        var nesne = tip != null ? UnityEngine.Object.FindFirstObjectByType(tip) as Component : null;
+                        int.TryParse(arg, out int seviye);
+                        string metin = seviye >= 6 ? "İnanılmaz!" : "Harika!";
+                        tip?.GetMethod("KomboGoster")?.Invoke(nesne, new object[] { metin, seviye, nesne != null ? nesne.transform.position + (Vector3.up * 1f) : Vector3.zero, 6.4f });
+                        Cevap.AppendLine("kombo " + (nesne != null));
+                        break;
+                    }
+
+                case "can":
+                    {
+                        var tip = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("CatRoyal.Sunum.OyunKoku")).FirstOrDefault(t => t != null);
+                        var nesne = tip != null ? UnityEngine.Object.FindFirstObjectByType(tip) : null;
+                        tip?.GetMethod("GelistiriciCanDoldur")?.Invoke(nesne, null);
+                        Cevap.AppendLine("can " + (nesne != null ? "dolduruldu" : "koku yok"));
+                        break;
+                    }
+
+                case "hamle":
+                    {
+                        var tip = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("CatRoyal.Sunum.BolumDenetleyici")).FirstOrDefault(t => t != null);
+                        var nesne = tip != null ? UnityEngine.Object.FindFirstObjectByType(tip) : null;
+                        var metot = tip?.GetMethod("GelistiriciHamleOyna", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                        int.TryParse(arg, out int sira);
+                        object sonuc = nesne != null && metot != null ? metot.Invoke(nesne, new object[] { sira }) : null;
+                        Cevap.AppendLine("hamle " + (sonuc ?? "denetleyici yok"));
+                        break;
+                    }
+
                 case "test":
                     {
                         var tip = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("CatRoyal.Sunum.EditorAraclari.TestKosucu")).FirstOrDefault(t => t != null);

@@ -51,6 +51,11 @@ namespace CatRoyal.Sunum
         private bool _kapaniyor;
 
         private OynatmaAkisi _akis;
+        private TahtaEfektleri _efektler;
+
+        // Hamle içindeki seri (kombo): oyuncunun eşleşmesi 1, ardından düşüşle gelen her yeni patlama dalgası +1.
+        private int _kombo;
+        private double _sonGrupAni = double.MinValue;
         private double _saat;
         private double _oynatmaBasi;
         private bool _esitlemeBekliyor;
@@ -117,6 +122,12 @@ namespace CatRoyal.Sunum
             _tasKoku = KokAl(_tasKoku, "Taslar");
             _ustKoku = KokAl(_ustKoku, "UstKatmanlar");
             _efektKoku = KokAl(_efektKoku, "Efektler");
+            if (_efektler == null)
+            {
+                _efektler = gameObject.AddComponent<TahtaEfektleri>();
+            }
+
+            _efektler.Kur(_malzeme);
             if (_havuzKoku == null)
             {
                 _havuzKoku = KokAl(null, "Havuz");
@@ -675,6 +686,8 @@ namespace CatRoyal.Sunum
             _oynatmaBasi = _saat;
             _bombaMerkezleri.Clear();
             _cizilenHalkalar.Clear();
+            _kombo = 0;
+            _sonGrupAni = double.MinValue;
             Mesgul = true;
 
             if (!isActiveAndEnabled)
@@ -907,21 +920,27 @@ namespace CatRoyal.Sunum
             {
                 case TaslarYerDegistirdi degisim:
                     YerDegistir(degisim.Cikilan, degisim.Gidilen, false, bas, sure);
+                    Sesler.Cal(Sesler.Degistir, 1f, 0.55f);
                     break;
 
                 case GecersizHamle gecersiz:
                     // GDD 2.3.4: taşlar "yanlış hamle" animasyonuyla geri döner.
                     YerDegistir(gecersiz.Cikilan, gecersiz.Gidilen, true, bas, sure);
+                    Sesler.Cal(Sesler.Degistir, 1f, 0.5f);
+                    Sesler.Cal(Sesler.Gecersiz, 1f, 0.45f);
                     break;
 
                 case ImkansizHamle imkansiz:
                     // GDD 2.3.2: "imkânsız hamle" geri bildirimi.
                     Salla(HucredekiTas(imkansiz.Cikilan), bas, sure);
+                    Sesler.Cal(Sesler.Gecersiz, 1f, 0.45f);
                     break;
 
                 case GrupPatladi grup:
+                    GrupPatlamasi(grup, bas);
                     foreach (int kimlik in grup.PatlayanTasKimlikleri)
                     {
+                        PatlamaEfekti(kimlik, 1f);
                         TasiKaldir(kimlik, bas);
                     }
 
@@ -929,6 +948,8 @@ namespace CatRoyal.Sunum
 
                 case OzelTasDogdu dogum:
                     Belir(dogum.Tas, dogum.Konum, bas, sure);
+                    _efektler?.Pirilti(DunyaKonumu(dogum.Konum), new Color(1f, 0.85f, 0.4f));
+                    Sesler.Cal(Sesler.OzelDogdu, 1f, 0.8f);
                     break;
 
                 case KatmanBirakildi _:
@@ -937,6 +958,7 @@ namespace CatRoyal.Sunum
 
                 case TahtaKaristirildi _:
                     Esitle();
+                    Sesler.Cal(Sesler.Karistir, 1f, 0.7f);
                     break;
 
                 case TehlikeYayildi tehlike:
@@ -944,15 +966,21 @@ namespace CatRoyal.Sunum
                     break;
 
                 case OgeToplandi toplanan:
+                    PatlamaEfekti(toplanan.Oge.Kimlik, 1.2f);
                     TasiKaldir(toplanan.Oge.Kimlik, bas);
+                    Sesler.Cal(Sesler.Toplama, 1f, 0.8f);
                     break;
 
                 case RenkKuresiFirlatildi firlatma:
                     Belir(firlatma.Kure, firlatma.Konum, bas, sure);
+                    _efektler?.Pirilti(DunyaKonumu(firlatma.Konum), new Color(1f, 0.6f, 0.95f));
+                    Sesler.Cal(Sesler.OzelDogdu, 1f, 0.8f);
                     break;
 
                 case TakviyeKondu takviye:
                     Belir(takviye.Tas, takviye.Konum, bas, sure);
+                    _efektler?.Pirilti(DunyaKonumu(takviye.Konum), new Color(1f, 0.85f, 0.4f));
+                    Sesler.Cal(Sesler.OzelDogdu, 1.12f, 0.7f);
                     break;
 
                 case EkranDegisti _:
@@ -993,10 +1021,13 @@ namespace CatRoyal.Sunum
                     break;
 
                 case TasPatladi patlama:
+                    PatlamaEfekti(patlama.Tas.Kimlik, 0.85f);
                     TasiKaldir(patlama.Tas.Kimlik, bas);
+                    Sesler.Cal(Sesler.Patlama, UnityEngine.Random.Range(0.95f, 1.2f), 0.45f);
                     break;
 
                 case OzelTasEtkinlesti etkinlesme:
+                    OzelTasSesi(etkinlesme);
                     // Tek başına tetiklenen küre ışınları bitene dek yerinde kalır (RenkKuresiTukendi); kombinasyona
                     // harcanan küre ise hemen kalkar (GDD 4.3.7–4.3.10).
                     if (etkinlesme.Tas.Tur != TasTuru.RenkKuresi || etkinlesme.Tetik == Tetik.Kombinasyon)
@@ -1008,6 +1039,9 @@ namespace CatRoyal.Sunum
 
                 case KombinasyonCalisti kombinasyon:
                     KombinasyonParlamasi(kombinasyon, bas);
+                    _efektler?.Dalga(DunyaKonumu(kombinasyon.Merkez), new Color(1f, 0.95f, 0.8f), 6f);
+                    _efektler?.Sars(0.28f, 0.5f);
+                    Sesler.Cal(Sesler.Kombinasyon);
                     break;
 
                 case RenkKuresiTetiklendi tetik:
@@ -1026,8 +1060,10 @@ namespace CatRoyal.Sunum
 
                 case EngelHasarAldi hasar:
                     var engel = TasNesnesi(hasar.Engel.Kimlik);
+                    Sesler.Cal(Sesler.Engel, UnityEngine.Random.Range(0.9f, 1.1f), 0.6f);
                     if (hasar.Kirildi)
                     {
+                        PatlamaEfekti(hasar.Engel.Kimlik, 1.1f);
                         TasiKaldir(hasar.Engel.Kimlik, bas);
                     }
                     else if (engel != null)
@@ -1048,6 +1084,7 @@ namespace CatRoyal.Sunum
 
                 case GudumluIndi inis:
                     Parlat(inis.Hedef, VurusRengi(VurusTuru.Gudumlu), 1.2f, bas, Sabit.Parlama);
+                    _efektler?.Patlat(DunyaKonumu(inis.Hedef), new Color(0.4f, 0.9f, 1f), 1.3f);
                     break;
 
                 case IsinGonderildi isin:
@@ -1058,6 +1095,88 @@ namespace CatRoyal.Sunum
                 case ZeminYayildi _:
                     // Katmanlar tahtadan okunur; olay sırasında yeniden çizilir.
                     HucreSusleriniYenile();
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------------ Efekt ve ses
+
+        /// <summary>
+        /// Eşleşen grup patladı: seri sayılır (aynı anda patlayan gruplar tek dalgadır), patlama sesi seri ilerledikçe
+        /// tizleşir; ikinci dalgadan başlayarak kombo yazısı ve arpeji gelir.
+        /// </summary>
+        private void GrupPatlamasi(GrupPatladi grup, double bas)
+        {
+            if (!grup.Kaskad && _kombo == 0)
+            {
+                _kombo = 1;
+            }
+            else if (bas - _sonGrupAni > 0.03)
+            {
+                _kombo++;
+            }
+
+            _sonGrupAni = bas;
+            int basamak = Math.Min(_kombo - 1, 9);
+            Sesler.Cal(Sesler.Patlama, Mathf.Pow(2f, basamak * 2f / 12f), 0.8f);
+
+            if (_kombo >= 2 && _efektler != null && _tahta != null)
+            {
+                int seviye = Math.Min(_kombo, 6);
+                var merkez = transform.position + (Vector3.up * (_tahta.SatirSayisi * 0.15f));
+                _efektler.KomboGoster(Cati.Metinler.Al("kombo." + seviye), seviye, merkez, _tahta.SutunSayisi - 0.6f);
+                Sesler.Cal("kombo_" + Math.Min(_kombo, 5), 1f, 0.7f);
+                if (_kombo >= 4)
+                {
+                    _efektler.Sars(0.06f + (0.02f * (_kombo - 4)), 0.3f);
+                }
+            }
+        }
+
+        /// <summary>Taşın patlama efekti (taş eşlemeden çıkmadan, yerini ve rengini okumak için önce çağrılır).</summary>
+        private void PatlamaEfekti(int kimlik, float guc)
+        {
+            if (_efektler == null || !_taslar.TryGetValue(kimlik, out var nesne) || nesne == null)
+            {
+                return;
+            }
+
+            Color renk = new Color(1f, 0.85f, 0.45f);
+            if (_tasGorunusleri.TryGetValue(kimlik, out var gorunus))
+            {
+                var (tur, tasRengi, _, _, _) = gorunus.Anahtar;
+                renk = tur == TasTuru.Normal ? TahtaEfektleri.TasRengi(tasRengi)
+                    : tur == TasTuru.Engel ? new Color(0.82f, 0.68f, 0.5f)
+                    : new Color(1f, 0.85f, 0.45f);
+            }
+
+            _efektler.Patlat(nesne.transform.position, renk, guc);
+        }
+
+        /// <summary>Özel taş etkinleşti: türüne göre ses, sarsıntı ve dalga.</summary>
+        private void OzelTasSesi(OzelTasEtkinlesti etkinlesme)
+        {
+            var konum = DunyaKonumu(etkinlesme.Konum);
+            switch (etkinlesme.Tas.Tur)
+            {
+                case TasTuru.Cizgi:
+                    Sesler.Cal(Sesler.Cizgi, UnityEngine.Random.Range(0.95f, 1.08f), 0.8f);
+                    _efektler?.Dalga(konum, new Color(1f, 0.95f, 0.55f), 2.5f);
+                    _efektler?.Sars(0.07f, 0.2f);
+                    break;
+                case TasTuru.Bomba:
+                    Sesler.Cal(Sesler.Bomba);
+                    _efektler?.Dalga(konum, new Color(1f, 0.6f, 0.25f), 4.5f);
+                    _efektler?.Sars(0.22f, 0.45f);
+                    break;
+                case TasTuru.RenkKuresi:
+                    Sesler.Cal(Sesler.Kure);
+                    _efektler?.Dalga(konum, new Color(1f, 0.6f, 0.95f), 3.5f);
+                    _efektler?.Sars(0.1f, 0.3f);
+                    break;
+                case TasTuru.Gudumlu:
+                    Sesler.Cal(Sesler.Gudumlu, 1f, 0.8f);
+                    _efektler?.Dalga(konum, new Color(0.4f, 0.9f, 1f), 2f);
                     break;
             }
         }
@@ -1399,6 +1518,11 @@ namespace CatRoyal.Sunum
                 }
 
                 nesne.transform.position = son;
+                if (esnesin == null)
+                {
+                    Sesler.Cal(Sesler.Dusme, UnityEngine.Random.Range(0.9f, 1.15f), 0.35f);
+                }
+
                 esnesin ??= genlik > 0 && esneme > 0 && !BaskaOlcekAnimasyonuVar(nesne);
                 if (esnesin == true)
                 {
@@ -1458,24 +1582,44 @@ namespace CatRoyal.Sunum
             AnimasyonEkle(nesne, bas, sure, oran =>
             {
                 float o = geriDon ? 1f - Mathf.Abs((2f * oran) - 1f) : oran;
+                o = o * o * (3f - (2f * o));
                 nesne.transform.position = Vector3.Lerp(nereden, nereye, o);
             }, () => nesne.transform.position = geriDon ? nereden : nereye, konum: true);
         }
 
+        /// <summary>
+        /// Patlayan taş: önce şişer (ilk üçte bir), sonra hızlanarak küçülüp kaybolur; son anlarda saydamlaşır.
+        /// Nesne artık eşlemede olmadığından görsel süre çizelgedeki süreden biraz uzun olabilir.
+        /// </summary>
         private void Kucult(GameObject nesne, double bas, double sure)
         {
             var baslangic = nesne.transform.localScale;
-            AnimasyonEkle(nesne, bas, sure,
-                oran => nesne.transform.localScale = baslangic * (1f - oran),
-                () => Iade(nesne));
+            var cizici = nesne.GetComponent<SpriteRenderer>();
+            var renk = cizici != null ? cizici.color : Color.white;
+            AnimasyonEkle(nesne, bas, Math.Max(sure, 0.18), oran =>
+            {
+                float olcek = oran < 0.3f
+                    ? Mathf.Lerp(1f, 1.28f, Mathf.Sin(oran / 0.3f * Mathf.PI * 0.5f))
+                    : 1.28f * (1f - Mathf.Pow((oran - 0.3f) / 0.7f, 2f));
+                nesne.transform.localScale = baslangic * olcek;
+                if (cizici != null)
+                {
+                    cizici.color = new Color(renk.r, renk.g, renk.b, renk.a * (oran < 0.6f ? 1f : 1f - ((oran - 0.6f) / 0.4f)));
+                }
+            }, () => Iade(nesne));
         }
 
+        /// <summary>Yeni taş büyüyerek, hedef boyunu biraz aşıp geri yaylanarak belirir.</summary>
         private void Buyut(GameObject nesne, double bas, double sure)
         {
             var hedef = nesne.transform.localScale;
-            AnimasyonEkle(nesne, bas, sure,
-                oran => nesne.transform.localScale = hedef * Mathf.Lerp(0.2f, 1f, oran),
-                () => nesne.transform.localScale = hedef);
+            AnimasyonEkle(nesne, bas, Math.Max(sure, 0.22), oran =>
+            {
+                float asma = 2.2f;
+                float o = oran - 1f;
+                float e = 1f + ((asma + 1f) * o * o * o) + (asma * o * o);
+                nesne.transform.localScale = hedef * Mathf.LerpUnclamped(0.2f, 1f, e);
+            }, () => nesne.transform.localScale = hedef);
         }
 
         private void Salla(GameObject nesne, double bas, double sure)

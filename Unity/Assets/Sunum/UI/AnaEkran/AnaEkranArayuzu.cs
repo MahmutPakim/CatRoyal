@@ -437,6 +437,11 @@ namespace CatRoyal.Sunum.AnaEkran
             PlayerPrefs.Save();
         }
 
-        private static void SesiUygula() => AudioListener.volume = Muzik || Ses ? 1f : 0f;
+        private static void SesiUygula()
+        {
+            AudioListener.volume = 1f;
+            Sesler.MuzikCal();
+            Sesler.AyarlariUygula();
+        }
     }
 }

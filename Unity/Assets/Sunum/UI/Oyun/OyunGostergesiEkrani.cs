@@ -233,6 +233,7 @@ namespace CatRoyal.Sunum.Oyun
 
         protected override void Gosterildi()
         {
+            Sesler.MuzikCal();
             OyunArkaplaniniKur();
             if (_oyunArkaplani != null)
             {
@@ -444,6 +445,7 @@ namespace CatRoyal.Sunum.Oyun
         private void UcusIndi(UcusIstegi istek)
         {
             Durum.UcusIndi(istek);
+            Sesler.Cal(Sesler.Toplama, UnityEngine.Random.Range(0.95f, 1.1f), 0.45f);
             var simge = Simge(istek.Tur);
             if (simge != null)
             {

@@ -204,6 +204,11 @@ namespace CatRoyal.Sunum.Akis
                 Gorunum = oturum.Durum == BolumDurumu.BastanBaslatilmali ? SonucGorunumu.BastanBaslatilacak : SonucGorunumu.Kaybedildi;
             }
 
+            if (Gorunum != SonucGorunumu.Yok)
+            {
+                Sesler.Cal(Gorunum == SonucGorunumu.Kazanildi ? Sesler.Kazanma : Sesler.Kaybetme);
+            }
+
             _toplamHamle = Gorunum == SonucGorunumu.Kazanildi ? Mathf.Max(0, sonuc.KalanHamle) : 0;
             _gosteriSuruyor = _toplamHamle > 0;
             Yenile();

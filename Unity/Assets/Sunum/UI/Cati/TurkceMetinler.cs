@@ -114,6 +114,13 @@ namespace CatRoyal.Sunum.Cati
             ["pencere.ek_hamle.satin_al"] = "Satın al ({0})",
             ["pencere.ek_hamle.vazgec"] = "Vazgeç",
 
+            // ---- Kombo yazıları (art arda patlayan seri)
+            ["kombo.2"] = "Güzel!",
+            ["kombo.3"] = "Harika!",
+            ["kombo.4"] = "Süper!",
+            ["kombo.5"] = "Muhteşem!",
+            ["kombo.6"] = "İnanılmaz!",
+
             // ---- Sonuç ekranı
             ["sonuc.kazanildi"] = "Bölüm tamamlandı!",
             ["sonuc.hamle_yok"] = "Olası hamle kalmadı",

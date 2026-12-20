@@ -447,6 +447,29 @@ namespace CatRoyal.Sunum
             return nokta;
         }
 
+        /// <summary>
+        /// Geliştirici aracı: tahtadaki olası hamlelerden <paramref name="sira"/>. olanı (döngüsel) oyuncu kaydırmış
+        /// gibi oynar. Ekran sürücüsü animasyonları denemek için kullanır; oynatma sürerken bir şey yapmaz.
+        /// </summary>
+        internal bool GelistiriciHamleOyna(int sira)
+        {
+            if (_oturum == null || _gorunum == null || _gorunum.Mesgul)
+            {
+                return false;
+            }
+
+            var hamleler = OlasiHamleBulucu.Bul(_oturum.Baglam.Tahta);
+            if (hamleler.Count == 0)
+            {
+                return false;
+            }
+
+            var hamle = hamleler[((sira % hamleler.Count) + hamleler.Count) % hamleler.Count];
+            var yon = new Vector3(hamle.Gidilen.Sutun - hamle.Cikilan.Sutun, hamle.Cikilan.Satir - hamle.Gidilen.Satir, 0f);
+            HamleyiIslet(hamle.Cikilan, yon);
+            return true;
+        }
+
         /// <summary>Sürükleme bir kaydırmadır (GDD 2.3.1); yerinde bırakma bir dokunmadır (2.3.5).</summary>
         internal void HamleyiIslet(Konum hucre, Vector3 surukleme)
         {
