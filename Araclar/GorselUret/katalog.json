@@ -598,5 +598,125 @@
   "kenar_payi": 8,
   "dokuz_dilim": false,
   "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_kalp",
+  "grup": "ui",
+  "aciklama": "ui/simge_kalp",
+  "genislik": 96,
+  "yukseklik": 96,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_yildiz",
+  "grup": "ui",
+  "aciklama": "ui/simge_yildiz",
+  "genislik": 96,
+  "yukseklik": 96,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_ayar",
+  "grup": "ui",
+  "aciklama": "ui/simge_ayar",
+  "genislik": 96,
+  "yukseklik": 96,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_geri",
+  "grup": "ui",
+  "aciklama": "ui/simge_geri",
+  "genislik": 96,
+  "yukseklik": 96,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_kapat",
+  "grup": "ui",
+  "aciklama": "ui/simge_kapat",
+  "genislik": 96,
+  "yukseklik": 96,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_muzik",
+  "grup": "ui",
+  "aciklama": "ui/simge_muzik",
+  "genislik": 96,
+  "yukseklik": 96,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_ses",
+  "grup": "ui",
+  "aciklama": "ui/simge_ses",
+  "genislik": 96,
+  "yukseklik": 96,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/simge_titresim",
+  "grup": "ui",
+  "aciklama": "ui/simge_titresim",
+  "genislik": 96,
+  "yukseklik": 96,
+  "kenar_payi": 4,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/yuvarlak_dugme",
+  "grup": "ui",
+  "aciklama": "ui/yuvarlak_dugme",
+  "genislik": 160,
+  "yukseklik": 160,
+  "kenar_payi": 2,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/hap",
+  "grup": "ui",
+  "aciklama": "ui/hap",
+  "genislik": 288,
+  "yukseklik": 96,
+  "kenar_payi": 0,
+  "dokuz_dilim": true,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/serit",
+  "grup": "ui",
+  "aciklama": "ui/serit",
+  "genislik": 512,
+  "yukseklik": 128,
+  "kenar_payi": 2,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
+ },
+ {
+  "anahtar": "ui/logo",
+  "grup": "ui",
+  "aciklama": "ui/logo",
+  "genislik": 1024,
+  "yukseklik": 512,
+  "kenar_payi": 8,
+  "dokuz_dilim": false,
+  "kullaniliyor": false
  }
 ]

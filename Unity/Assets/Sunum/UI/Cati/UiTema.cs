@@ -14,6 +14,19 @@ namespace CatRoyal.Sunum.Cati
         public const string Panel = "ui/panel";
         public const string SimgePara = "ui/simge_para";
         public const string KralKedi = "ui/kral_kedi";
+        public const string Logo = "ui/logo";
+        public const string Arkaplan = "ui/arkaplan";
+        public const string Serit = "ui/serit";
+        public const string Hap = "ui/hap";
+        public const string YuvarlakDugme = "ui/yuvarlak_dugme";
+        public const string SimgeKalp = "ui/simge_kalp";
+        public const string SimgeYildiz = "ui/simge_yildiz";
+        public const string SimgeAyar = "ui/simge_ayar";
+        public const string SimgeGeri = "ui/simge_geri";
+        public const string SimgeKapat = "ui/simge_kapat";
+        public const string SimgeMuzik = "ui/simge_muzik";
+        public const string SimgeSes = "ui/simge_ses";
+        public const string SimgeTitresim = "ui/simge_titresim";
     }
 
     /// <summary>

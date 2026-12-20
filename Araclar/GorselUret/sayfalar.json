@@ -1,200 +1,459 @@
 {
-  "_not": "Her sayfa Gemini'de TEK mesajla üretilen bir görseldir. 'satirlar' görseldeki satırları soldan sağa verir; betik nesneleri bu sıraya göre anahtarlara dağıtır. 'tarif' metinleri serbestçe değiştirilebilir. anahtarlama: kenar = kenara bağlı arka planı siler (varsayılan), tum = arka plan rengindeki her pikseli siler (halka, zincir gibi delikli şekiller), isik = siyah arka planda parlayan efekt, parlaklık saydamlık olur. mod: dokuz = kenar payı bırakmadan tam ölçüye uzat (dokuz dilimli görseller).",
-  "sayfalar": [
-    {
-      "id": "taslar",
-      "arkaplan": "#00FFFF",
-      "anahtarlama": "kenar",
-      "aciklama": "Six match-3 game tiles. Every tile must have a clearly different silhouette (color-blind friendly) and fill a square tile area.",
-      "satirlar": [
-        [
-          {"anahtar": "tas/renk_0", "tarif": "red ball of yarn (round silhouette)"},
-          {"anahtar": "tas/renk_1", "tarif": "blue fish (wide horizontal silhouette)"},
-          {"anahtar": "tas/renk_2", "tarif": "green catnip leaf (leaf/teardrop silhouette)"}
-        ],
-        [
-          {"anahtar": "tas/renk_3", "tarif": "yellow golden bell (bell silhouette)"},
-          {"anahtar": "tas/renk_4", "tarif": "purple cat paw print (paw silhouette)"},
-          {"anahtar": "tas/renk_5", "tarif": "orange star-shaped cookie (five-point star silhouette)"}
-        ]
-      ]
-    },
-    {
-      "id": "ozel_taslar",
-      "arkaplan": "#FF00FF",
-      "anahtarlama": "kenar",
-      "aciklama": "Four special power-up tiles for a match-3 game, more ornate and shiny than normal tiles.",
-      "satirlar": [
-        [
-          {"anahtar": "ozel/cizgi", "tarif": "horizontal rocket with small arrows pointing left and right (wide horizontal shape)"},
-          {"anahtar": "ozel/bomba", "tarif": "round cartoon bomb with a cat-ear shaped top and a short lit fuse"}
-        ],
-        [
-          {"anahtar": "ozel/gudumlu", "tarif": "small paper airplane with a cat face"},
-          {"anahtar": "ozel/renk_kuresi", "tarif": "glowing rainbow orb with a tiny crown on top"}
-        ]
-      ]
-    },
-    {
-      "id": "engeller_a",
-      "arkaplan": "#FF00FF",
-      "anahtarlama": "kenar",
-      "aciklama": "Board obstacles shown in damage stages. Each row is ONE obstacle; from left to right it gets more damaged (fewer layers left). Every item fills a square tile area.",
-      "satirlar": [
-        [
-          {"anahtar": "engel/_katmanli_blok/4", "tarif": "stack of 4 wooden crates, intact"},
-          {"anahtar": "engel/_katmanli_blok/3", "tarif": "same crate stack with 3 layers"},
-          {"anahtar": "engel/_katmanli_blok/2", "tarif": "same crate stack with 2 layers"},
-          {"anahtar": "engel/_katmanli_blok/1", "tarif": "single cracked wooden crate"}
-        ],
-        [
-          {"anahtar": "engel/_sert_blok/3", "tarif": "grey stone block, intact"},
-          {"anahtar": "engel/_sert_blok/2", "tarif": "same stone block, cracked"},
-          {"anahtar": "engel/_sert_blok/1", "tarif": "same stone block, heavily cracked"}
-        ],
-        [
-          {"anahtar": "engel/_dusen_kirilabilir/2", "tarif": "glass jar of cat treats, intact"},
-          {"anahtar": "engel/_dusen_kirilabilir/1", "tarif": "same jar, cracked"}
-        ],
-        [
-          {"anahtar": "engel/_coklu_vurus/4", "tarif": "gift box with 4 ribbons"},
-          {"anahtar": "engel/_coklu_vurus/3", "tarif": "same gift box with 3 ribbons"},
-          {"anahtar": "engel/_coklu_vurus/2", "tarif": "same gift box with 2 ribbons"},
-          {"anahtar": "engel/_coklu_vurus/1", "tarif": "same gift box with 1 ribbon, lid loose"}
-        ]
-      ]
-    },
-    {
-      "id": "engeller_b",
-      "arkaplan": "#FF00FF",
-      "anahtarlama": "kenar",
-      "aciklama": "More board obstacles for a cat-themed match-3 game. Every item fills a square tile area.",
-      "satirlar": [
-        [
-          {"anahtar": "engel/_toplanabilir/1", "tarif": "small golden crown collectible"},
-          {"anahtar": "engel/_kaydirilamayan_dusen/1", "tarif": "heavy iron anvil-shaped weight"},
-          {"anahtar": "engel/_para_tasi/1", "tarif": "gold coin with a paw print"}
-        ],
-        [
-          {"anahtar": "engel/_yayilan_tehlike/1", "tarif": "green sticky slime blob"},
-          {"anahtar": "engel/_hamle_sonu_hareketli/1", "tarif": "small wind-up toy mouse"}
-        ],
-        [
-          {"anahtar": "engel/_uretici/2", "tarif": "magic cat-tree tower that spawns items, intact"},
-          {"anahtar": "engel/_uretici/1", "tarif": "same cat-tree tower, damaged"}
-        ]
-      ]
-    },
-    {
-      "id": "katmanlar",
-      "arkaplan": "#FF00FF",
-      "anahtarlama": "tum",
-      "aciklama": "Square cell overlays for a match-3 board. Each item covers a full square cell. Pairs show strong (left) and weak (right) versions.",
-      "satirlar": [
-        [
-          {"anahtar": "katman/_zemin/2", "tarif": "square royal carpet tile, thick"},
-          {"anahtar": "katman/_zemin/1", "tarif": "same carpet tile, worn"},
-          {"anahtar": "katman/_yayilan_zemin/1", "tarif": "square patch of purple moss"}
-        ],
-        [
-          {"anahtar": "katman/_kilit/2", "tarif": "square frame of two crossed chains with a padlock, center open"},
-          {"anahtar": "katman/_kilit/1", "tarif": "single chain with a padlock, center open"},
-          {"anahtar": "katman/_yapiskan_kaplama/1", "tarif": "square frame of dripping honey, center open"}
-        ],
-        [
-          {"anahtar": "katman/_ortu/2", "tarif": "square thick blanket cover"},
-          {"anahtar": "katman/_ortu/1", "tarif": "same blanket, half pulled away"}
-        ],
-        [
-          {"anahtar": "katman/_sert_kaplama/2", "tarif": "square thick ice block", "opaklik": 0.72},
-          {"anahtar": "katman/_sert_kaplama/1", "tarif": "same ice block, cracked and thinner", "opaklik": 0.6}
-        ]
-      ]
-    },
-    {
-      "id": "zemin_ve_ucan",
-      "arkaplan": "#FF00FF",
-      "anahtarlama": "kenar",
-      "aciklama": "Board cell background and a flying projectile.",
-      "satirlar": [
-        [
-          {"anahtar": "hucre/zemin", "tarif": "plain square board cell, soft cream color with slightly rounded corners, very subtle inner shading, no pattern"},
-          {"anahtar": "efekt/gudumlu", "tarif": "small paper airplane with a cat face, flying, with a short motion trail"}
-        ]
-      ]
-    },
-    {
-      "id": "isik_efektleri",
-      "arkaplan": "#000000",
-      "anahtarlama": "isik",
-      "aciklama": "Glowing light effects on a PURE BLACK background (not magenta). Only light, no outline.",
-      "satirlar": [
-        [
-          {"anahtar": "efekt/parlama", "tarif": "soft white-gold square flash burst with sparkles"},
-          {"anahtar": "efekt/isin", "tarif": "small glowing rainbow energy spark"}
-        ]
-      ]
-    },
-    {
-      "id": "minioyun_a",
-      "arkaplan": "#00FF00",
-      "anahtarlama": "kenar",
-      "aciklama": "Round tokens for a drop-and-merge mini game, levels 1 to 4. Each token is a perfect CIRCLE containing a cat; higher level = bigger, fancier cat. Draw the level number big and clear at the bottom of each circle.",
-      "satirlar": [
-        [
-          {"anahtar": "minioyun/nesne_1", "tarif": "level 1: tiny sleepy kitten, pale pink circle, number 1"},
-          {"anahtar": "minioyun/nesne_2", "tarif": "level 2: playful orange kitten, peach circle, number 2"}
-        ],
-        [
-          {"anahtar": "minioyun/nesne_3", "tarif": "level 3: tabby cat with a bow, yellow circle, number 3"},
-          {"anahtar": "minioyun/nesne_4", "tarif": "level 4: cat knight with a tiny helmet, light green circle, number 4"}
-        ]
-      ]
-    },
-    {
-      "id": "minioyun_b",
-      "arkaplan": "#00FF00",
-      "anahtarlama": "kenar",
-      "aciklama": "Round tokens for a drop-and-merge mini game, levels 5 to 8, continuing a series that starts with kittens at level 1. Each token is a perfect CIRCLE containing a cat. Draw the level number big and clear at the bottom of each circle.",
-      "satirlar": [
-        [
-          {"anahtar": "minioyun/nesne_5", "tarif": "level 5: cat wizard, turquoise circle, number 5"},
-          {"anahtar": "minioyun/nesne_6", "tarif": "level 6: cat duchess with pearls, blue circle, number 6"}
-        ],
-        [
-          {"anahtar": "minioyun/nesne_7", "tarif": "level 7: cat prince with a cape, violet circle, number 7"},
-          {"anahtar": "minioyun/nesne_8", "tarif": "level 8: majestic cat queen with a big crown, pink-gold circle, number 8"}
-        ]
-      ]
-    },
-    {
-      "id": "minioyun_ek",
-      "arkaplan": "#FF00FF",
-      "anahtarlama": "tum",
-      "aciklama": "Extra mini game pieces.",
-      "satirlar": [
-        [
-          {"anahtar": "minioyun/gizli", "tarif": "perfect circle token with a mysterious cat silhouette and a big question mark"},
-          {"anahtar": "minioyun/ipucu", "tarif": "perfect thin glowing golden ring, empty inside", "renk_temizle": true}
-        ]
-      ]
-    },
-    {
-      "id": "arayuz",
-      "arkaplan": "#FF00FF",
-      "anahtarlama": "kenar",
-      "aciklama": "User interface pieces. Panels and buttons must have plain flat centers and uniform borders so they can be 9-slice stretched.",
-      "satirlar": [
-        [
-          {"anahtar": "ui/panel", "tarif": "square cream parchment panel with a rounded golden border, plain center", "mod": "dokuz"},
-          {"anahtar": "ui/dugme", "tarif": "square rounded green button with a glossy top edge, plain center, no text", "mod": "dokuz"},
-          {"anahtar": "ui/simge_para", "tarif": "gold coin icon with a paw print"}
-        ],
-        [
-          {"anahtar": "minioyun/masa", "tarif": "square wooden table surface with a rounded thick wooden border, plain center", "mod": "dokuz"},
-          {"anahtar": "minioyun/kaybetme_cizgisi", "tarif": "thin long horizontal solid red warning bar with rounded ends, one single piece, 4 times wider than tall", "mod": "dokuz"}
-        ]
-      ]
-    }
-  ]
+ "_not": "Her sayfa Gemini'de TEK mesajla üretilen bir görseldir. 'satirlar' görseldeki satırları soldan sağa verir; betik nesneleri bu sıraya göre anahtarlara dağıtır. 'tarif' metinleri serbestçe değiştirilebilir. anahtarlama: kenar = kenara bağlı arka planı siler (varsayılan), tum = arka plan rengindeki her pikseli siler (halka, zincir gibi delikli şekiller), isik = siyah arka planda parlayan efekt, parlaklık saydamlık olur. mod: dokuz = kenar payı bırakmadan tam ölçüye uzat (dokuz dilimli görseller).",
+ "sayfalar": [
+  {
+   "id": "taslar",
+   "arkaplan": "#00FFFF",
+   "anahtarlama": "kenar",
+   "aciklama": "Six match-3 game tiles. Every tile must have a clearly different silhouette (color-blind friendly) and fill a square tile area.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "tas/renk_0",
+      "tarif": "red ball of yarn (round silhouette)"
+     },
+     {
+      "anahtar": "tas/renk_1",
+      "tarif": "blue fish (wide horizontal silhouette)"
+     },
+     {
+      "anahtar": "tas/renk_2",
+      "tarif": "green catnip leaf (leaf/teardrop silhouette)"
+     }
+    ],
+    [
+     {
+      "anahtar": "tas/renk_3",
+      "tarif": "yellow golden bell (bell silhouette)"
+     },
+     {
+      "anahtar": "tas/renk_4",
+      "tarif": "purple cat paw print (paw silhouette)"
+     },
+     {
+      "anahtar": "tas/renk_5",
+      "tarif": "orange star-shaped cookie (five-point star silhouette)"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ozel_taslar",
+   "arkaplan": "#FF00FF",
+   "anahtarlama": "kenar",
+   "aciklama": "Four special power-up tiles for a match-3 game, more ornate and shiny than normal tiles.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "ozel/cizgi",
+      "tarif": "horizontal rocket with small arrows pointing left and right (wide horizontal shape)"
+     },
+     {
+      "anahtar": "ozel/bomba",
+      "tarif": "round cartoon bomb with a cat-ear shaped top and a short lit fuse"
+     }
+    ],
+    [
+     {
+      "anahtar": "ozel/gudumlu",
+      "tarif": "small paper airplane with a cat face"
+     },
+     {
+      "anahtar": "ozel/renk_kuresi",
+      "tarif": "glowing rainbow orb with a tiny crown on top"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "engeller_a",
+   "arkaplan": "#FF00FF",
+   "anahtarlama": "kenar",
+   "aciklama": "Board obstacles shown in damage stages. Each row is ONE obstacle; from left to right it gets more damaged (fewer layers left). Every item fills a square tile area.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "engel/_katmanli_blok/4",
+      "tarif": "stack of 4 wooden crates, intact"
+     },
+     {
+      "anahtar": "engel/_katmanli_blok/3",
+      "tarif": "same crate stack with 3 layers"
+     },
+     {
+      "anahtar": "engel/_katmanli_blok/2",
+      "tarif": "same crate stack with 2 layers"
+     },
+     {
+      "anahtar": "engel/_katmanli_blok/1",
+      "tarif": "single cracked wooden crate"
+     }
+    ],
+    [
+     {
+      "anahtar": "engel/_sert_blok/3",
+      "tarif": "grey stone block, intact"
+     },
+     {
+      "anahtar": "engel/_sert_blok/2",
+      "tarif": "same stone block, cracked"
+     },
+     {
+      "anahtar": "engel/_sert_blok/1",
+      "tarif": "same stone block, heavily cracked"
+     }
+    ],
+    [
+     {
+      "anahtar": "engel/_dusen_kirilabilir/2",
+      "tarif": "glass jar of cat treats, intact"
+     },
+     {
+      "anahtar": "engel/_dusen_kirilabilir/1",
+      "tarif": "same jar, cracked"
+     }
+    ],
+    [
+     {
+      "anahtar": "engel/_coklu_vurus/4",
+      "tarif": "gift box with 4 ribbons"
+     },
+     {
+      "anahtar": "engel/_coklu_vurus/3",
+      "tarif": "same gift box with 3 ribbons"
+     },
+     {
+      "anahtar": "engel/_coklu_vurus/2",
+      "tarif": "same gift box with 2 ribbons"
+     },
+     {
+      "anahtar": "engel/_coklu_vurus/1",
+      "tarif": "same gift box with 1 ribbon, lid loose"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "engeller_b",
+   "arkaplan": "#FF00FF",
+   "anahtarlama": "kenar",
+   "aciklama": "More board obstacles for a cat-themed match-3 game. Every item fills a square tile area.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "engel/_toplanabilir/1",
+      "tarif": "small golden crown collectible"
+     },
+     {
+      "anahtar": "engel/_kaydirilamayan_dusen/1",
+      "tarif": "heavy iron anvil-shaped weight"
+     },
+     {
+      "anahtar": "engel/_para_tasi/1",
+      "tarif": "gold coin with a paw print"
+     }
+    ],
+    [
+     {
+      "anahtar": "engel/_yayilan_tehlike/1",
+      "tarif": "green sticky slime blob"
+     },
+     {
+      "anahtar": "engel/_hamle_sonu_hareketli/1",
+      "tarif": "small wind-up toy mouse"
+     }
+    ],
+    [
+     {
+      "anahtar": "engel/_uretici/2",
+      "tarif": "magic cat-tree tower that spawns items, intact"
+     },
+     {
+      "anahtar": "engel/_uretici/1",
+      "tarif": "same cat-tree tower, damaged"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "katmanlar",
+   "arkaplan": "#FF00FF",
+   "anahtarlama": "tum",
+   "aciklama": "Square cell overlays for a match-3 board. Each item covers a full square cell. Pairs show strong (left) and weak (right) versions.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "katman/_zemin/2",
+      "tarif": "square royal carpet tile, thick"
+     },
+     {
+      "anahtar": "katman/_zemin/1",
+      "tarif": "same carpet tile, worn"
+     },
+     {
+      "anahtar": "katman/_yayilan_zemin/1",
+      "tarif": "square patch of purple moss"
+     }
+    ],
+    [
+     {
+      "anahtar": "katman/_kilit/2",
+      "tarif": "square frame of two crossed chains with a padlock, center open"
+     },
+     {
+      "anahtar": "katman/_kilit/1",
+      "tarif": "single chain with a padlock, center open"
+     },
+     {
+      "anahtar": "katman/_yapiskan_kaplama/1",
+      "tarif": "square frame of dripping honey, center open"
+     }
+    ],
+    [
+     {
+      "anahtar": "katman/_ortu/2",
+      "tarif": "square thick blanket cover"
+     },
+     {
+      "anahtar": "katman/_ortu/1",
+      "tarif": "same blanket, half pulled away"
+     }
+    ],
+    [
+     {
+      "anahtar": "katman/_sert_kaplama/2",
+      "tarif": "square thick ice block",
+      "opaklik": 0.72
+     },
+     {
+      "anahtar": "katman/_sert_kaplama/1",
+      "tarif": "same ice block, cracked and thinner",
+      "opaklik": 0.6
+     }
+    ]
+   ]
+  },
+  {
+   "id": "zemin_ve_ucan",
+   "arkaplan": "#FF00FF",
+   "anahtarlama": "kenar",
+   "aciklama": "Board cell background and a flying projectile.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "hucre/zemin",
+      "tarif": "plain square board cell, soft cream color with slightly rounded corners, very subtle inner shading, no pattern"
+     },
+     {
+      "anahtar": "efekt/gudumlu",
+      "tarif": "small paper airplane with a cat face, flying, with a short motion trail"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "isik_efektleri",
+   "arkaplan": "#000000",
+   "anahtarlama": "isik",
+   "aciklama": "Glowing light effects on a PURE BLACK background (not magenta). Only light, no outline.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "efekt/parlama",
+      "tarif": "soft white-gold square flash burst with sparkles"
+     },
+     {
+      "anahtar": "efekt/isin",
+      "tarif": "small glowing rainbow energy spark"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "minioyun_a",
+   "arkaplan": "#00FF00",
+   "anahtarlama": "kenar",
+   "aciklama": "Round tokens for a drop-and-merge mini game, levels 1 to 4. Each token is a perfect CIRCLE containing a cat; higher level = bigger, fancier cat. Draw the level number big and clear at the bottom of each circle.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "minioyun/nesne_1",
+      "tarif": "level 1: tiny sleepy kitten, pale pink circle, number 1"
+     },
+     {
+      "anahtar": "minioyun/nesne_2",
+      "tarif": "level 2: playful orange kitten, peach circle, number 2"
+     }
+    ],
+    [
+     {
+      "anahtar": "minioyun/nesne_3",
+      "tarif": "level 3: tabby cat with a bow, yellow circle, number 3"
+     },
+     {
+      "anahtar": "minioyun/nesne_4",
+      "tarif": "level 4: cat knight with a tiny helmet, light green circle, number 4"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "minioyun_b",
+   "arkaplan": "#00FF00",
+   "anahtarlama": "kenar",
+   "aciklama": "Round tokens for a drop-and-merge mini game, levels 5 to 8, continuing a series that starts with kittens at level 1. Each token is a perfect CIRCLE containing a cat. Draw the level number big and clear at the bottom of each circle.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "minioyun/nesne_5",
+      "tarif": "level 5: cat wizard, turquoise circle, number 5"
+     },
+     {
+      "anahtar": "minioyun/nesne_6",
+      "tarif": "level 6: cat duchess with pearls, blue circle, number 6"
+     }
+    ],
+    [
+     {
+      "anahtar": "minioyun/nesne_7",
+      "tarif": "level 7: cat prince with a cape, violet circle, number 7"
+     },
+     {
+      "anahtar": "minioyun/nesne_8",
+      "tarif": "level 8: majestic cat queen with a big crown, pink-gold circle, number 8"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "minioyun_ek",
+   "arkaplan": "#FF00FF",
+   "anahtarlama": "tum",
+   "aciklama": "Extra mini game pieces.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "minioyun/gizli",
+      "tarif": "perfect circle token with a mysterious cat silhouette and a big question mark"
+     },
+     {
+      "anahtar": "minioyun/ipucu",
+      "tarif": "perfect thin glowing golden ring, empty inside",
+      "renk_temizle": true
+     }
+    ]
+   ]
+  },
+  {
+   "id": "arayuz",
+   "arkaplan": "#FF00FF",
+   "anahtarlama": "kenar",
+   "aciklama": "User interface pieces. Panels and buttons must have plain flat centers and uniform borders so they can be 9-slice stretched.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "ui/panel",
+      "tarif": "square cream parchment panel with a rounded golden border, plain center",
+      "mod": "dokuz"
+     },
+     {
+      "anahtar": "ui/dugme",
+      "tarif": "square rounded green button with a glossy top edge, plain center, no text",
+      "mod": "dokuz"
+     },
+     {
+      "anahtar": "ui/simge_para",
+      "tarif": "gold coin icon with a paw print"
+     }
+    ],
+    [
+     {
+      "anahtar": "minioyun/masa",
+      "tarif": "square wooden table surface with a rounded thick wooden border, plain center",
+      "mod": "dokuz"
+     },
+     {
+      "anahtar": "minioyun/kaybetme_cizgisi",
+      "tarif": "thin long horizontal solid red warning bar with rounded ends, one single piece, 4 times wider than tall",
+      "mod": "dokuz"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "arayuz_simgeler",
+   "arkaplan": "#00FF00",
+   "anahtarlama": "kenar",
+   "aciklama": "User interface icons and pieces for the menus. Icons are chunky, glossy and readable at small size.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "ui/simge_kalp",
+      "tarif": "red glossy heart (life icon)"
+     },
+     {
+      "anahtar": "ui/simge_yildiz",
+      "tarif": "golden five-point star"
+     },
+     {
+      "anahtar": "ui/simge_ayar",
+      "tarif": "silver gear cog (settings icon)"
+     },
+     {
+      "anahtar": "ui/simge_geri",
+      "tarif": "thick white arrow pointing left (back icon)"
+     }
+    ],
+    [
+     {
+      "anahtar": "ui/simge_kapat",
+      "tarif": "thick white X cross (close icon)"
+     },
+     {
+      "anahtar": "ui/simge_muzik",
+      "tarif": "white double music note"
+     },
+     {
+      "anahtar": "ui/simge_ses",
+      "tarif": "white loudspeaker with sound waves"
+     },
+     {
+      "anahtar": "ui/simge_titresim",
+      "tarif": "white smartphone with small vibration lines"
+     }
+    ],
+    [
+     {
+      "anahtar": "ui/yuvarlak_dugme",
+      "tarif": "round royal purple glossy button with a gold rim, empty center, no icon"
+     },
+     {
+      "anahtar": "ui/hap",
+      "tarif": "wide horizontal capsule (pill) shaped dark purple counter bar with a thin gold rim, plain flat center, 3 times wider than tall",
+      "mod": "dokuz"
+     }
+    ],
+    [
+     {
+      "anahtar": "ui/serit",
+      "tarif": "wide horizontal red velvet ribbon banner with gold edges and folded tails on both ends, plain flat center, no text, 4 times wider than tall"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "logo",
+   "arkaplan": "#00FF00",
+   "anahtarlama": "kenar",
+   "aciklama": "Game title logo.",
+   "satirlar": [
+    [
+     {
+      "anahtar": "ui/logo",
+      "tarif": "the game logo: the word \"CatRoyal\" in big chunky rounded golden 3D letters with a purple outline glow, a small golden crown sitting on the letter C, two cute cat ears on top of the word, wide horizontal composition, spelled exactly C-a-t-R-o-y-a-l"
+     }
+    ]
+   ]
+  }
+ ]
 }

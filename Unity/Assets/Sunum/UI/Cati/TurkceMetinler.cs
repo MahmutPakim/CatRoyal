@@ -23,6 +23,18 @@ namespace CatRoyal.Sunum.Cati
             ["can.oran"] = "{0}/{1}",
             ["can.sonraki"] = " (+1: {0}:{1:00})",
 
+            // ---- Giriş ve ana ekran, ayarlar
+            ["giris.dokun"] = "Başlamak için dokun",
+            ["ana.bolum"] = "Bölüm {0}",
+            ["ana.oyna"] = "Oyna",
+            ["ana.ekran"] = "Ana ekran",
+            ["ayar.baslik"] = "Ayarlar",
+            ["ayar.muzik"] = "Müzik",
+            ["ayar.ses"] = "Ses efektleri",
+            ["ayar.titresim"] = "Titreşim",
+            ["ayar.acik"] = "Açık",
+            ["ayar.kapali"] = "Kapalı",
+
             // ---- Bölüm öncesi
             ["bolum.baslik"] = "Bölüm {0}",
             ["bolum.hamle_hedef"] = "Hamle: {0}    Hedef: {1}",

@@ -47,6 +47,8 @@ namespace CatRoyal.Sunum.Testler
             _gecici = Path.Combine(Path.GetTempPath(), "catroyal_duman_" + Guid.NewGuid().ToString("N"), "oyuncu.json");
             Directory.CreateDirectory(Path.GetDirectoryName(_gecici));
 
+            // Giriş/ana ekran kaplaması akışı örter; testler akışı doğrudan sınar.
+            CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu.Etkin = false;
             yield return SceneManager.LoadSceneAsync("Oyun", LoadSceneMode.Single);
             yield return null;
 

@@ -127,6 +127,10 @@ namespace CatRoyal.Sunum
             CatRoyal.Sunum.Oyun.OyunArayuzu.Baglan(this);
             CatRoyal.Sunum.Akis.AkisArayuzu.Baglan(this);
             CatRoyal.Sunum.MiniOyun.MiniOyunArayuzu.Baglan(this);
+            if (CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu.Etkin)
+            {
+                CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu.Baglan(this);
+            }
         }
 
         private IEnumerator Start()

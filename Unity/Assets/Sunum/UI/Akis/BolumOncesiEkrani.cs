@@ -134,6 +134,54 @@ namespace CatRoyal.Sunum.Akis
                 }
             });
             _gelistirici = GelistiriciArayuzu.DugmeEkle(alt, tema, () => _koku);
+
+            if (CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu.Etkin)
+            {
+                AnaEkranDugmesiKur(tema);
+            }
+        }
+
+        /// <summary>Sol üstte ana ekrana dönen yuvarlak düğme (giriş/ana ekran kaplaması açıksa).</summary>
+        private void AnaEkranDugmesiKur(UiTema tema)
+        {
+            var alan = UiAraclari.Ac("AnaEkranDugmesi", Icerik);
+            alan.anchorMin = alan.anchorMax = alan.pivot = new Vector2(0f, 1f);
+            alan.sizeDelta = new Vector2(120f, 120f);
+            alan.anchoredPosition = new Vector2(tema.KenarBoslugu * 0.5f, -tema.KenarBoslugu * 0.5f);
+            var zemin = alan.gameObject.AddComponent<Image>();
+            if (!tema.Boya(zemin, UiAnahtarlari.YuvarlakDugme, tema.Dugme))
+            {
+                tema.Boya(zemin, UiAnahtarlari.Dugme, tema.Dugme);
+            }
+
+            alan.gameObject.AddComponent<Button>().onClick.AddListener(() =>
+            {
+                var kaplama = _koku != null ? _koku.GetComponent<CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu>() : null;
+                if (kaplama != null)
+                {
+                    kaplama.AnaEkraniGoster();
+                }
+            });
+
+            var ic = UiAraclari.Ac("Simge", alan);
+            ic.anchorMin = new Vector2(0.22f, 0.22f);
+            ic.anchorMax = new Vector2(0.78f, 0.78f);
+            var simge = tema.Gorsel(UiAnahtarlari.SimgeGeri);
+            if (simge != null)
+            {
+                var resim = ic.gameObject.AddComponent<Image>();
+                resim.sprite = simge;
+                resim.preserveAspect = true;
+                resim.raycastTarget = false;
+            }
+            else
+            {
+                var yazi = ic.gameObject.AddComponent<TextMeshProUGUI>();
+                tema.Yazdir(yazi, tema.GovdeBoyutu, tema.DugmeMetni);
+                yazi.text = "<";
+                yazi.alignment = TextAlignmentOptions.Center;
+                yazi.raycastTarget = false;
+            }
         }
 
         protected override void Gosterildi() => Yenile();
