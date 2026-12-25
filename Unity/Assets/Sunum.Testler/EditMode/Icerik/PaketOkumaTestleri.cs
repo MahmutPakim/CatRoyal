@@ -55,7 +55,8 @@ namespace CatRoyal.Sunum.Testler.Icerik
             Assert.That(paket.Paket, Is.EqualTo(1));
             Assert.That(paket.Surum, Is.EqualTo(PaketKlasoru.GomuluSurum));
             Assert.That(paket.Bolumler.Keys, Is.EquivalentTo(deneme.Bolumler.Keys));
-            Assert.That(paket.KurtarmaBolumleri.Keys, Is.EquivalentTo(new[] { 1 }));
+            var takvim = new KurtarmaTakvimi(_veri.Parametreler).Eslemeler(50).Select(e => e.KurtarmaNo).Where(no => no != 2);
+            Assert.That(paket.KurtarmaBolumleri.Keys, Is.EquivalentTo(takvim));
             Assert.That(paket.MiniOyunBolumleri.Keys, Is.EquivalentTo(new[] { 2 }));
 
             var kitaplik = new BolumKitapligi(_veri.Parametreler);

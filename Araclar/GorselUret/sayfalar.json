@@ -50,6 +50,7 @@
      },
      {
       "anahtar": "ozel/bomba",
+      "temiz_kutular": [{"kutu": [0.47, 0.02, 0.80, 0.255], "sonme": [0.615, 0.16, 0.05, 0.13]}, {"kutu": [0.615, 0.255, 0.80, 0.30], "sonme": [0.615, 0.16, 0.05, 0.13]}],
       "tarif": "round cartoon bomb with a cat-ear shaped top and a short lit fuse"
      }
     ],
@@ -120,6 +121,7 @@
      },
      {
       "anahtar": "engel/_coklu_vurus/3",
+      "temiz_kutular": [{"kutu": [0.24, 0.10, 0.76, 0.24], "esik": 0.35}],
       "tarif": "same gift box with 3 ribbons"
      },
      {
@@ -495,24 +497,6 @@
      {
       "anahtar": "ui/simge_hamle",
       "tarif": "white cat paw print"
-     }
-    ]
-   ]
-  },
-  {
-   "id": "kral_halleri",
-   "arkaplan": "#00FF00",
-   "anahtarlama": "kenar",
-   "aciklama": "Two poses of the cat king character from the attached reference image (same cat, same crown, same purple royal outfit).",
-   "satirlar": [
-    [
-     {
-      "anahtar": "ui/kral_mutlu",
-      "tarif": "the cat king cheering with both arms raised high, eyes closed happily, big open smile, full body"
-     },
-     {
-      "anahtar": "ui/kral_uzgun",
-      "tarif": "the cat king sad and disappointed, ears drooping, crown slightly tilted, a single small tear, holding his paws together, full body"
      }
     ]
    ]

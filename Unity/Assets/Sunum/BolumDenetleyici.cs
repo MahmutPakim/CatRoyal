@@ -36,6 +36,19 @@ namespace CatRoyal.Sunum
     }
 
     /// <summary>
+    /// Kurtarma bölümünde tahtanın üstünde oynayan sahne (GDD 10.2). Kurtarma ekranı uygular; denetleyici sahne meşgulken
+    /// tehlikeyi bekletir, bölüm bitince sonuç ekranından önce sahnenin son gösterisini bekler.
+    /// </summary>
+    public interface ITehlikeSahnesi
+    {
+        /// <summary>Giriş oynuyor ya da hedef öğeleri uçuyor: tehlike bu sırada ilerlemez.</summary>
+        bool ZamanDursun { get; }
+
+        /// <summary>Biten bölümün gösterisini (ilk çağrıda başlatıp) oynatır; bittiyse true.</summary>
+        bool SonuOynat(BolumDurumu durum);
+    }
+
+    /// <summary>
     /// Bir bölümün akışını yürütür (S1-12): bölüm öncesi → oyun → sonuç. Oturumu kurar, girdiyi hamleye çevirir,
     /// çekirdeğin olaylarını <see cref="TahtaGorunumu"/>'nda oynatır ve yayınlar. Oyun kuralı ve ekonomi kuralı
     /// içermez: kurallar çekirdekte (<see cref="BolumOturumu"/>), ekonomi meta katmandadır (<see cref="BolumAkisi"/>).
@@ -62,6 +75,11 @@ namespace CatRoyal.Sunum
         private BolumOturumu _oturum;
         private BolumTanimi _tanim;
         private BolumSonucu _sonuc;
+        private int? _yenidenOynanan;
+
+        /// <summary>Yeniden oynanan bölüm ödülsüz bir macera tekrarı mı? Sırayı ve ilerlemeyi değiştirmez.</summary>
+        private bool _odulsuz;
+        private bool _macera;
         private TahtaGorunumu _gorunum;
         private KurtarmaMiniOyunu _kurtarmaMiniOyunu;
         private Camera _kamera;
@@ -76,6 +94,15 @@ namespace CatRoyal.Sunum
         private bool _ikinciUyari;
         private bool _cikisOnayi;
         private bool _artanGosteriSuruyor;
+
+        /// <summary>
+        /// Tehlikenin bir karede işleyebileceği en uzun süre: uygulama arka plandan dönünce ya da kare takılınca geçen
+        /// zaman kralın üstüne bir anda binmez.
+        /// </summary>
+        private const float EnUzunTehlikeAdimi = 0.1f;
+
+        private readonly List<Olay> _tehlikeOlaylari = new List<Olay>();
+        private bool _gecersizOynuyor;
 
         private DateTime Simdi => _koku.Simdi;
 
@@ -120,6 +147,9 @@ namespace CatRoyal.Sunum
         /// <summary>Göstergenin tahtaya bıraktığı alan; oyun ekranı verir. Verilmezse tahta bütün ekranı kullanır.</summary>
         public ITahtaCercevesi Cerceve { get; set; }
 
+        /// <summary>Kurtarma bölümünün sahnesi; olağan bölümde null.</summary>
+        public ITehlikeSahnesi TehlikeSahnesi { get; set; }
+
         /// <summary>Tahtayı gösteren kamera.</summary>
         public Camera Kamera => _kamera;
 
@@ -135,6 +165,12 @@ namespace CatRoyal.Sunum
         /// (<see cref="TahtaGorunumu.OlayBasladi"/>); oynatma atlanırsa başlamamış olaylar o anda sırayla gelir.
         /// </summary>
         public event Action<Olay> OlayOynatildi;
+
+        /// <summary>
+        /// Tahta ekranda mı? Tahta kapanırken (bölümden ya da oyundan çıkış) kalan olaylar bir anda bildirilir; o sırada
+        /// hücrelerin ekran konumu yoktur ve hiçbir şey uçurulmaz.
+        /// </summary>
+        public bool TahtaAcik => _kamera != null && _gorunum != null && _gorunum.isActiveAndEnabled;
 
         /// <summary>Tahta hücresinin ekran konumu (piksel, sol alt köşe 0,0). Yalnız oyun aşamasında geçerlidir.</summary>
         public Vector2 EkranKonumu(Konum konum) => _kamera.WorldToScreenPoint(_gorunum.DunyaKonumu(konum));
@@ -182,9 +218,23 @@ namespace CatRoyal.Sunum
         internal void KapanirkenCikisiIsle()
         {
             _kurtarmaMiniOyunu?.KapanirkenCikisiIsle();
-            if (_asama == BolumAsamasi.Oyun && _akis != null)
+            KazanimiGuvenceyeAl();
+            if (_asama == BolumAsamasi.Oyun && _akis != null && _sonuc == null)
             {
                 _akis.SonucuIsle(Simdi, cikildi: true);
+            }
+        }
+
+        /// <summary>
+        /// Bölüm kazanıldı ama gösterisi sürüyorsa sonucu hemen işler; sonuç ekranı gösteriden sonra yine gelir.
+        /// Uygulama arka plana geçerken kök çağırır: işletim sistemi oyunu orada kapatsa da ödül ve ilerleme kaydedilir.
+        /// </summary>
+        internal void KazanimiGuvenceyeAl()
+        {
+            _kurtarmaMiniOyunu?.KazanimiGuvenceyeAl();
+            if (_asama == BolumAsamasi.Oyun && _akis != null && _sonuc == null && _oturum?.Durum == BolumDurumu.Kazanildi)
+            {
+                _sonuc = _akis.SonucuIsle(Simdi);
             }
         }
 
@@ -208,12 +258,16 @@ namespace CatRoyal.Sunum
             _artanGosteriSuruyor = false;
             _ikinciUyari = false;
             _cikisOnayi = false;
+            _tehlikeOlaylari.Clear();
+            _gecersizOynuyor = false;
             _gorunum.gameObject.SetActive(false);
 
             try
             {
                 _hata = null;
-                _tanim = _koku.BolumKaynagi.SiradakiBolum();
+                _tanim = _yenidenOynanan.HasValue
+                    ? _koku.BolumKaynagi.Tanimla(_yenidenOynanan.Value)
+                    : _koku.BolumKaynagi.SiradakiBolum();
             }
             catch (Exception hata)
             {
@@ -225,21 +279,87 @@ namespace CatRoyal.Sunum
         }
 
         /// <summary>Sıradaki bölümü kaynaktan yeniden okur ve bölüm öncesine döner (kaynak kendiliğinden değiştiğinde).</summary>
-        public void BolumuYenile() => BolumOncesineGec();
+        public void BolumuYenile()
+        {
+            _yenidenOynanan = null;
+            _odulsuz = false;
+            _macera = false;
+            BolumOncesineGec();
+        }
 
         /// <summary>Sonuç ekranından: kazanılan bölümden sonraki bölüme geçer.</summary>
         public void SonrakiBolumeGec()
         {
-            _koku.BolumKaynagi.Ilerle();
+            _yenidenOynanan = null;
+            if (!_odulsuz)
+            {
+                _koku.BolumKaynagi.Ilerle();
+            }
+
+            _odulsuz = false;
+            _macera = false;
             BolumOncesineGec();
         }
 
-        /// <summary>Sonuç ekranından: aynı bölümün bölüm öncesine döner (yeniden oyna, yeniden dene, baştan başlat).</summary>
+        /// <summary>Oynanan bölüm kazanılmış bir bölümün ödülsüz tekrarı mı?</summary>
+        public bool Odulsuz => _odulsuz;
+
+        /// <summary>Tekrar ana ekrandaki macera kartından mı başlatıldı (dönüş Oyunlar sekmesinedir)?</summary>
+        public bool MaceraTekrari => _odulsuz && _macera;
+
+        /// <summary>
+        /// Ana ekrandan: kazanılmış bir kurtarma bölümünü ödülsüz yeniden oynatır. Bölüm sırası olduğu yerde kalır;
+        /// ana ekrana dönünce sıradaki bölüm sürer.
+        /// </summary>
+        public void KurtarmayiTekrarla(int numara)
+        {
+            if (_asama != BolumAsamasi.BolumOncesi)
+            {
+                return;
+            }
+
+            _yenidenOynanan = numara;
+            _odulsuz = true;
+            _macera = true;
+            BolumOncesineGec();
+        }
+
+        /// <summary>Sonuç ekranından: kazanılmamış bölümün bölüm öncesine döner (yeniden dene, baştan başlat).</summary>
         public void BolumuYinele() => BolumOncesineGec();
+
+        /// <summary>
+        /// Sonuç ekranından: az önce kazanılan bölümü yeniden oynatır. Sıra kazanınca ilerlediği için bölüm numarasıyla
+        /// istenir; "sonraki" ya da ana ekrana dönüş sırayı kaldığı yerden sürdürür.
+        /// </summary>
+        public void KazanilaniYenidenOyna()
+        {
+            int? numara = _tanim?.Numara;
+            if (!_odulsuz)
+            {
+                // Kazanç işlendi: sıra ilerler, tekrar ödülsüzdür (para ve yıldız biriktirilemez).
+                _koku.BolumKaynagi.Ilerle();
+            }
+
+            _yenidenOynanan = numara;
+            _odulsuz = true;
+            BolumOncesineGec();
+        }
+
+        /// <summary>Bölüm öncesinden ana ekrana dönüldü: yeniden oynamaktan vazgeçildiyse sıradaki bölüme geçilir.</summary>
+        public void YenidenOynamayiBirak()
+        {
+            if (_yenidenOynanan.HasValue && _asama == BolumAsamasi.BolumOncesi)
+            {
+                SonrakiBolumeGec();
+            }
+        }
 
         /// <summary>Geliştirici kısayolu: bölüm sırasını kaydırır (önceki −1, sonraki +1). Oyunun parçası değildir.</summary>
         public void GelistiriciBolumAtla(int fark)
         {
+            _yenidenOynanan = null;
+            _odulsuz = false;
+            _macera = false;
             _koku.BolumKaynagi.GelistiriciAtla(fark);
             BolumOncesineGec();
         }
@@ -275,7 +395,7 @@ namespace CatRoyal.Sunum
             }
 
             var olaylar = new List<Olay>();
-            var akis = new BolumAkisi(_koku.Oyuncu, _koku.Etiketler, _tanim.Numara);
+            var akis = new BolumAkisi(_koku.Oyuncu, _koku.Etiketler, _tanim.Numara) { Odulsuz = _odulsuz };
             BolumOturumu oturum;
             try
             {
@@ -303,6 +423,7 @@ namespace CatRoyal.Sunum
             _gorunum.gameObject.SetActive(true);
             _gorunum.Kur(_oturum.Baglam.Tahta, _koku.Veri.Parametreler);
             _gorunum.GuncelTahta = () => _oturum.Baglam.Tahta;
+            _gorunum.GirisOynat();
             KamerayiAyarla();
             _sonHamleZamani = Time.time;
             AsamaDegisti?.Invoke(BolumAsamasi.Oyun);
@@ -312,7 +433,7 @@ namespace CatRoyal.Sunum
         /// <summary>Bölümün meta sonucunu işler ve sonuç aşamasına geçer (GDD 9.2.2, 9.1.3).</summary>
         private void SonucaGec(bool cikildi = false)
         {
-            _sonuc = _akis.SonucuIsle(Simdi, cikildi);
+            _sonuc ??= _akis.SonucuIsle(Simdi, cikildi);
             _koku.Kaydet();
             _gorunum.gameObject.SetActive(false);
             _seciliArac = null;
@@ -375,6 +496,12 @@ namespace CatRoyal.Sunum
             {
                 _sonHamleZamani = Time.time;
 
+                // Geçersiz hamlenin geri dönüşü bir hamle değildir: tehlikeyi bekletmez (GDD 10.2.10).
+                if (_gecersizOynuyor)
+                {
+                    TehlikeyiIslet();
+                }
+
                 // GDD 9.12: artan hamle gösterisinin tahtadaki kısmı dokunarak atlanır (olaylar yine bildirilir).
                 if (_artanGosteriSuruyor && Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
                 {
@@ -385,6 +512,15 @@ namespace CatRoyal.Sunum
             }
 
             _artanGosteriSuruyor = false;
+            _gecersizOynuyor = false;
+            if (_tehlikeOlaylari.Count > 0)
+            {
+                // Tehlike krala ulaştı; olayları tahtanın süren oynatması bitince yayınlanır.
+                var ulasti = new List<Olay>(_tehlikeOlaylari);
+                _tehlikeOlaylari.Clear();
+                OlaylariOynat(ulasti);
+                return;
+            }
 
             // GDD 7.6.2, 7.6.3: kazanılan bölümde kalan hamleler çizgi taşına dönüşüp patlar; sonra sonuç ekranı gelir.
             if (_oturum.Durum == BolumDurumu.Kazanildi && !_oturum.ArtanHamlelerBildirildi)
@@ -401,6 +537,11 @@ namespace CatRoyal.Sunum
                 || _oturum.Durum == BolumDurumu.Kaybedildi
                 || _oturum.Durum == BolumDurumu.BastanBaslatilmali)
             {
+                if (_oturum.Tehlike != null && TehlikeSahnesi != null && !TehlikeSahnesi.SonuOynat(_oturum.Durum))
+                {
+                    return;
+                }
+
                 SonucaGec();
                 return;
             }
@@ -411,7 +552,36 @@ namespace CatRoyal.Sunum
             }
 
             IpucunuDenetle();
+            GirdiyiIsle();
 
+            // Aynı karede önce oyuncunun hamlesi, sonra zaman işler: son anda yapılan hamle geçerlidir (GDD 10.2.12).
+            if (!_gorunum.Mesgul)
+            {
+                TehlikeyiIslet();
+            }
+        }
+
+        /// <summary>
+        /// Kurtarma bölümünde tehlikeyi ilerletir (GDD 10.2.10): yalnız oyuncu hamle yapabilirken. Pencere açıkken,
+        /// sahnenin girişi oynarken ve hedef öğeleri uçarken bekler.
+        /// </summary>
+        private void TehlikeyiIslet()
+        {
+            if (_oturum.Tehlike == null
+                || _oturum.Durum != BolumDurumu.Oynaniyor
+                || _cikisOnayi
+                || (!Application.isFocused && !Application.isEditor)
+                || (_koku.Ekranlar != null && _koku.Ekranlar.PencereAcik)
+                || (TehlikeSahnesi != null && TehlikeSahnesi.ZamanDursun))
+            {
+                return;
+            }
+
+            _oturum.ZamanGecir(Mathf.Min(Time.deltaTime, EnUzunTehlikeAdimi), _tehlikeOlaylari);
+        }
+
+        private void GirdiyiIsle()
+        {
             var isaretci = Pointer.current;
             if (isaretci == null)
             {
@@ -451,6 +621,24 @@ namespace CatRoyal.Sunum
         /// Geliştirici aracı: tahtadaki olası hamlelerden <paramref name="sira"/>. olanı (döngüsel) oyuncu kaydırmış
         /// gibi oynar. Ekran sürücüsü animasyonları denemek için kullanır; oynatma sürerken bir şey yapmaz.
         /// </summary>
+        internal bool GelistiriciOzelDene(string turAdi)
+        {
+            // Geliştirici aracı: tahtanın ortasına istenen özel taşı koyar ve sağdaki taşla kaydırarak etkinleştirir.
+            if (_oturum == null || _gorunum == null || _gorunum.Mesgul || !Enum.TryParse(turAdi, out TasTuru tur))
+            {
+                return false;
+            }
+
+            var tahta = _oturum.Baglam.Tahta;
+            var konum = new Konum((tahta.SatirSayisi / 2) + 1, (tahta.SutunSayisi / 2) + 1);
+            var tas = tahta.OzelTasUret(tur, tur == TasTuru.Cizgi ? Yon.Yatay : (Yon?)null);
+            tas.OturmaAdimi = tahta[konum].Tas!.OturmaAdimi;
+            tahta[konum].Tas = tas;
+            _gorunum.Esitle();
+            HamleyiIslet(konum, Vector3.right);
+            return true;
+        }
+
         internal bool GelistiriciHamleOyna(int sira)
         {
             if (_oturum == null || _gorunum == null || _gorunum.Mesgul)
@@ -464,7 +652,8 @@ namespace CatRoyal.Sunum
                 return false;
             }
 
-            var hamle = hamleler[((sira % hamleler.Count) + hamleler.Count) % hamleler.Count];
+            // Eksi sıra: hedefe en çok yarayan hamle.
+            var hamle = sira < 0 ? HedefIpucusu.Bul(_oturum).Value : hamleler[sira % hamleler.Count];
             var yon = new Vector3(hamle.Gidilen.Sutun - hamle.Cikilan.Sutun, hamle.Cikilan.Satir - hamle.Gidilen.Satir, 0f);
             HamleyiIslet(hamle.Cikilan, yon);
             return true;
@@ -505,6 +694,7 @@ namespace CatRoyal.Sunum
             _sonHamleZamani = Time.time;
             if (olaylar.Count > 0)
             {
+                _gecersizOynuyor = olaylar.TrueForAll(o => o is GecersizHamle || o is ImkansizHamle);
                 StartCoroutine(_gorunum.Oynat(olaylar));
             }
         }
@@ -521,10 +711,14 @@ namespace CatRoyal.Sunum
             }
 
             _sonHamleZamani = Time.time;
-            var hamleler = OlasiHamleBulucu.Bul(_oturum.Baglam.Tahta, yalnizIlki: true);
-            if (hamleler.Count > 0)
+
+            // Kurtarma bölümünde zaman işler: ipucu hedefe değen bir hamleyi gösterir.
+            var hamle = _oturum.Tehlike != null
+                ? HedefIpucusu.Bul(_oturum)
+                : OlasiHamleBulucu.Bul(_oturum.Baglam.Tahta, yalnizIlki: true).Cast<OlasiHamle?>().FirstOrDefault();
+            if (hamle.HasValue)
             {
-                _gorunum.IpucuGoster(hamleler[0].Cikilan, hamleler[0].Gidilen);
+                _gorunum.IpucuGoster(hamle.Value.Cikilan, hamle.Value.Gidilen);
             }
         }
 
@@ -640,6 +834,41 @@ namespace CatRoyal.Sunum
         }
 
         /// <summary>
+        /// Ana ekrandan: fırlat-birleştir masasını açar (GDD 10.8). Can harcamaz, ödül vermez. Masa kapanınca
+        /// <paramref name="bitti"/> sonuç ve atış sayısıyla çağrılır.
+        /// </summary>
+        /// <returns>Masa açıldıysa true.</returns>
+        public bool MiniOyunuOyna(Action<MiniOyunDurumu, int> bitti)
+        {
+            if (_asama != BolumAsamasi.BolumOncesi || MiniOyunAcik)
+            {
+                return false;
+            }
+
+            try
+            {
+                var veri = FirlatBirlestirVerisi.Oku(DenemeMasasi);
+                MiniOyunDurdur(true);
+                FirlatBirlestirOyunu oyun = null;
+                oyun = FirlatBirlestirSahnesi.Ac(veri, _koku.Veri.Parametreler, (ulong)DateTime.UtcNow.Ticks, durum =>
+                {
+                    // Sahne kapanırken oyunu bırakır; sayı baştan tutulan başvurudan okunur.
+                    int atis = oyun != null ? oyun.AtisSayisi : 0;
+                    MiniOyunDurdur(false);
+                    bitti?.Invoke(durum, atis);
+                }).Oyun;
+                return true;
+            }
+            catch (Exception hata)
+            {
+                MiniOyunDurdur(false);
+                _koku.Bildir(hata.Message);
+                Debug.LogException(hata);
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Mini oyunla oynanan kurtarma bölümünü başlatır (S1-31; GDD 10.2.7): masa kapanınca sonuç çekirdekte işlenir,
         /// kayıt yazılır ve sonuç aşamasına geçilir. Kayıpta can düşmez (10.2.8). Eşleştirme oturumu yoktur.
         /// </summary>
@@ -657,7 +886,7 @@ namespace CatRoyal.Sunum
                 _ikinciUyari = false;
                 _cikisOnayi = false;
                 AsamayaGec(BolumAsamasi.Sonuc);
-            });
+            }, _odulsuz);
 
             if (!basladi)
             {

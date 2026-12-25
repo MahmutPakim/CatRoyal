@@ -51,7 +51,18 @@ namespace CatRoyal.Araclar
                 }
             }
 
-            sorunlar.AddRange(BolumDogrulayici.PaketiDogrula(bolumler, p, kurtarma, null, miniOyunlar));
+            if (bolumler.Count == 0 && kurtarma.Count > 0)
+            {
+                // Yalnız kurtarma bölümlerinin durduğu klasör (veri/kurtarma): paket kuralları uygulanmaz, her bölüm tek tek denetlenir.
+                foreach (var bolum in kurtarma.Values.OrderBy(b => b.Kimlik))
+                {
+                    sorunlar.AddRange(BolumDogrulayici.Dogrula(bolum, p, BolumRolu.Kurtarma));
+                }
+            }
+            else
+            {
+                sorunlar.AddRange(BolumDogrulayici.PaketiDogrula(bolumler, p, kurtarma, null, miniOyunlar));
+            }
 
             if (ozet)
             {

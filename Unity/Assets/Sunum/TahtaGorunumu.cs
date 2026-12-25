@@ -45,7 +45,13 @@ namespace CatRoyal.Sunum
         private Transform _tasKoku;
         private Transform _ustKoku;
         private Transform _efektKoku;
+
+        /// <summary>Fırlatılan renk küresinin kalktığı yer (dünya): dolum göstergesinin ucu. Gösterge bildirir.</summary>
+        internal Vector3? KureKaynagi { get; set; }
         private Transform _havuzKoku;
+
+        // Taşları tahta alanına kırpan maske: yeni taşlar tahtanın üstünde doğar, çerçevenin arkasından süzülerek girer.
+        private SpriteMask _maske;
 
         // OnDisable sırasında hiyerarşi değiştirilemez; o arada kalkan nesneler sonraki Esitle'de havuza döner.
         private bool _kapaniyor;
@@ -134,7 +140,35 @@ namespace CatRoyal.Sunum
                 _havuzKoku.gameObject.SetActive(false);
             }
 
+            MaskeyiKur();
             Esitle();
+        }
+
+        /// <summary>
+        /// Taş kökünün altındaki her çizici bu maskenin içinde görünür. Maske tahtanın dikdörtgenini kaplar; yanlarda ve
+        /// altta, patlarken şişen ya da inişte yayılan kenar taşları kesilmesin diye pay bırakılır. Üstteki pay küçüktür:
+        /// giriş kuyruğundaki taşlar orada görünmez.
+        /// </summary>
+        private void MaskeyiKur()
+        {
+            if (_maske == null)
+            {
+                var doku = new Texture2D(4, 4) { name = "TahtaMaskesi" };
+                var beyaz = new Color32[16];
+                for (int i = 0; i < beyaz.Length; i++) beyaz[i] = new Color32(255, 255, 255, 255);
+                doku.SetPixels32(beyaz);
+                doku.Apply();
+                var nesne = new GameObject("TasMaskesi");
+                nesne.transform.SetParent(transform, false);
+                _maske = nesne.AddComponent<SpriteMask>();
+                _maske.sprite = Sprite.Create(doku, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+            }
+
+            float yan = 0.6f, alt = 0.6f, ust = 0.12f;
+            float genislik = _tahta.SutunSayisi + (2 * yan);
+            float yukseklik = _tahta.SatirSayisi + alt + ust;
+            _maske.transform.localPosition = new Vector3(0f, (ust - alt) * 0.5f, 0f);
+            _maske.transform.localScale = new Vector3(genislik, yukseklik, 1f);
         }
 
         private Transform KokAl(Transform mevcut, string ad)
@@ -181,6 +215,8 @@ namespace CatRoyal.Sunum
             {
                 return;
             }
+
+            GirisiBitir();
 
             AnimasyonlariBitir();
 
@@ -321,6 +357,11 @@ namespace CatRoyal.Sunum
                 var merkez = DunyaKonumu(konum);
                 sus.Nesneler.Add(Sekil("Hucre", GorselKatalogu.HucreZemini(), merkez, -1, _zeminKoku));
 
+                // Tahta çerçevesi: her hücrenin altındaki iki geniş kare birleşip tahtanın şeklini izleyen altın kenar olur.
+                sus.Nesneler.Add(CerceveKaresi(merkez, 1.30f, new Color(0.45f, 0.20f, 0.10f), -6));
+                sus.Nesneler.Add(CerceveKaresi(merkez, 1.25f, new Color(1f, 0.76f, 0.28f), -5));
+                sus.Nesneler.Add(CerceveKaresi(merkez, 1.13f, new Color(0.25f, 0.12f, 0.38f), -4));
+
                 // Zemin katmanı hücre zemininin üstüne çizilir; katman sayısı dosyada gösterilmiyorsa noktalarla.
                 if (hucre.AltKatman != null)
                 {
@@ -379,6 +420,12 @@ namespace CatRoyal.Sunum
 
             var t = nesne.transform;
             t.SetParent(ust, false);
+
+            // Havuzdaki nesne başka bir kökten gelmiş olabilir: maske kullanımı her alışta yeniden belirlenir.
+            nesne.GetComponent<SpriteRenderer>().flipX = false;
+            nesne.GetComponent<SpriteRenderer>().maskInteraction = _tasKoku != null && (ust == _tasKoku || ust.IsChildOf(_tasKoku))
+                ? SpriteMaskInteraction.VisibleInsideMask
+                : SpriteMaskInteraction.None;
             t.localPosition = Vector3.zero;
             t.localRotation = Quaternion.identity;
             t.localScale = Vector3.one;
@@ -556,6 +603,53 @@ namespace CatRoyal.Sunum
         /// <summary>
         /// Katalogdan gelen görseli çizen nesne (havuzdan); yer tutucunun ek parçaları alt nesne olarak eklenir.
         /// </summary>
+        private static Sprite _yuvarlakKare;
+        private static Sprite _nisanCercevesi;
+
+        /// <summary>Köşeleri yuvarlak, tek renk, bir birimlik kare.</summary>
+        private static Sprite YuvarlakKare() => _yuvarlakKare != null ? _yuvarlakKare : _yuvarlakKare = KareUret(false);
+
+        /// <summary>Güdümlünün hedefini gösteren nişan: kenarlarının ortası açık çerçeve.</summary>
+        private static Sprite NisanCercevesi() => _nisanCercevesi != null ? _nisanCercevesi : _nisanCercevesi = KareUret(true);
+
+        private static Sprite KareUret(bool nisan)
+        {
+
+            int boy = 128;
+            float kose = 12f, yari = boy * 0.5f;
+            var doku = new Texture2D(boy, boy, TextureFormat.RGBA32, false) { name = nisan ? "NisanCercevesi" : "YuvarlakKare", wrapMode = TextureWrapMode.Clamp };
+            var renkler = new Color32[boy * boy];
+            for (int y = 0; y < boy; y++)
+            {
+                for (int x = 0; x < boy; x++)
+                {
+                    float dx = Mathf.Max(Mathf.Abs(x + 0.5f - yari) - (yari - 1f - kose), 0f);
+                    float dy = Mathf.Max(Mathf.Abs(y + 0.5f - yari) - (yari - 1f - kose), 0f);
+                    float a = Mathf.Clamp01(kose - Mathf.Sqrt((dx * dx) + (dy * dy)) + 0.5f);
+                    if (nisan)
+                    {
+                        float ex = Mathf.Abs(x + 0.5f - yari), ey = Mathf.Abs(y + 0.5f - yari);
+                        a = Mathf.Max(ex, ey) > yari - 14f && Mathf.Min(ex, ey) > 22f ? a : 0f;
+                    }
+
+                    renkler[(y * boy) + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            }
+
+            doku.SetPixels32(renkler);
+            doku.Apply(false, true);
+            return Sprite.Create(doku, new Rect(0, 0, boy, boy), new Vector2(0.5f, 0.5f), boy);
+        }
+
+        private GameObject CerceveKaresi(Vector3 konum, float olcek, Color renk, int sira)
+        {
+            var nesne = NesneAl("Cerceve", _zeminKoku);
+            nesne.transform.position = konum;
+            nesne.transform.localScale = new Vector3(olcek, olcek, 1f);
+            Ciz(nesne, YuvarlakKare(), renk, sira);
+            return nesne;
+        }
+
         private GameObject Sekil(string ad, GorselKarsiligi gorsel, Vector3 konum, int sira, Transform ust)
         {
             var nesne = NesneAl(ad, ust);
@@ -646,6 +740,7 @@ namespace CatRoyal.Sunum
         /// </summary>
         public IEnumerator Oynat(IReadOnlyList<Olay> olaylar)
         {
+            GirisiBitir();
             var akis = OynatmayaBasla(olaylar);
             while (akis != null && ReferenceEquals(_akis, akis))
             {
@@ -706,10 +801,100 @@ namespace CatRoyal.Sunum
             return akis;
         }
 
+        // Bölüm başı girişi: taşlar maskenin arkasından topluca düşüp seker. Yalnız kökün yerini oynatır; hamle, araç
+        // ya da eşitleme gelirse o anda biter.
+        private float _giris = -1f;
+        private float _isiltiya;
+        private readonly List<int> _ozelKimlikler = new List<int>();
+
+        /// <summary>Bölüm başında taşların tahtaya dökülüşünü oynatır; girdiyi bekletmez.</summary>
+        public void GirisOynat()
+        {
+            _giris = 0f;
+            GirisiIlerlet(0f);
+        }
+
+        /// <summary>Bölüm başı dökülüşü sürüyor: taşlar henüz hücrelerinde değil.</summary>
+        internal bool GirisSuruyor => _giris >= 0f;
+
+        private void GirisiBitir()
+        {
+            if (_giris >= 0f)
+            {
+                _giris = -1f;
+                _tasKoku.localPosition = Vector3.zero;
+            }
+        }
+
+        private void GirisiIlerlet(float gecen)
+        {
+            if (_giris < 0f)
+            {
+                return;
+            }
+
+            float bekleme = 0.12f, dusme = 0.42f, sekme = 0.26f;
+            _giris += Mathf.Min(gecen, 0.05f);
+            float t = _giris - bekleme;
+            float y;
+            if (t < dusme)
+            {
+                float o = Mathf.Clamp01(t / dusme);
+                y = (_tahta.SatirSayisi + 1f) * (1f - (o * o));
+            }
+            else if (t < dusme + sekme)
+            {
+                float o = (t - dusme) / sekme;
+                y = 0.32f * 4f * o * (1f - o);
+            }
+            else
+            {
+                GirisiBitir();
+                return;
+            }
+
+            _tasKoku.localPosition = new Vector3(0f, y, 0f);
+        }
+
+        /// <summary>Tahta boştayken özel taşlardan biri arada bir ışıldar.</summary>
+        private void OzelTaslariIsildat(float gecen)
+        {
+            if (Mesgul || _efektler == null || _giris >= 0f)
+            {
+                return;
+            }
+
+            _isiltiya -= gecen;
+            if (_isiltiya > 0f)
+            {
+                return;
+            }
+
+            _isiltiya = 0.35f;
+            _ozelKimlikler.Clear();
+            foreach (var cift in _tasGorunusleri)
+            {
+                var (tur, _, _, _, _) = cift.Value.Anahtar;
+                if (tur != TasTuru.Normal && tur != TasTuru.Engel)
+                {
+                    _ozelKimlikler.Add(cift.Key);
+                }
+            }
+
+            if (_ozelKimlikler.Count > 0
+                && _taslar.TryGetValue(_ozelKimlikler[UnityEngine.Random.Range(0, _ozelKimlikler.Count)], out var nesne)
+                && nesne != null)
+            {
+                _efektler.Isilti(nesne.transform.position);
+            }
+        }
+
         private void Update()
         {
             double gecen = Time.deltaTime;
             _saat += gecen;
+            GirisiIlerlet((float)gecen);
+            OzelTaslariIsildat((float)gecen);
 
             if (_akis != null)
             {
@@ -972,9 +1157,8 @@ namespace CatRoyal.Sunum
                     break;
 
                 case RenkKuresiFirlatildi firlatma:
-                    Belir(firlatma.Kure, firlatma.Konum, bas, sure);
-                    _efektler?.Pirilti(DunyaKonumu(firlatma.Konum), new Color(1f, 0.6f, 0.95f));
-                    Sesler.Cal(Sesler.OzelDogdu, 1f, 0.8f);
+                    KureyiFirlat(firlatma, bas, sure);
+                    Sesler.Cal(Sesler.Gudumlu, 1.1f, 0.7f);
                     break;
 
                 case TakviyeKondu takviye:
@@ -1084,7 +1268,9 @@ namespace CatRoyal.Sunum
 
                 case GudumluIndi inis:
                     Parlat(inis.Hedef, VurusRengi(VurusTuru.Gudumlu), 1.2f, bas, Sabit.Parlama);
-                    _efektler?.Patlat(DunyaKonumu(inis.Hedef), new Color(0.4f, 0.9f, 1f), 1.3f);
+                    _efektler?.Patlat(DunyaKonumu(inis.Hedef), new Color(0.4f, 0.9f, 1f), 1.5f);
+                    _efektler?.Dalga(DunyaKonumu(inis.Hedef), new Color(0.5f, 0.95f, 1f), 1.6f);
+                    _efektler?.Sars(0.08f, 0.14f);
                     break;
 
                 case IsinGonderildi isin:
@@ -1162,11 +1348,13 @@ namespace CatRoyal.Sunum
                 case TasTuru.Cizgi:
                     Sesler.Cal(Sesler.Cizgi, UnityEngine.Random.Range(0.95f, 1.08f), 0.8f);
                     _efektler?.Dalga(konum, new Color(1f, 0.95f, 0.55f), 2.5f);
+                    _efektler?.Roket(konum, etkinlesme.Tas.CizgiYonu != Yon.Dikey);
                     _efektler?.Sars(0.07f, 0.2f);
                     break;
                 case TasTuru.Bomba:
                     Sesler.Cal(Sesler.Bomba);
                     _efektler?.Dalga(konum, new Color(1f, 0.6f, 0.25f), 4.5f);
+                    _efektler?.Duman(konum);
                     _efektler?.Sars(0.22f, 0.45f);
                     break;
                 case TasTuru.RenkKuresi:
@@ -1396,13 +1584,75 @@ namespace CatRoyal.Sunum
         }
 
         /// <summary>
+        /// Nişan: hedef hücre uçuş boyunca nabız gibi parlar; oyuncu uçanın nereye gittiğini kalkışta görür.
+        /// </summary>
+        private void NisanKoy(Vector3 yer, double bas, double sure)
+        {
+            var nisan = NesneAl("Nisan", _efektKoku);
+            nisan.transform.position = yer;
+            nisan.transform.localScale = Vector3.one * 1.12f;
+            Ciz(nisan, NisanCercevesi(), Color.white, 37);
+            var cizici = nisan.GetComponent<SpriteRenderer>();
+            var olcek = nisan.transform.localScale;
+            AnimasyonEkle(nisan, bas, sure, oran =>
+            {
+                float nabiz = 0.5f + (0.5f * Mathf.Sin(oran * Mathf.PI * 6f));
+                nisan.transform.localScale = olcek * Mathf.Lerp(0.85f, 1.05f, nabiz);
+                cizici.color = new Color(1f, Mathf.Lerp(0.45f, 0.85f, nabiz), 0.15f, Mathf.Min(1f, oran * 5f));
+            }, () => Iade(nisan));
+        }
+
+        /// <summary>
+        /// Dolum göstergesi doldu (GDD 3.7.3): küre göstergeden kalkar, dönerek ve yay çizerek hücresine iner.
+        /// Göstergenin yeri bilinmiyorsa (<see cref="KureKaynagi"/>) hücrenin üstünden gelir.
+        /// </summary>
+        private void KureyiFirlat(RenkKuresiFirlatildi firlatma, double bas, double sure)
+        {
+            var b = DunyaKonumu(firlatma.Konum);
+            var a = KureKaynagi ?? b + (Vector3.up * 4f);
+            a.z = b.z;
+            HucreyiBosalt(firlatma.Konum);
+            var nesne = TasOlustur(firlatma.Kure, b, firlatma.Konum);
+            var olcek = nesne.transform.localScale;
+            nesne.transform.localScale = Vector3.zero;
+            NisanKoy(b, bas, sure);
+
+            var ucan = Sekil("Ucan", GorselKatalogu.Ozel(firlatma.Kure.Tur), a, 42, _efektKoku);
+            var ucanOlcegi = ucan.transform.localScale;
+            float yon = b.x >= a.x ? 1f : -1f;
+            AnimasyonEkle(ucan, bas, sure, oran =>
+            {
+                float yumusak = oran * oran * (3f - (2f * oran));
+                var konum = Vector3.Lerp(a, b, yumusak) + (Vector3.right * (yon * 0.9f * Mathf.Sin(yumusak * Mathf.PI)));
+                ucan.transform.position = konum;
+                ucan.transform.rotation = Quaternion.Euler(0f, 0f, -yon * 360f * yumusak);
+                ucan.transform.localScale = ucanOlcegi * (1f + (0.7f * Mathf.Sin(oran * Mathf.PI)));
+                _efektler?.UcusIzi(konum);
+            }, () =>
+            {
+                Iade(ucan);
+                nesne.transform.localScale = olcek;
+                _efektler?.Pirilti(b, new Color(1f, 0.6f, 0.95f));
+                Sesler.Cal(Sesler.OzelDogdu, 1f, 0.8f);
+            });
+        }
+
+        /// <summary>
         /// Güdümlü kalkar ve inişe kadar (çizelgedeki süre) hedefe uçar; taşıdığı çizgi ya da bomba altında görünür.
         /// Hedefsiz kalkışta yükselip söner.
         /// </summary>
         private void Uc(GudumluKalkti kalkis, double bas, double sure)
         {
             var a = DunyaKonumu(kalkis.Kalkis);
-            var ucan = Sekil("Ucan", GorselKatalogu.UcanGudumlu(), a, 40, _efektKoku);
+            var gorsel = GorselKatalogu.Ozel(TasTuru.Gudumlu);
+            var ucan = Sekil("Ucan", gorsel, a, 42, _efektKoku);
+
+            // Koyu kontur: krem uçak krem hücrelerin üstünde kaybolmasın.
+            var kontur = NesneAl("Kontur", ucan.transform);
+            kontur.transform.localPosition = Vector3.zero;
+            kontur.transform.localScale = Vector3.one * 1.13f;
+            var konturCizici = kontur.GetComponent<SpriteRenderer>();
+            Ciz(kontur, gorsel.Sprite, new Color(0.23f, 0.08f, 0.36f), 41);
             if (kalkis.Yuk != GudumluYuku.Yok)
             {
                 var yuk = Sekil("Yuk", GorselKatalogu.Ozel(kalkis.Yuk == GudumluYuku.Cizgi ? TasTuru.Cizgi : TasTuru.Bomba), a, 39, ucan.transform);
@@ -1430,10 +1680,45 @@ namespace CatRoyal.Sunum
                 oran => izCizici.color = new Color(izRengi.r, izRengi.g, izRengi.b, 0.5f * (1f - oran)),
                 () => Iade(iz));
 
+            NisanKoy(b, bas, sure);
+
+            // Uçak taş boyunda uçar: önce olduğu yerden yükselip büyür (kalkış), sonra yay çizerek hedefe süzülür.
+            // Gittiği yöne bakar; sola giderken aynalanır, böylece üstündeki kedi baş aşağı dönmez.
+            var ucanCizici = ucan.GetComponent<SpriteRenderer>();
+            var ucanOlcegi = ucan.transform.localScale * 1.55f;
+            var tepe = a + (Vector3.up * 0.45f);
+            float kalkisPayi = 0.22f;
+            Vector3 Yol(float oran)
+            {
+                if (oran < kalkisPayi)
+                {
+                    float k = oran / kalkisPayi;
+                    return Vector3.Lerp(a, tepe, 1f - ((1f - k) * (1f - k)));
+                }
+
+                float u = (oran - kalkisPayi) / (1f - kalkisPayi);
+                float yumusak = u * u * (3f - (2f * u));
+                float yay = 0.6f * Mathf.Sin(u * Mathf.PI) * Mathf.Clamp01(Vector3.Distance(tepe, b) / 2f);
+                return Vector3.Lerp(tepe, b, yumusak) + (Vector3.up * yay);
+            }
+
             AnimasyonEkle(ucan, bas, sure, oran =>
             {
-                // Hafif yay: ortada yarım hücre yukarıda.
-                ucan.transform.position = Vector3.Lerp(a, b, oran) + (Vector3.up * (0.5f * Mathf.Sin(oran * Mathf.PI)));
+                var konum = Yol(oran);
+                var ileri = Yol(Mathf.Min(1f, oran + 0.03f)) - konum;
+                if (oran >= kalkisPayi * 0.6f && ileri.sqrMagnitude > 1e-6f)
+                {
+                    bool sola = (b - a).x < -0.01f;
+                    float aci = Mathf.Clamp(Mathf.Atan2(ileri.y, Mathf.Abs(ileri.x)) * Mathf.Rad2Deg, -48f, 60f) - 38f;
+                    ucanCizici.flipX = sola;
+                    konturCizici.flipX = sola;
+                    ucan.transform.rotation = Quaternion.Euler(0f, 0f, sola ? -aci : aci);
+                }
+
+                float buyume = oran < kalkisPayi ? Mathf.Lerp(0.6f, 1f, oran / kalkisPayi) : 1f;
+                ucan.transform.position = konum;
+                ucan.transform.localScale = ucanOlcegi * buyume;
+                _efektler?.UcusIzi(konum);
             }, () => Iade(ucan));
         }
 
@@ -1568,23 +1853,52 @@ namespace CatRoyal.Sunum
 
             // Her taşın kendi animasyonu olur: biri eşleşip havuza dönünce (Iade animasyonlarını iptal eder) ya da
             // düşmeye geçince öteki yolda kalmasın.
-            TasiKaydir(birinci, konumA, konumB, geriDon, bas, sure);
-            TasiKaydir(ikinci, konumB, konumA, geriDon, bas, sure);
+            TasiKaydir(birinci, konumA, konumB, geriDon, bas, sure, one: true);
+            TasiKaydir(ikinci, konumB, konumA, geriDon, bas, sure, one: false);
         }
 
-        private void TasiKaydir(GameObject nesne, Vector3 nereden, Vector3 nereye, bool geriDon, double bas, double sure)
+        /// <summary>
+        /// Yer değiştiren taş kayar; oyuncunun sürüklediği taş (öndeki) yolun ortasında hafifçe kalkıp büyür ve ötekinin
+        /// üstünde çizilir, öteki biraz geri çekilip küçülür. Bitişte (ya da kesilince) ölçek ve çizim sırası eski hâline döner.
+        /// </summary>
+        private void TasiKaydir(GameObject nesne, Vector3 nereden, Vector3 nereye, bool geriDon, double bas, double sure, bool one)
         {
             if (nesne == null)
             {
                 return;
             }
 
+            var dinlenme = nesne.transform.localScale;
+            float kalkis = one ? 0.14f : -0.06f;
+            int siraFarki = one ? 5 : 0;
+            var ciziciler = nesne.GetComponentsInChildren<SpriteRenderer>();
+            foreach (var c in ciziciler) c.sortingOrder += siraFarki;
+            void Birak()
+            {
+                if (nesne == null) return;
+                nesne.transform.localScale = dinlenme;
+                foreach (var c in ciziciler)
+                {
+                    if (c != null) c.sortingOrder -= siraFarki;
+                }
+
+                siraFarki = 0;
+            }
+
             AnimasyonEkle(nesne, bas, sure, oran =>
             {
                 float o = geriDon ? 1f - Mathf.Abs((2f * oran) - 1f) : oran;
-                o = o * o * (3f - (2f * o));
-                nesne.transform.position = Vector3.Lerp(nereden, nereye, o);
-            }, () => nesne.transform.position = geriDon ? nereden : nereye, konum: true);
+                float yol = o * o * (3f - (2f * o));
+                nesne.transform.position = Vector3.Lerp(nereden, nereye, yol);
+
+                // Geri dönen hamlede taş yol boyunca kalkık kalır, dönüşte iner.
+                float yay = geriDon ? Mathf.Sin(oran * Mathf.PI) : Mathf.Sin(o * Mathf.PI);
+                nesne.transform.localScale = dinlenme * (1f + (kalkis * yay));
+            }, () =>
+            {
+                nesne.transform.position = geriDon ? nereden : nereye;
+                Birak();
+            }, konum: true, iptal: Birak);
         }
 
         /// <summary>
@@ -1649,11 +1963,41 @@ namespace CatRoyal.Sunum
                 1f);
         }
 
-        /// <summary>İpucu: olası bir hamlenin iki taşını kısa süre vurgular (GDD 5.8.2).</summary>
+        /// <summary>
+        /// İpucu (GDD 5.8.2): olası hamlenin iki taşı birbirine doğru iki kez dürtülür ve hafifçe büyür; oyuncu hangi iki
+        /// taşı değiştireceğini hareketin yönünden okur.
+        /// </summary>
         public void IpucuGoster(Konum a, Konum b)
         {
-            Salla(HucredekiTas(a), _saat, Sabit.IpucuSallanmasi);
-            Salla(HucredekiTas(b), _saat, Sabit.IpucuSallanmasi);
+            var konumA = DunyaKonumu(a);
+            var konumB = DunyaKonumu(b);
+            IpucuDurt(HucredekiTas(a), konumA, (konumB - konumA).normalized);
+            IpucuDurt(HucredekiTas(b), konumB, (konumA - konumB).normalized);
+        }
+
+        private void IpucuDurt(GameObject nesne, Vector3 merkez, Vector3 yon)
+        {
+            if (nesne == null || Mesgul)
+            {
+                return;
+            }
+
+            var dinlenme = nesne.transform.localScale;
+            void Birak()
+            {
+                if (nesne == null) return;
+                nesne.transform.position = merkez;
+                nesne.transform.localScale = dinlenme;
+            }
+
+            AnimasyonEkle(nesne, _saat, Math.Max(Sabit.IpucuSallanmasi, 0.9), oran =>
+            {
+                // İki dürtme: her biri hızla gider, yaylanarak döner.
+                float faz = (oran * 2f) % 1f;
+                float d = faz < 0.35f ? Mathf.Sin(faz / 0.35f * Mathf.PI * 0.5f) : Mathf.Cos((faz - 0.35f) / 0.65f * Mathf.PI * 0.5f);
+                nesne.transform.position = merkez + (yon * (0.14f * d));
+                nesne.transform.localScale = dinlenme * (1f + (0.08f * d));
+            }, Birak, konum: true, iptal: Birak);
         }
 
         // ------------------------------------------------------------------ Animasyon çizelgesi

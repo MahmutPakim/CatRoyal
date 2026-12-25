@@ -1,5 +1,8 @@
 using System;
+using CatRoyal.Cekirdek.Meta;
+using CatRoyal.Sunum.Akis;
 using CatRoyal.Sunum.Cati;
+using CatRoyal.Sunum.Karakter;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,7 +10,7 @@ using UnityEngine.UI;
 namespace CatRoyal.Sunum.AnaEkran
 {
     /// <summary>
-    /// Giriş ekranı, ana ekran ve ayarlar paneli. Bölüm akışının ekranlarının üstünde ayrı bir kaplama olarak durur:
+    /// Giriş ekranı ve beş sekmeli ana ekran (mağaza, saray, taht odası, mini oyunlar, ödüller). Bölüm akışının ekranlarının üstünde ayrı bir kaplama olarak durur:
     /// <see cref="EkranYoneticisi"/>'nin geçerli ekranını değiştirmez, yalnız onu örter. Akış (bölüm öncesi, oyun,
     /// sonuç) altta olduğu gibi çalışır; "Oyna" kaplamayı kaldırır ve altındaki bölüm öncesi ekranı görünür.
     ///
@@ -30,24 +33,32 @@ namespace CatRoyal.Sunum.AnaEkran
         private const string MuzikAnahtari = "ayar.muzik";
         private const string SesAnahtari = "ayar.ses";
         private const string TitresimAnahtari = "ayar.titresim";
+        private const float KaymaSuresi = 0.32f;
 
+        /// <summary>Günlük ödül penceresi, ana ekran bu kadar süre boş durunca kendiliğinden açılır.</summary>
+        private const float GunlukGecikmesi = 1.1f;
+
+        private readonly AnaSayfa[] _sayfalar = new AnaSayfa[5];
         private OyunKoku _koku;
         private UiTema _tema;
         private RectTransform _kok;
         private RectTransform _giris;
         private RectTransform _ana;
-        private RectTransform _ayarlar;
-        private RectTransform _girisKrali;
-        private RectTransform _anaKrali;
+        private Image _karartma;
+        private AltSekmeler _sekmeler;
+        private KralKarakteri _girisKrali;
+        private GecisPerdesi _perde;
+        private RectTransform _girisLogosu;
         private TMP_Text _dokunYazisi;
-        private TMP_Text _canYazisi;
-        private TMP_Text _paraYazisi;
-        private TMP_Text _yildizYazisi;
-        private TMP_Text _oynaYazisi;
-        private TMP_Text _muzikDurumu;
-        private TMP_Text _sesDurumu;
-        private TMP_Text _titresimDurumu;
+        private CanSayaci _can;
+        private CanliSayac _para;
+        private CanliSayac _yildiz;
+        private AnaSekme _sekme = AnaSekme.Ana;
+        private AnaSekme _oncekiSekme = AnaSekme.Ana;
+        private float _kayma = 1f;
         private float _yenilemeZamani;
+        private float _bosDurma;
+        private long _gunlukAcilanGun = -1;
 
         public Gorunum Durum { get; private set; } = Gorunum.Kapali;
 
@@ -89,24 +100,204 @@ namespace CatRoyal.Sunum.AnaEkran
             return arayuz;
         }
 
-        /// <summary>Ana ekranı (ayarlar kapalı) gösterir.</summary>
-        public void AnaEkraniGoster() => Goster(Gorunum.Ana);
+        /// <summary>Veri ve oyuncu yüklendi mi? Yüklenene dek (ve yükleme hatasında) giriş ekranında kalınır.</summary>
+        private bool Hazir => _koku != null && _koku.Hata == null && _koku.Oyuncu != null && _koku.PaketKaynagi != null;
+
+        /// <summary>Seçili sekme.</summary>
+        public AnaSekme Sekme => _sekme;
+
+        /// <summary>Uçan para, yıldız ve pırıltılar.</summary>
+        internal UcanOduller Ucanlar { get; private set; }
+
+        /// <summary>Harcanan yıldızlar odaya uçuyor mu?</summary>
+        internal bool UcusVar { get; private set; }
+
+        /// <summary>Kuyruktaki pencereler beklesin mi: giriş ekranı ya da orta sekme dışı açık, ya da ödül uçuyor.</summary>
+        internal bool PencereBeklesin => Durum == Gorunum.Giris || (Durum == Gorunum.Ana && _sekme != AnaSekme.Ana) || UcusVar || _para.Tut || _yildiz.Tut;
+
+        /// <summary>
+        /// Kazançlı dönüşten hemen önce çağrılır: sayaçlar eski değerlerinde kalır, kuyruktaki pencereler kazanç
+        /// uçuşu bitene dek bekler.
+        /// </summary>
+        public void DonusuHazirla() => _para.Tut = _yildiz.Tut = true;
+
+        /// <summary>Ana ekranı orta sekmesiyle gösterir.</summary>
+        public void AnaEkraniGoster() => SekmeyiGoster(AnaSekme.Ana);
+
+        /// <summary>Ana ekranı verilen sekmeyle gösterir.</summary>
+        public void SekmeyiGoster(AnaSekme sekme)
+        {
+            SekmeyiKur(sekme);
+            Goster(Gorunum.Ana);
+        }
 
         /// <summary>Kaplamayı kaldırır; altındaki akış ekranı görünür.</summary>
         public void Gizle() => Goster(Gorunum.Kapali);
 
         public void Goster(Gorunum gorunum)
         {
+            if (Durum != gorunum && _perde != null)
+            {
+                _perde.Ac();
+            }
+
             Durum = gorunum;
+            _bosDurma = 0f;
             _kok.gameObject.SetActive(gorunum != Gorunum.Kapali);
             _giris.gameObject.SetActive(gorunum == Gorunum.Giris);
             _ana.gameObject.SetActive(gorunum == Gorunum.Ana);
-            _ayarlar.gameObject.SetActive(false);
             if (gorunum != Gorunum.Kapali)
             {
                 _kok.SetAsLastSibling();
                 Yenile();
             }
+
+            // Kral oyuncuyu el sallayarak karşılar.
+            if (gorunum == Gorunum.Giris)
+            {
+                _girisKrali?.Tepki(KralHali.Selam, 2.6f);
+            }
+            else if (gorunum == Gorunum.Ana)
+            {
+                Sayfa(_sekme).Acildi();
+            }
+        }
+
+        /// <summary>Sekmeyi kaydırarak değiştirir.</summary>
+        public void SekmeyeGec(AnaSekme sekme)
+        {
+            if (sekme == _sekme || UcusVar)
+            {
+                return;
+            }
+
+            if (_kayma < 1f)
+            {
+                SekmeyiKur(_sekme);
+            }
+
+            _oncekiSekme = _sekme;
+            _sekme = sekme;
+            _kayma = 0f;
+            _bosDurma = 0f;
+            _sekmeler.Sec(sekme);
+            Sayfa(sekme).Kok.gameObject.SetActive(true);
+            Yenile();
+            Sayfa(sekme).Acildi();
+            SayfalariYerlestir();
+        }
+
+        /// <summary>Ödüller sekmesini istenen hatla açar.</summary>
+        public void OdulleriAc(bool sezon)
+        {
+            ((OdullerSayfasi)Sayfa(AnaSekme.Oduller)).HatSec(sezon);
+            SekmeyeGec(AnaSekme.Oduller);
+        }
+
+        /// <summary>
+        /// Bölüm kazanıldıktan sonra ana ekrana döner: kazanılan para ve yıldızlar kraldan sayaçlarına uçar. Ödülsüz
+        /// macera tekrarından mini oyunlar sekmesine dönülür.
+        /// </summary>
+        public void KazancliDon(bool odulsuz)
+        {
+            if (odulsuz)
+            {
+                _para.Tut = _yildiz.Tut = false;
+                SekmeyiGoster(AnaSekme.Oyunlar);
+                return;
+            }
+
+            DonusuHazirla();
+            SekmeyiGoster(AnaSekme.Ana);
+            var taht = (TahtSayfasi)Sayfa(AnaSekme.Ana);
+            taht.Sevin();
+            SayaclaraUcur(taht.KralinYeri, 0.45f);
+        }
+
+        /// <summary>Verilmiş ödülü ödül penceresinde gösterir; pencere kapanınca para ve yıldızlar sayaçlarına uçar.</summary>
+        internal void OdulGoster(OdulPaketi odul, string baslik, string kutu)
+        {
+            _para.Tut = _yildiz.Tut = true;
+            var pencere = _koku.Ekranlar.PencereAc<OdulPenceresi>(p => p.Hazirla(odul, baslik, kutu));
+            pencere.Kapandi += _ => SayaclaraUcur(_kok.position, 0f);
+            Yenile();
+        }
+
+        internal void GunlukOduluAc() => _koku.Ekranlar.PencereAc<GunlukOdulPenceresi>(p => p.Hazirla(
+            _koku, odul => OdulGoster(odul, Metinler.Al("gunluk.baslik"), UiAnahtarlari.AnaSandikAcik)));
+
+        internal void KilitBildir(string kapi) => _koku.Bildir(Metinler.Al(
+            "ana.kilit_bildirim", Metinler.Al("ozellik.ad." + kapi), _koku.Oyuncu.Kapilar.AcilisBolumu(kapi)));
+
+        /// <summary>Harcanmış yıldızları sayaçtan hedefe uçurur; sonuncusu varınca <paramref name="vardi"/> çağrılır.</summary>
+        internal void YildizHarca(Vector3 hedef, int adet, Action vardi)
+        {
+            UcusVar = true;
+            Yenile();
+            Ucanlar.Ucur(_tema.Gorsel(UiAnahtarlari.SimgeYildiz), _yildiz.Yer, hedef, adet, i =>
+            {
+                Sesler.Cal(Sesler.Toplama, 1f + (i * 0.08f), 0.6f);
+                if (i == adet - 1)
+                {
+                    UcusVar = false;
+                    vardi();
+                }
+            });
+        }
+
+        private void SayaclaraUcur(Vector3 nereden, float gecikme)
+        {
+            int para = _koku.Oyuncu.Cuzdan.Bakiye - _para.Hedef;
+            int yildiz = _koku.Oyuncu.Yildiz - _yildiz.Hedef;
+            Ucur(_para, para, Mathf.Clamp(para / 20, 4, 10), UiAnahtarlari.SimgePara, Sesler.Para, nereden, gecikme);
+            Ucur(_yildiz, yildiz, Mathf.Min(yildiz, 6), UiAnahtarlari.SimgeYildiz, Sesler.Toplama, nereden, gecikme + (para > 0 ? 0.35f : 0f));
+        }
+
+        private void Ucur(CanliSayac sayac, int kazanc, int adet, string simge, string ses, Vector3 nereden, float gecikme)
+        {
+            if (kazanc <= 0)
+            {
+                sayac.Tut = false;
+                Yenile();
+                return;
+            }
+
+            Ucanlar.Ucur(_tema.Gorsel(simge), nereden, sayac.Yer, adet, i =>
+            {
+                sayac.Vur();
+                if (i == 0)
+                {
+                    Sesler.Cal(ses, 1f, 0.8f);
+                    sayac.Tut = false;
+                    Yenile();
+                }
+            }, gecikme);
+        }
+
+        private AnaSayfa Sayfa(AnaSekme sekme) => _sayfalar[(int)sekme];
+
+        /// <summary>Sekmeyi kaydırmadan yerine koyar.</summary>
+        private void SekmeyiKur(AnaSekme sekme)
+        {
+            _sekme = _oncekiSekme = sekme;
+            _kayma = 1f;
+            _sekmeler.Sec(sekme, false);
+            for (int i = 0; i < _sayfalar.Length; i++)
+            {
+                _sayfalar[i].Kok.gameObject.SetActive(i == (int)sekme);
+            }
+
+            SayfalariYerlestir();
+        }
+
+        private void SayfalariYerlestir()
+        {
+            float en = _ana.rect.width;
+            float yon = _sekme > _oncekiSekme ? 1f : -1f;
+            float o = 1f - Mathf.Pow(1f - _kayma, 3f);
+            Sayfa(_oncekiSekme).Kok.anchoredPosition = new Vector2(-yon * en * o, 0f);
+            Sayfa(_sekme).Kok.anchoredPosition = new Vector2(yon * en * (1f - o), 0f);
+            _karartma.color = new Color(0.07f, 0.02f, 0.13f, Mathf.Lerp(Sayfa(_oncekiSekme).Karartma, Sayfa(_sekme).Karartma, o));
         }
 
         // ------------------------------------------------------------------ Kurulum
@@ -122,16 +313,47 @@ namespace CatRoyal.Sunum.AnaEkran
             zemin.color = _tema.Arkaplan;
             zemin.raycastTarget = true;
             ArkaplanKur(_kok);
+            ParcaYagmuru.TozKur(_kok);
 
             var guvenli = UiAraclari.Ac("Guvenli", _kok);
             guvenli.gameObject.AddComponent<GuvenliAlanUygulayici>();
 
             _giris = UiAraclari.Ac("Giris", guvenli);
             GirisKur(_giris);
-            _ana = UiAraclari.Ac("Ana", guvenli);
+            _ana = UiAraclari.Ac("Ana", _kok);
             AnaKur(_ana);
-            _ayarlar = UiAraclari.Ac("Ayarlar", _kok);
-            AyarlarKur(_ayarlar);
+
+            // Ekranlar arası geçiş perdesi: akışın bütün ekran değişimlerinde de açılır.
+            _perde = GecisPerdesi.Kur(koku.Ekranlar.Katman(UiKatmani.Bildirim));
+            koku.Ekranlar.EkranDegisti += EkranDegisti;
+            koku.Ekranlar.GeriIslenmedi += GeriBasildi;
+        }
+
+        private void OnDestroy()
+        {
+            if (_koku != null && _koku.Ekranlar != null)
+            {
+                _koku.Ekranlar.EkranDegisti -= EkranDegisti;
+                _koku.Ekranlar.GeriIslenmedi -= GeriBasildi;
+            }
+        }
+
+        /// <summary>Geri tuşu öteki sekmelerden orta sekmeye döndürür.</summary>
+        private void GeriBasildi()
+        {
+            if (Durum == Gorunum.Ana)
+            {
+                SekmeyeGec(AnaSekme.Ana);
+            }
+        }
+
+        private void EkranDegisti(UiEkrani onceki, UiEkrani yeni)
+        {
+            // Kaplama açıkken alttaki ekran değişimi görünmez; boş ekrana geçişin ardından yenisi gelir.
+            if (yeni != null && Durum == Gorunum.Kapali && _perde != null)
+            {
+                _perde.Ac();
+            }
         }
 
         private void ArkaplanKur(RectTransform ebeveyn)
@@ -153,8 +375,12 @@ namespace CatRoyal.Sunum.AnaEkran
 
         private void GirisKur(RectTransform ebeveyn)
         {
-            LogoKur(ebeveyn, new Vector2(0.06f, 0.70f), new Vector2(0.94f, 0.94f), _tema.BaslikBoyutu * 1.6f);
-            _girisKrali = Resim(ebeveyn, "Kral", UiAnahtarlari.KralKedi, new Vector2(0.12f, 0.24f), new Vector2(0.88f, 0.70f));
+            _girisLogosu = LogoKur(ebeveyn, new Vector2(0.06f, 0.70f), new Vector2(0.94f, 0.94f), _tema.BaslikBoyutu * 1.6f);
+            _girisKrali = KralKarakteri.Kur(Alan(ebeveyn, "Kral", new Vector2(0.06f, 0.21f), new Vector2(0.94f, 0.70f)), _tema);
+            if (_girisKrali != null)
+            {
+                _girisKrali.KendiligindenSelam = true;
+            }
 
             var dokun = Alan(ebeveyn, "Dokun", new Vector2(0f, 0.09f), new Vector2(1f, 0.17f));
             _dokunYazisi = Yazi(dokun, Metinler.Al("giris.dokun"), _tema.GovdeBoyutu * 1.1f, _tema.Metin, true);
@@ -165,125 +391,43 @@ namespace CatRoyal.Sunum.AnaEkran
             var dokunma = UiAraclari.Ac("Dokunma", ebeveyn);
             var gorunmez = dokunma.gameObject.AddComponent<Image>();
             gorunmez.color = Color.clear;
-            dokunma.gameObject.AddComponent<Button>().onClick.AddListener(AnaEkraniGoster);
+            dokunma.gameObject.AddComponent<Button>().onClick.AddListener(() =>
+            {
+                if (Hazir)
+                {
+                    AnaEkraniGoster();
+                }
+            });
         }
 
         private void AnaKur(RectTransform ebeveyn)
         {
-            // Üst çubuk: can, para, yıldız sayaçları ve ayarlar düğmesi.
-            UiSusu.UstCubuk(ebeveyn, _tema, out _canYazisi, out _paraYazisi, out _yildizYazisi, sagSimge: UiAnahtarlari.SimgeAyar, sagTikla: AyarlariAc);
+            _karartma = UiAraclari.Ac("Karartma", ebeveyn).gameObject.AddComponent<Image>();
+            _karartma.raycastTarget = false;
+            var sayfalar = UiAraclari.Ac("Sayfalar", ebeveyn);
+            _sayfalar[(int)AnaSekme.Magaza] = AnaSayfa.Kur<MagazaSayfasi>(this, _koku, sayfalar);
+            _sayfalar[(int)AnaSekme.Saray] = AnaSayfa.Kur<SaraySayfasi>(this, _koku, sayfalar);
+            _sayfalar[(int)AnaSekme.Ana] = AnaSayfa.Kur<TahtSayfasi>(this, _koku, sayfalar);
+            _sayfalar[(int)AnaSekme.Oyunlar] = AnaSayfa.Kur<MiniOyunlarSayfasi>(this, _koku, sayfalar);
+            _sayfalar[(int)AnaSekme.Oduller] = AnaSayfa.Kur<OdullerSayfasi>(this, _koku, sayfalar);
 
-            LogoKur(ebeveyn, new Vector2(0.12f, 0.75f), new Vector2(0.88f, 0.92f), _tema.BaslikBoyutu * 1.2f);
-            _anaKrali = Resim(ebeveyn, "Kral", UiAnahtarlari.KralKedi, new Vector2(0.10f, 0.25f), new Vector2(0.90f, 0.75f));
-
-            var oynaAlani = Alan(ebeveyn, "Oyna", new Vector2(0.14f, 0.08f), new Vector2(0.86f, 0.19f));
-            var oyna = UiPrefablari.YapiTasiOrnekle("UiDugme", oynaAlani);
-            oyna.name = "OynaDugmesi";
-            var yerlesim = oyna.GetComponent<LayoutElement>();
-            if (yerlesim != null)
-            {
-                yerlesim.ignoreLayout = true;
-            }
-
-            UiAraclari.Doldur((RectTransform)oyna.transform);
-            _oynaYazisi = oyna.GetComponentInChildren<TMP_Text>();
-            var baglayici = _oynaYazisi.GetComponent<MetinBaglayici>();
-            if (baglayici != null)
-            {
-                baglayici.Anahtar = null;
-            }
-
-            _oynaYazisi.fontSize = _tema.BaslikBoyutu;
-            UiSusu.Kenarla(_oynaYazisi, 0.25f);
-            _oynaYazisi.text = Metinler.Al("ana.oyna");
-            oyna.GetComponent<Button>().onClick.AddListener(Gizle);
-            BasmaEfekti.Ekle(oyna.GetComponent<Button>());
-        }
-
-        private void AyarlarKur(RectTransform ebeveyn)
-        {
-            var karartma = ebeveyn.gameObject.AddComponent<Image>();
-            karartma.color = _tema.Karartma;
-            ebeveyn.gameObject.AddComponent<Button>().onClick.AddListener(AyarlariKapat);
-
-            var panel = UiPrefablari.YapiTasiOrnekle("UiPanel", ebeveyn);
-            panel.name = "Panel";
-            var rt = (RectTransform)panel.transform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(_tema.PencereGenisligi, 820f);
-            rt.anchoredPosition = Vector2.zero;
-            // Panele dokunmak kapatmasın: tıklama karartmanın düğmesine ulaşmadan panelin kendi (boş) düğmesinde biter.
-            var engel = panel.GetComponent<Image>();
-            if (engel != null)
-            {
-                engel.raycastTarget = true;
-                panel.AddComponent<Button>().transition = Selectable.Transition.None;
-            }
-
-            var serit = Alan(rt, "Baslik", new Vector2(0.08f, 0.82f), new Vector2(0.92f, 1.04f));
-            var seritSprite = _tema.Gorsel(UiAnahtarlari.Serit);
-            if (seritSprite != null)
-            {
-                var seritResmi = serit.gameObject.AddComponent<Image>();
-                seritResmi.sprite = seritSprite;
-                seritResmi.preserveAspect = true;
-                seritResmi.raycastTarget = false;
-            }
-
-            var baslik = Alan(serit, "Yazi", new Vector2(0.15f, 0.15f), new Vector2(0.85f, 0.85f));
-            Yazi(baslik, Metinler.Al("ayar.baslik"), _tema.BaslikBoyutu, _tema.Metin, true);
-
-            _muzikDurumu = AyarSatiri(rt, "Muzik", UiAnahtarlari.SimgeMuzik, "ayar.muzik", 0.56f, () => { Muzik = !Muzik; SesiUygula(); });
-            _sesDurumu = AyarSatiri(rt, "Ses", UiAnahtarlari.SimgeSes, "ayar.ses", 0.34f, () => { Ses = !Ses; SesiUygula(); });
-            _titresimDurumu = AyarSatiri(rt, "Titresim", UiAnahtarlari.SimgeTitresim, "ayar.titresim", 0.12f, () => Titresim = !Titresim);
-
-            var kapat = UiAraclari.Ac("KapatAlani", rt);
-            kapat.anchorMin = kapat.anchorMax = new Vector2(1f, 1f);
-            kapat.pivot = new Vector2(0.5f, 0.5f);
-            kapat.sizeDelta = new Vector2(120f, 120f);
-            kapat.anchoredPosition = new Vector2(-30f, -30f);
-            UiSusu.YuvarlakDugme(kapat, _tema, UiAnahtarlari.SimgeKapat, "X", AyarlariKapat).name = "Kapat";
-        }
-
-        private TMP_Text AyarSatiri(RectTransform panel, string ad, string simge, string metinAnahtari, float alt, Action degistir)
-        {
-            var satir = Alan(panel, ad, new Vector2(0.07f, alt), new Vector2(0.93f, alt + 0.18f));
-            var simgeAlani = Alan(satir, "Simge", new Vector2(0f, 0.1f), new Vector2(0.16f, 0.9f));
-            SimgeKoy(simgeAlani, simge);
-            var etiket = Alan(satir, "Etiket", new Vector2(0.19f, 0f), new Vector2(0.62f, 1f));
-            var etiketYazisi = Yazi(etiket, Metinler.Al(metinAnahtari), _tema.GovdeBoyutu, _tema.Metin, false);
-            etiketYazisi.alignment = TextAlignmentOptions.MidlineLeft;
-
-            var dugmeAlani = Alan(satir, "Dugme", new Vector2(0.64f, 0.08f), new Vector2(1f, 0.92f));
-            var dugme = UiPrefablari.YapiTasiOrnekle("UiDugme", dugmeAlani);
-            var yerlesim = dugme.GetComponent<LayoutElement>();
-            if (yerlesim != null)
-            {
-                yerlesim.ignoreLayout = true;
-            }
-
-            UiAraclari.Doldur((RectTransform)dugme.transform);
-            var yazi = dugme.GetComponentInChildren<TMP_Text>();
-            var baglayici = yazi.GetComponent<MetinBaglayici>();
-            if (baglayici != null)
-            {
-                baglayici.Anahtar = null;
-            }
-
-            yazi.fontSize = _tema.GovdeBoyutu;
-            UiSusu.Kenarla(yazi, 0.2f);
-            BasmaEfekti.Ekle(dugme.GetComponent<Button>());
-            dugme.GetComponent<Button>().onClick.AddListener(() =>
-            {
-                degistir();
-                AyarlariYenile();
-            });
-            return yazi;
+            // Sayfaların üstünde ortak çubuklar: can, para, yıldız, ayarlar; altta sekmeler.
+            var guvenli = UiAraclari.Ac("Cubuklar", ebeveyn);
+            guvenli.gameObject.AddComponent<GuvenliAlanUygulayici>();
+            UiSusu.UstCubuk(guvenli, _tema, out _can, out var para, out var yildiz, sagSimge: UiAnahtarlari.SimgeAyar, sagTikla: AyarlariAc);
+            _para = new CanliSayac(para);
+            _yildiz = new CanliSayac(yildiz);
+            AnaParcalar.Dokunma(_can.Alan, () => SekmeyeGec(AnaSekme.Magaza));
+            AnaParcalar.Dokunma((RectTransform)para.transform.parent, () => SekmeyeGec(AnaSekme.Magaza));
+            AnaParcalar.Dokunma((RectTransform)yildiz.transform.parent, () => SekmeyeGec(AnaSekme.Saray));
+            _sekmeler = AltSekmeler.Kur(guvenli, _tema, SekmeyeGec);
+            Ucanlar = UcanOduller.Kur(ebeveyn);
+            SekmeyiKur(AnaSekme.Ana);
         }
 
         // ------------------------------------------------------------------ Yapı parçaları
 
-        private void LogoKur(RectTransform ebeveyn, Vector2 enAz, Vector2 enCok, float yedekBoyut)
+        private RectTransform LogoKur(RectTransform ebeveyn, Vector2 enAz, Vector2 enCok, float yedekBoyut)
         {
             var alan = Alan(ebeveyn, "Logo", enAz, enCok);
             var sprite = _tema.Gorsel(UiAnahtarlari.Logo);
@@ -293,31 +437,10 @@ namespace CatRoyal.Sunum.AnaEkran
                 resim.sprite = sprite;
                 resim.preserveAspect = true;
                 resim.raycastTarget = false;
-                return;
+                return alan;
             }
 
             Yazi(alan, "CatRoyal", yedekBoyut, _tema.Vurgu, true);
-        }
-
-        private bool SimgeKoy(RectTransform alan, string anahtar)
-        {
-            var sprite = _tema.Gorsel(anahtar);
-            if (sprite == null)
-            {
-                return false;
-            }
-
-            var resim = alan.gameObject.AddComponent<Image>();
-            resim.sprite = sprite;
-            resim.preserveAspect = true;
-            resim.raycastTarget = false;
-            return true;
-        }
-
-        private RectTransform Resim(RectTransform ebeveyn, string ad, string anahtar, Vector2 enAz, Vector2 enCok)
-        {
-            var alan = Alan(ebeveyn, ad, enAz, enCok);
-            SimgeKoy(alan, anahtar);
             return alan;
         }
 
@@ -348,29 +471,10 @@ namespace CatRoyal.Sunum.AnaEkran
 
         // ------------------------------------------------------------------ Durum
 
-        private void AyarlariAc()
-        {
-            AyarlariYenile();
-            _ayarlar.gameObject.SetActive(true);
-            _ayarlar.SetAsLastSibling();
-        }
+        private void AyarlariAc() => _koku.Ekranlar.PencereAc<AyarlarPenceresi>();
 
-        private void AyarlariKapat() => _ayarlar.gameObject.SetActive(false);
-
-        private void AyarlariYenile()
-        {
-            Anahtar(_muzikDurumu, Muzik);
-            Anahtar(_sesDurumu, Ses);
-            Anahtar(_titresimDurumu, Titresim);
-        }
-
-        private void Anahtar(TMP_Text yazi, bool acik)
-        {
-            yazi.text = Metinler.Al(acik ? "ayar.acik" : "ayar.kapali");
-            UiSusu.Boya(yazi.GetComponentInParent<Button>(), _tema, acik ? DugmeTuru.Yesil : DugmeTuru.Gri);
-        }
-
-        private void Yenile()
+        /// <summary>Sayaçları, rozetleri ve görünen sayfayı oyuncunun durumuna getirir.</summary>
+        internal void Yenile()
         {
             _yenilemeZamani = Time.unscaledTime + 0.5f;
             if (Durum != Gorunum.Ana)
@@ -379,18 +483,23 @@ namespace CatRoyal.Sunum.AnaEkran
             }
 
             var oyuncu = _koku.Oyuncu;
-            if (oyuncu != null)
+            if (oyuncu == null)
             {
-                var simdi = _koku.Simdi;
-                var can = oyuncu.Can;
-                _canYazisi.text = can.SinirsizAktif(simdi) ? Metinler.Al("can.sinirsiz") : can.Mevcut(simdi) + "/" + can.Azami;
-                _paraYazisi.text = oyuncu.Cuzdan.Bakiye.ToString();
-                _yildizYazisi.text = oyuncu.Yildiz.ToString();
+                return;
             }
 
-            var tanim = _koku.Denetleyici != null ? _koku.Denetleyici.Tanim : null;
-            _oynaYazisi.text = tanim != null ? Metinler.Al("ana.bolum", tanim.Numara) : Metinler.Al("ana.oyna");
+            _can.Yaz(oyuncu.Can, _koku.Simdi);
+            _para.Hedefle(oyuncu.Cuzdan.Bakiye);
+            _yildiz.Hedefle(oyuncu.Yildiz);
+            _sekmeler.RozetYaz(AnaSekme.Saray, OdaSayimi.Yapilabilir(oyuncu));
+            _sekmeler.RozetYaz(AnaSekme.Oduller, OdulSayisi(oyuncu));
+            Sayfa(_sekme).Yenile();
         }
+
+        private int OdulSayisi(Oyuncu oyuncu) =>
+            (oyuncu.GunlukOdul.Alinabilir(_koku.Simdi, oyuncu.EnYuksekBolum) ? 1 : 0)
+            + (oyuncu.SezonHattiAcik ? MetaIcerik.AlinabilirOdulSayisi(oyuncu.SezonHatti) : 0)
+            + (oyuncu.HaftalikHatAcik ? MetaIcerik.AlinabilirOdulSayisi(oyuncu.HaftalikHat) : 0);
 
         private void Update()
         {
@@ -411,24 +520,57 @@ namespace CatRoyal.Sunum.AnaEkran
                 var renk = _dokunYazisi.color;
                 renk.a = 0.55f + 0.45f * Mathf.Sin(t * 3f);
                 _dokunYazisi.color = renk;
-                Salla(_girisKrali, t);
+                ArayuzYapisi.Metin(_dokunYazisi, _koku.Hata ?? Metinler.Al(Hazir ? "giris.dokun" : "giris.yukleniyor"));
+                Salla(_girisLogosu, t);
+                return;
             }
-            else
+
+            _para.Guncelle();
+            _yildiz.Guncelle();
+            if (_kayma < 1f)
             {
-                Salla(_anaKrali, t);
+                _kayma = Mathf.Min(1f, _kayma + (Mathf.Min(UiZaman.Delta, 0.05f) / KaymaSuresi));
+                SayfalariYerlestir();
+                if (_kayma >= 1f)
+                {
+                    Sayfa(_oncekiSekme).Kok.gameObject.SetActive(false);
+                }
             }
 
             if (t >= _yenilemeZamani)
             {
                 Yenile();
             }
+
+            GunlukOduluSun();
         }
 
-        private static void Salla(RectTransform kral, float t)
+        /// <summary>Alınmamış günlük ödülün penceresi günde bir kez, orta sekme boş dururken kendiliğinden açılır.</summary>
+        private void GunlukOduluSun()
         {
-            kral.anchoredPosition = new Vector2(0f, Mathf.Sin(t * 1.6f) * 14f);
-            float olcek = 1f + Mathf.Sin(t * 3.2f) * 0.012f;
-            kral.localScale = new Vector3(olcek, 1f / olcek, 1f);
+            var oyuncu = _koku.Oyuncu;
+            if (oyuncu == null || _sekme != AnaSekme.Ana || _koku.Ekranlar.PencereAcik || PencereBeklesin)
+            {
+                _bosDurma = 0f;
+                return;
+            }
+
+            _bosDurma += UiZaman.Delta;
+            long gun = oyuncu.GunlukOdul.GunNumarasi(_koku.Simdi);
+            if (_bosDurma >= GunlukGecikmesi && gun != _gunlukAcilanGun && oyuncu.GunlukOdul.Alinabilir(_koku.Simdi, oyuncu.EnYuksekBolum))
+            {
+                _gunlukAcilanGun = gun;
+                GunlukOduluAc();
+            }
+        }
+
+        /// <summary>Logo hafifçe süzülür ve döner.</summary>
+        private static void Salla(RectTransform logo, float t)
+        {
+            logo.anchoredPosition = new Vector2(0f, Mathf.Sin(t * 1.6f) * 10f);
+            logo.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 0.9f) * 1.4f);
+            float olcek = 1f + (Mathf.Sin(t * 2.1f) * 0.012f);
+            logo.localScale = new Vector3(olcek, olcek, 1f);
         }
 
         private static void Kaydet(string anahtar, bool deger)
@@ -437,7 +579,7 @@ namespace CatRoyal.Sunum.AnaEkran
             PlayerPrefs.Save();
         }
 
-        private static void SesiUygula()
+        internal static void SesiUygula()
         {
             AudioListener.volume = 1f;
             Sesler.MuzikCal();

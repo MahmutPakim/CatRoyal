@@ -364,6 +364,9 @@ namespace CatRoyal.Sunum
             return Coz(anahtar, new[] { (anahtar, false) }, () => SeviyeYerTutucusu(anahtar, Mathf.Max(1, seviye)));
         }
 
+        /// <summary>Mini oyun nesnesinin seviyesine ait renk (yer tutucu ve parçacıklar).</summary>
+        public static Color SeviyeRengi(int seviye) => SeviyeRenkleri[(Mathf.Max(1, seviye) - 1) % SeviyeRenkleri.Length];
+
         public static GorselKarsiligi MiniOyunGizli() => Al("minioyun/gizli");
 
         public static GorselKarsiligi MiniOyunMasasi() => Al("minioyun/masa");
@@ -469,7 +472,7 @@ namespace CatRoyal.Sunum
         }
 
         private static GorselKarsiligi SeviyeYerTutucusu(string anahtar, int seviye) =>
-            Yer(anahtar, SekilUretici.Daire, SeviyeRenkleri[(Mathf.Max(1, seviye) - 1) % SeviyeRenkleri.Length], 1f);
+            Yer(anahtar, SekilUretici.Daire, SeviyeRengi(seviye), 1f);
 
         private static GorselKarsiligi EngelYerTutucusu(string anahtar, EngelArketipi arketip)
         {
@@ -573,27 +576,33 @@ namespace CatRoyal.Sunum
             liste.Add(new GorselTanimi("minioyun/kaybetme_cizgisi", "minioyun", "Kaybetme çizgisi; yatayda uzar, dikeyde ince kalır.", 64, 16, HucrePikseli, 0, orta, new Vector4(8, 0, 8, 0)));
 
             // Arayüz görselleri (UI çatısı; S1-13): yer tutucuları yoktur, dosya yoksa tema düz renk çizer.
-            liste.Add(new GorselTanimi("ui/dugme", "ui", "Düğme çerçevesi; dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32), false));
+            liste.Add(new GorselTanimi("ui/dugme", "ui", "Altın çerçeveli yeşil düğme; dokuz dilimli (Araclar/GorselUret/arayuz_takimi.py).", 256, 256, HucrePikseli, 0, orta, new Vector4(92, 92, 92, 92), false));
             foreach (var ad in new[] { "arac_tek_hucre", "arac_satir", "arac_sutun", "arac_karistir", "simge_kilit", "simge_onay", "simge_kupa", "simge_hamle" })
             {
                 liste.Add(new GorselTanimi("ui/" + ad, "ui", "Oyun içi araç ve durum simgesi.", 128, 128, HucrePikseli, 4, orta, yok, false));
             }
 
-            foreach (var ad in new[] { "kral_mutlu", "kral_uzgun" })
-            {
-                liste.Add(new GorselTanimi("ui/" + ad, "ui", "Kral kedinin sonuç ekranı duruşu (kazanma / kayıp).", 512, 512, HucrePikseli, 8, orta, yok, false));
-            }
+            liste.Add(new GorselTanimi("ui/kral_parcalar", "ui", "Eklemli kral kedinin parçaları; Araclar/GorselUret/kral_parcala.py üretir, yerleşimi yanındaki json'dadır.", 2048, 1024, HucrePikseli, 0, orta, yok, false));
 
             foreach (var renk in new[] { "kirmizi", "mavi", "turuncu", "gri" })
             {
-                liste.Add(new GorselTanimi("ui/dugme_" + renk, "ui", "Düğme çerçevesinin renk çeşidi (yeşilden renk kaydırmayla); dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32), false));
+                liste.Add(new GorselTanimi("ui/dugme_" + renk, "ui", "Düğmenin renk çeşidi; dokuz dilimli.", 256, 256, HucrePikseli, 0, orta, new Vector4(92, 92, 92, 92), false));
             }
 
-            liste.Add(new GorselTanimi("ui/panel", "ui", "Panel ve pencere çerçevesi; dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(32, 32, 32, 32), false));
+            liste.Add(new GorselTanimi("ui/panel", "ui", "Panel ve pencere çerçevesi; dokuz dilimli.", 256, 256, HucrePikseli, 0, orta, new Vector4(96, 96, 96, 96), false));
+            liste.Add(new GorselTanimi("ui/ic_kutu", "ui", "Panelin içindeki çukur kutu; dokuz dilimli.", 128, 128, HucrePikseli, 0, orta, new Vector4(44, 44, 44, 44), false));
+            liste.Add(new GorselTanimi("ui/plaket", "ui", "Oyun göstergesinde hedeflerin krem plaketi; dokuz dilimli.", 256, 256, HucrePikseli, 0, orta, new Vector4(96, 96, 96, 96), false));
+            liste.Add(new GorselTanimi("ui/gosterge_zemin", "ui", "Oyun göstergesinin gri tonlu zemini; rengi zorluk çeşidi verir, dokuz dilimli.", 256, 256, HucrePikseli, 0, orta, new Vector4(96, 96, 96, 0), false));
+            liste.Add(new GorselTanimi("ui/gosterge_kenar", "ui", "Oyun göstergesinin altın kenarı; dokuz dilimli.", 256, 256, HucrePikseli, 0, orta, new Vector4(96, 96, 96, 0), false));
+            liste.Add(new GorselTanimi("ui/madalyon", "ui", "Hamle sayacının ve kralın yuvarlak çerçevesi.", 320, 320, HucrePikseli, 0, orta, yok, false));
+            liste.Add(new GorselTanimi("ui/madalyon_on", "ui", "Madalyonun kralın önünde kalan alt yarısı.", 320, 320, HucrePikseli, 0, orta, yok, false));
+            liste.Add(new GorselTanimi("ui/madalyon_maske", "ui", "Kralın madalyondan taşma maskesi: altı yuvarlak, üstü açık.", 480, 480, HucrePikseli, 0, orta, yok, false));
+            liste.Add(new GorselTanimi("ui/rozet", "ui", "Küçük etiket (zorluk rozeti); gri tonlu, rengi oyunda verilir, dokuz dilimli.", 96, 48, HucrePikseli, 0, orta, new Vector4(23, 23, 23, 23), false));
+            liste.Add(new GorselTanimi("ui/cubuk_yuva", "ui", "Dolum çubuğunun yuvası; dokuz dilimli.", 128, 64, HucrePikseli, 0, orta, new Vector4(31, 31, 31, 31), false));
+            liste.Add(new GorselTanimi("ui/cubuk_dolgu", "ui", "Dolum çubuğunun dolgusu; dokuz dilimli.", 96, 48, HucrePikseli, 0, orta, new Vector4(23, 23, 23, 23), false));
             liste.Add(new GorselTanimi("ui/simge_para", "ui", "Para simgesi.", 96, 96, HucrePikseli, 4, orta, yok, false));
-            liste.Add(new GorselTanimi("ui/kral_kedi", "ui", "Kral kedi karakteri (giriş, ana ve bölüm öncesi ekranı).", 512, 512, HucrePikseli, 8, orta, yok, false));
             liste.Add(new GorselTanimi("ui/logo", "ui", "Oyun logosu (giriş ve ana ekran).", 1024, 512, HucrePikseli, 8, orta, yok, false));
-            liste.Add(new GorselTanimi("ui/arkaplan", "ui", "Giriş ve ana ekranın saray arka planı; ekranı kaplar, kenarları kırpılabilir.", 1080, 1920, HucrePikseli, 0, orta, yok, false));
+            liste.Add(new GorselTanimi("ui/arkaplan", "ui", "Giriş ve ana ekranın saray arka planı; ekranı kaplar, kenarları kırpılabilir.", 1528, 2720, HucrePikseli, 0, orta, yok, false));
             liste.Add(new GorselTanimi("ui/serit", "ui", "Başlık şeridi (kurdele).", 512, 128, HucrePikseli, 2, orta, yok, false));
             liste.Add(new GorselTanimi("ui/hap", "ui", "Sayaç zemini (can, para, yıldız); yatayda uzar.", 288, 96, HucrePikseli, 0, orta, new Vector4(48, 0, 48, 0), false));
             liste.Add(new GorselTanimi("ui/yuvarlak_dugme", "ui", "Simgeli yuvarlak düğme zemini.", 160, 160, HucrePikseli, 2, orta, yok, false));
@@ -601,6 +610,24 @@ namespace CatRoyal.Sunum
             {
                 liste.Add(new GorselTanimi("ui/simge_" + simge, "ui", "Arayüz simgesi: " + simge + ".", 96, 96, HucrePikseli, 4, orta, yok, false));
             }
+
+            // Ana ekran (Araclar/SahneUret/simgeler_ana.py). Büyük çizilir; küçülünce mip zinciri kullanılır.
+            foreach (var simge in new[]
+            {
+                "sekme_magaza", "sekme_saray", "sekme_ana", "sekme_oyunlar", "sekme_oduller",
+                "ana_gunluk", "ana_sezon", "ana_haftalik", "ana_sandik", "ana_sandik_acik", "ana_cekic", "ana_sonsuz_can",
+            })
+            {
+                liste.Add(new GorselTanimi("ui/" + simge, "ui", "Ana ekran simgesi: " + simge + ".", 128, 128, HucrePikseli, 4, orta, yok, false));
+            }
+
+            liste.Add(new GorselTanimi("ui/kart_firlat", "ui", "Fırlat-birleştir mini oyununun kapağı.", 768, 432, HucrePikseli, 0, orta, yok, false));
+            foreach (var sahne in new[] { "zindan", "yumak", "darphane", "bal", "pelikan" })
+            {
+                liste.Add(new GorselTanimi("ui/kapak_" + sahne, "ui", "Kurtarma sahnesinin kapağı (KapakCekici çeker): " + sahne + ".", 768, 432, HucrePikseli, 0, orta, yok, false));
+            }
+
+            liste.Add(new GorselTanimi("ui/kart_kurtarma", "ui", "Kurtarma bölümlerinin kapağı.", 768, 432, HucrePikseli, 0, orta, yok, false));
 
             if (parametreler == null)
             {

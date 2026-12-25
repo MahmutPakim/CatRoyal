@@ -45,11 +45,17 @@ namespace CatRoyal.Sunum.Testler.Icerik
             _kaynak = Kaynak();
         }
 
-        private PaketBolumKaynagi Kaynak(Func<int, bool> temaPaketiVar = null)
+        private PaketBolumKaynagi Kaynak(Func<int, bool> temaPaketiVar = null, bool yerlesikKurtarma = false)
         {
             _kitaplik = new BolumKitapligi(P);
             var kaynak = new PaketBolumKaynagi(
-                _kitaplik, () => _oyuncu, _etiketler, P, new DosyaSirasiBolumKaynagi(_veri, _etiketler), temaPaketiVar);
+                _kitaplik,
+                () => _oyuncu,
+                _etiketler,
+                P,
+                new YerlesikBolumKaynagi(_veri, () => _oyuncu, _etiketler),
+                temaPaketiVar,
+                yerlesikKurtarma ? _veri.KurtarmaOku : (Func<int, BolumVerisi>)null);
             _degisti = 0;
             kaynak.Degisti += () => _degisti++;
             return kaynak;
@@ -66,13 +72,58 @@ namespace CatRoyal.Sunum.Testler.Icerik
         // ------------------------------------------------------------------ S1-30
 
         [Test]
-        public void Paket_yokken_ornek_bolum_dosyalarina_sirayla_duser()
+        public void Paket_yokken_bolum_ilerlemeden_gelir_ve_ornekler_kurtarmayi_atlayarak_doner()
         {
             Assert.That(_kaynak.PaketVar, Is.False);
-            Assert.That(Bolum(9).Numara, Is.EqualTo(1), "Paket yokken ilerleme değil dosya sırası.");
-            _kaynak.Ilerle();
-            Assert.That(_kaynak.SiradakiBolum().Numara, Is.EqualTo(2));
-            Assert.That(_degisti, Is.EqualTo(1), "Dosya sırasının değişimi yayınlanır.");
+            Assert.That(_kaynak.SiradakiBolum().Numara, Is.EqualTo(1));
+
+            _oyuncu.EnYuksekBolum = 500;
+            Assert.That(_kaynak.SiradakiBolum().Numara, Is.EqualTo(1), "Kapıları açmak bölüm sırasını bozmaz.");
+
+            // 1–5 örneklerin ilk beşi, 6 kurtarma, 7 altıncı örnek, 8 yeniden ilk örnek.
+            var ornekler = new List<string>();
+            for (int no = 1; no <= 8; no++)
+            {
+                _oyuncu.SiradakiBolum = no;
+                var tanim = _kaynak.SiradakiBolum();
+                Assert.That(tanim.Numara, Is.EqualTo(no));
+                Assert.That(tanim.Oynanabilir, Is.True);
+                bool kurtarma = no == IlkKurtarma;
+                Assert.That(tanim.Kurtarma, Is.EqualTo(kurtarma ? KurtarmaBolumuDurumu.KurtarmaBolumu : KurtarmaBolumuDurumu.NormalAkis));
+                Assert.That(tanim.Veri.Tehlike != null, Is.EqualTo(kurtarma));
+                ornekler.Add(kurtarma ? "k" : tanim.Veri.Kimlik.ToString());
+            }
+
+            Assert.That(ornekler, Is.EqualTo(new[] { "1", "2", "3", "4", "5", "k", "6", "1" }));
+        }
+
+        [Test]
+        public void Uygulamayla_gelen_her_kurtarma_sahnesi_kendi_temasinda_oynanir()
+        {
+            Assert.That(_veri.KurtarmaDosyalari.Count, Is.EqualTo(KurtarmaSahneleri.Adlar.Count));
+            foreach (bool paketli in new[] { false, true })
+            {
+                _kaynak = Kaynak(yerlesikKurtarma: true);
+                if (paketli)
+                {
+                    var paket = DenemePaketi.Kur(_ornekler, P);
+                    paket.KurtarmaBolumleri.Clear();
+                    _kaynak.PaketKur(paket);
+                }
+
+                foreach (var esleme in new KurtarmaTakvimi(P).Eslemeler(48))
+                {
+                    _oyuncu.EnYuksekBolum = _oyuncu.SiradakiBolum = esleme.IlerlemeBolumu;
+                    var tanim = _kaynak.SiradakiBolum();
+                    Assert.That(tanim.Kurtarma, Is.EqualTo(KurtarmaBolumuDurumu.KurtarmaBolumu));
+                    Assert.That(tanim.Veri.Tehlike.Sahne, Is.EqualTo(KurtarmaSahneleri.Adlar[esleme.Tema]));
+
+                    var akis = new BolumAkisi(_oyuncu, _etiketler, tanim.Numara);
+                    _kaynak.AkisiHazirla(akis);
+                    Assert.That(akis.Kurtarma, Is.True);
+                    Assert.That(akis.KurtarmaTekrari, Is.EqualTo(esleme.Tekrar));
+                }
+            }
         }
 
         [Test]
@@ -205,8 +256,6 @@ namespace CatRoyal.Sunum.Testler.Icerik
         public void Ilk_kurtarma_bolumu_ilerleme_bolumunde_acilir()
         {
             _kaynak.PaketKur(DenemePaketi.Kur(_ornekler, P));
-            Assert.That(IlkKurtarma, Is.EqualTo(12), "Kabul gözlemi 12. bölümü söylüyor.");
-
             Assert.That(Bolum(IlkKurtarma - 1).Kurtarma, Is.EqualTo(KurtarmaBolumuDurumu.NormalAkis));
 
             var tanim = Bolum(IlkKurtarma);

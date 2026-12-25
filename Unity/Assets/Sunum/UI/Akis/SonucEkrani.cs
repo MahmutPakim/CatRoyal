@@ -1,5 +1,11 @@
 using CatRoyal.Cekirdek.Bolum;
+using CatRoyal.Cekirdek.Veri;
+using CatRoyal.Sunum.AnaEkran;
 using CatRoyal.Sunum.Cati;
+using CatRoyal.Sunum.Icerik;
+using CatRoyal.Sunum.Karakter;
+using CatRoyal.Sunum.Kurtarma;
+using CatRoyal.Sunum.Oyun;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,10 +18,10 @@ namespace CatRoyal.Sunum.Akis
         /// <summary>Henüz sonuç yok.</summary>
         Yok,
 
-        /// <summary>Bölüm kazanıldı: ödül satırları ve artan hamle gösterisi.</summary>
+        /// <summary>Bölüm kazanıldı: ödüller ve artan hamle gösterisi.</summary>
         Kazanildi,
 
-        /// <summary>Bölüm kaybedildi ya da çıkıldı: can düştü mü, yeniden dene.</summary>
+        /// <summary>Bölüm kaybedildi ya da çıkıldı: kalan hedefler, giden can, yeniden dene.</summary>
         Kaybedildi,
 
         /// <summary>Olası hamle kalmadı: bölüm can düşmeden baştan başlatılır (AK-13 A).</summary>
@@ -23,11 +29,12 @@ namespace CatRoyal.Sunum.Akis
     }
 
     /// <summary>
-    /// Sonuç ekranı (S1-22; GDD 7.6.2, 9.12): kazanma, kayıp ve baştan başlatma ayrı başlık, renk ve düğmelerle
-    /// görünür. Kazanınca kalan hamleler sayılarak ödüle dönüşür (artan hamle gösterisi): hamle sayacı sıfıra
-    /// iner, para ödülü sonuçtaki değere çıkar. Ekrana dokununca ya da geri tuşuyla gösteri atlanır. Tahtadaki taşların
-    /// patlama gösterisini denetleyici oynatır (oyun aşamasında); bu ekran onun ardından gelir. Sonuç
-    /// <see cref="BolumDenetleyici.Sonuc"/>'tan okunur; kural içermez.
+    /// Sonuç ekranı (S1-22; GDD 7.6.2, 9.12): kazanma ve kayıp, üstünde kralın durduğu ayrı panellerdir; baştan
+    /// başlatmayı <see cref="OlasiHamleKalmadiPenceresi"/> söyler. Kazanınca kalan hamleler sayılarak ödüle dönüşür
+    /// (artan hamle gösterisi): hamle madalyonu sıfıra iner, para ödülü sonuçtaki değere çıkar, ardından ödül hatları
+    /// dolar. Ekrana dokununca ya da geri tuşuyla gösteri atlanır. Tahtadaki taşların patlama gösterisini denetleyici
+    /// oynatır (oyun aşamasında); bu ekran onun ardından gelir. Sonuç <see cref="BolumDenetleyici.Sonuc"/>'tan okunur;
+    /// kural içermez.
     /// </summary>
     public sealed class SonucEkrani : UiEkrani
     {
@@ -36,30 +43,57 @@ namespace CatRoyal.Sunum.Akis
 
         private const float VarsayilanAdimSuresi = 0.12f;
 
+        /// <summary>Sayım, ekran geçişi ortayı açtıktan sonra başlar; ilk adımları perdenin arkasında kalmaz.</summary>
+        private const float GosteriGecikmesi = 0.4f;
+
+        /// <summary>Gösteri bitince ödül hatlarının dolma süresi, saniye.</summary>
+        private const float HatDolmaSuresi = 0.7f;
+
+        /// <summary>Kralın panelin üstünde kapladığı yükseklik (<see cref="ArayuzYapisi.PencereKrali"/>).</summary>
+        private const float KralBoyu = 500f;
+
         private OyunKoku _koku;
         private Button _dokunma;
-        private TMP_Text _baslik;
-        private TMP_Text _kalanHamle;
-        private TMP_Text _para;
-        private TMP_Text _yildiz;
-        private TMP_Text _sezon;
-        private TMP_Text _haftalik;
-        private TMP_Text _seri;
-        private TMP_Text _aciklama;
-        private TMP_Text _paraCan;
         private TMP_Text _ipucu;
+        private RectTransform _alt;
         private Button _birinci;
         private Button _ikinci;
-        private Image _kral;
-        private RectTransform _kralAlani;
-        private Image _isik;
+        private ParcaYagmuru _konfeti;
+
+        // Kazanma paneli
+        private RectTransform _kazancPaneli;
+        private TMP_Text _baslik;
+        private KralKarakteri _kral;
+        private RectTransform _isik;
+        private GameObject _madalyon;
+        private TMP_Text _hamle;
         private GameObject _paraHapi;
+        private TMP_Text _para;
         private GameObject _yildizHapi;
+        private TMP_Text _yildiz;
+        private RectTransform _oduller;
+        private RectTransform _hatSatiri;
+        private HatGostergesi _sezon;
+        private HatGostergesi _haftalik;
+        private TMP_Text _seri;
+
+        // Kayıp paneli
+        private RectTransform _kayipPaneli;
+        private TMP_Text _kayipBasligi;
+        private KralKarakteri _kayipKrali;
+        private RectTransform _kayipHedefleri;
+        private RectTransform _canKaybi;
+        private TMP_Text _aciklama;
+
+        /// <summary>Oynanan kurtarma sahnesi (GDD 10.2); olağan bölümde null.</summary>
+        private string _kurtarma;
 
         private int _toplamHamle;
         private float _gecen;
         private float _adimSuresi = VarsayilanAdimSuresi;
         private bool _gosteriSuruyor;
+        private float _sayimVurgusu;
+        private float _hatDolumu;
 
         /// <summary>Hangi görünümde (kazanma, kayıp, baştan başlatma).</summary>
         public SonucGorunumu Gorunum { get; private set; }
@@ -72,18 +106,26 @@ namespace CatRoyal.Sunum.Akis
 
         public string BaslikMetni => _baslik.text;
 
-        public string ParaMetni => _para.gameObject.activeSelf ? _para.text : null;
+        public string ParaMetni => _paraHapi.activeInHierarchy ? _para.text : null;
 
         /// <summary>Ekranın tamamını kaplayan dokunma yüzeyi (gösteriyi atlar).</summary>
         public Button DokunmaYuzeyi => _dokunma;
 
-        /// <summary>Kazanınca "sonraki bölüm"; kayıpta "yeniden dene"; baştan başlatmada "baştan başlat".</summary>
+        /// <summary>Kazanınca "sonraki bölüm"; kayıpta "yeniden dene".</summary>
         public Button BirinciDugme => _birinci;
 
         /// <summary>Yalnız kazanınca: "yeniden oyna".</summary>
         public Button IkinciDugme => _ikinci;
 
+        /// <summary>Yalnız kayıpta: hedeflerden geriye kalanlar.</summary>
+        internal HedefSimgesi[] KalanHedefler => _kayipHedefleri.GetComponentsInChildren<HedefSimgesi>();
+
         public void Hazirla(OyunKoku koku) => _koku = koku;
+
+        /// <summary>Ana ekran kaplaması; kurulmadıysa (testler) null.</summary>
+        private AnaEkranArayuzu AnaEkran => _koku != null && _koku.TryGetComponent(out AnaEkranArayuzu ana) ? ana : null;
+
+        // ------------------------------------------------------------------ Kurulum
 
         protected override void Olustur()
         {
@@ -104,84 +146,106 @@ namespace CatRoyal.Sunum.Akis
                 UiSusu.ArkaPlan(transform, tema, 0.5f);
             }
 
+            KazancPaneliniKur(tema);
+            KayipPaneliniKur(tema);
+
             int kenar = Mathf.RoundToInt(tema.KenarBoslugu);
-            // İçerik, alttaki düğmelerin üstünde kalan alanda dikey ortalanır.
-            var sutun = ArayuzYapisi.Dikey(Icerik, "Sutun", tema.Aralik * 0.6f, new RectOffset(kenar * 2, kenar * 2, kenar * 2, 0), false);
-            UiAraclari.Doldur(sutun);
-            sutun.offsetMin = new Vector2(0f, 340f);
-            sutun.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-
-            _baslik = UiSusu.SeritBaslik(sutun, tema, "Baslik", 190f, 40f);
-
-            // Kral kedi: kazanınca sevinir, kaybedince üzülür; arkasında dönen ışık (yalnız kazanınca).
-            var kralYeri = new GameObject("KralAlani", typeof(RectTransform), typeof(LayoutElement)) { layer = 5 };
-            kralYeri.transform.SetParent(sutun, false);
-            var kralYerlesim = kralYeri.GetComponent<LayoutElement>();
-            kralYerlesim.minHeight = 640f;
-            kralYerlesim.preferredHeight = 640f;
-            var isik = UiAraclari.Ac("Isik", kralYeri.transform);
-            isik.anchorMin = isik.anchorMax = new Vector2(0.5f, 0.5f);
-            isik.sizeDelta = new Vector2(900f, 900f);
-            _isik = UiSusu.Simge(isik, tema, "efekt/parlama");
-            var kral = UiAraclari.Ac("Kral", kralYeri.transform);
-            _kral = kral.gameObject.AddComponent<Image>();
-            _kral.preserveAspect = true;
-            _kral.raycastTarget = false;
-            _kralAlani = kral;
-
-            _kalanHamle = ArayuzYapisi.Yazi(sutun, "KalanHamle", tema, tema.GovdeBoyutu, tema.Metin, true);
-            UiSusu.Kenarla(_kalanHamle, 0.2f);
-
-            // Ödül hapları: para ve yıldız, simgeleriyle.
-            var oduller = ArayuzYapisi.Yatay(sutun, "Oduller", 40f);
-            var odulYatay = oduller.GetComponent<HorizontalLayoutGroup>();
-            odulYatay.childForceExpandWidth = false;
-            var odulYeri = oduller.gameObject.AddComponent<LayoutElement>();
-            odulYeri.minHeight = 120f;
-            odulYeri.preferredHeight = 120f;
-            _para = OdulHapi(oduller, "Para", UiAnahtarlari.SimgePara, out _paraHapi);
-            _yildiz = OdulHapi(oduller, "Yildiz", UiAnahtarlari.SimgeYildiz, out _yildizHapi);
-
-            _sezon = ArayuzYapisi.Yazi(sutun, "SezonPuani", tema, tema.KucukBoyut, tema.Metin);
-            _haftalik = ArayuzYapisi.Yazi(sutun, "HaftalikPuani", tema, tema.KucukBoyut, tema.Metin);
-            _seri = ArayuzYapisi.Yazi(sutun, "Seri", tema, tema.GovdeBoyutu, tema.Vurgu, true);
-            UiSusu.Kenarla(_seri, 0.2f);
-            _aciklama = ArayuzYapisi.Yazi(sutun, "Aciklama", tema, tema.GovdeBoyutu, tema.Metin, true);
-            UiSusu.Kenarla(_aciklama, 0.2f);
-            _paraCan = ArayuzYapisi.Yazi(sutun, "ParaCan", tema, tema.KucukBoyut, tema.SolukMetin);
-            _ipucu = ArayuzYapisi.Yazi(sutun, "Ipucu", tema, tema.KucukBoyut, tema.Metin);
+            _ipucu = GostergeParcalari.Yazi(tema, "Ipucu", UiAraclari.Ac("Ipucu", Icerik), tema.GovdeBoyutu, tema.Metin);
+            _ipucu.rectTransform.anchorMin = Vector2.zero;
+            _ipucu.rectTransform.anchorMax = new Vector2(1f, 0f);
+            _ipucu.rectTransform.offsetMin = new Vector2(0f, kenar * 4f);
+            _ipucu.rectTransform.offsetMax = new Vector2(0f, (kenar * 4f) + 80f);
+            _ipucu.text = Metinler.Al("sonuc.dokun_atla");
             UiSusu.Kenarla(_ipucu, 0.2f);
 
-            // Düğmeler altta, üst sütundan ayrı.
-            var alt = ArayuzYapisi.Dikey(Icerik, "Alt", tema.Aralik * 0.6f, new RectOffset(kenar * 3, kenar * 3, 0, kenar * 2), true);
-            ArayuzYapisi.AltaYapistir(alt);
-            _birinci = ArayuzYapisi.Dugme(alt, "Birinci", tema, 160f, tema.BaslikBoyutu * 0.9f, BirinciTiklandi);
-            _ikinci = ArayuzYapisi.Dugme(alt, "Ikinci", tema, 120f, tema.GovdeBoyutu, IkinciTiklandi);
-            ArayuzYapisi.Metin(ArayuzYapisi.DugmeYazisi(_ikinci), Metinler.Al("sonuc.yeniden_oyna"));
+            _alt = ArayuzYapisi.Dikey(Icerik, "Alt", tema.Aralik * 0.6f, new RectOffset(kenar * 3, kenar * 3, 0, kenar * 2), true);
+            ArayuzYapisi.AltaYapistir(_alt);
+            _birinci = ArayuzYapisi.Dugme(_alt, "Birinci", tema, 160f, tema.BaslikBoyutu * 0.9f, BirinciTiklandi);
+            _ikinci = ArayuzYapisi.Dugme(_alt, "Ikinci", tema, 120f, tema.GovdeBoyutu, IkinciTiklandi);
+            ArayuzYapisi.DugmeYazisi(_ikinci).text = Metinler.Al("sonuc.yeniden_oyna");
             UiSusu.Boya(_ikinci, tema, DugmeTuru.Mavi);
+            ParlamaEfekti.Ekle(_birinci, tema);
+            _konfeti = ParcaYagmuru.KonfetiKur(Icerik);
         }
 
-        /// <summary>Simgeli ödül hapı; yazısını döndürür. Hap, yazısıyla birlikte görünür/gizlenir.</summary>
-        private TMP_Text OdulHapi(RectTransform satir, string ad, string simge, out GameObject hap)
+        /// <summary>Kazanma: üstünde sevinen kral, arkasında dönen ışık; panelde ödüller, ödül hatları ve seri.</summary>
+        private void KazancPaneliniKur(UiTema tema)
         {
-            var kok = new GameObject(ad + "Hapi", typeof(RectTransform), typeof(LayoutElement)) { layer = 5 };
-            kok.transform.SetParent(satir, false);
-            var yer = kok.GetComponent<LayoutElement>();
-            yer.minWidth = 320f;
-            yer.preferredWidth = 320f;
-            yer.minHeight = 110f;
-            yer.preferredHeight = 110f;
-            var alan = UiAraclari.Ac("Zemin", kok.transform);
-            alan.offsetMin = new Vector2(40f, 0f);
-            var yazi = UiSusu.Sayac(alan, Tema, simge, Tema.Vurgu);
+            var isik = UiAraclari.Ac("Isik", Icerik);
+            isik.anchorMin = isik.anchorMax = new Vector2(0.5f, 0.5f);
+            isik.sizeDelta = new Vector2(1080f, 1080f);
+            var isikResmi = isik.gameObject.AddComponent<Image>();
+            isikResmi.sprite = SunumDokulari.Isinlar;
+            isikResmi.raycastTarget = false;
+            _isik = isik;
+
+            var panel = Panel("KazancPaneli", tema, KralHali.Sevinc, out _kral, out _baslik);
+            _kazancPaneli = panel;
+
+            // Sayım sürerken hamle madalyonu ve para; bitince madalyonun yerini yıldız alır.
+            var oduller = _oduller = ArayuzYapisi.SimgeSatiri(panel, "Oduller", 184f);
+            oduller.GetComponent<HorizontalLayoutGroup>().spacing = 36f;
+            _hamle = ArayuzYapisi.HamleMadalyonu(oduller, tema, 184f);
+            _madalyon = oduller.GetChild(0).gameObject;
+            _para = OdulHapi(oduller, "Para", UiAnahtarlari.SimgePara, out _paraHapi);
+            _yildiz = OdulHapi(oduller, "Yildiz", UiAnahtarlari.SimgeYildiz, out _yildizHapi);
+            BelirmeEfekti.Ekle(_paraHapi.transform, 0.2f, 0.3f);
+            BelirmeEfekti.Ekle(_yildizHapi.transform, 0.05f, 0.3f);
+
+            _hatSatiri = ArayuzYapisi.Yatay(panel, "Hatlar", 48f);
+            _sezon = new HatGostergesi(_hatSatiri, "SezonHatti", tema, "hat.sezon");
+            _haftalik = new HatGostergesi(_hatSatiri, "HaftalikHat", tema, "hat.haftalik");
+            _seri = ArayuzYapisi.Yazi(panel, "Seri", tema, tema.GovdeBoyutu, tema.Vurgu, true);
+            UiSusu.Kenarla(_seri, 0.2f);
+        }
+
+        /// <summary>Kayıp: üstünde üzgün kral; panelde hedeflerden geriye kalan ve giden can.</summary>
+        private void KayipPaneliniKur(UiTema tema)
+        {
+            var panel = Panel("KayipPaneli", tema, KralHali.Uzgun, out _kayipKrali, out _kayipBasligi);
+            _kayipPaneli = panel;
+            var kutu = ArayuzYapisi.Dikey(panel, "Kalanlar", 10f, new RectOffset(20, 20, 18, 22), true);
+            var zemin = kutu.gameObject.AddComponent<Image>();
+            tema.Boya(zemin, UiAnahtarlari.IcKutu, new Color(0.05f, 0.02f, 0.10f, 0.45f));
+            zemin.raycastTarget = false;
+            var kalanBasligi = ArayuzYapisi.Yazi(kutu, "KalanBasligi", tema, tema.GovdeBoyutu, tema.Vurgu, true);
+            kalanBasligi.text = Metinler.Al("sonuc.kalan_hedefler");
+            UiSusu.Kenarla(kalanBasligi, 0.2f);
+            _kayipHedefleri = ArayuzYapisi.SimgeSatiri(kutu, "Hedefler", HedefSimgesi.Yukseklik);
+            _canKaybi = ArayuzYapisi.CanKaybi(panel, tema);
+            _aciklama = ArayuzYapisi.Yazi(panel, "Aciklama", tema, tema.GovdeBoyutu, tema.Metin);
+        }
+
+        private RectTransform Panel(string ad, UiTema tema, KralHali hal, out KralKarakteri kral, out TMP_Text baslik)
+        {
+            var panel = ArayuzYapisi.PencerePaneli(Icerik, tema);
+            panel.name = ad;
+            kral = ArayuzYapisi.PencereKrali(panel, tema, hal, true);
+            baslik = ArayuzYapisi.PencereBasligi(panel, tema);
+            BelirmeEfekti.Ekle(panel, 0.05f, 0.75f);
+            return panel;
+        }
+
+        /// <summary>Simgeli ödül hapı; yazısını döndürür.</summary>
+        private static TMP_Text OdulHapi(RectTransform satir, string ad, string simge, out GameObject hap)
+        {
+            var kutu = ArayuzYapisi.SimgeKutusu(satir, ad + "Hapi", 320f, 110f);
+            hap = kutu.gameObject;
+            var zemin = UiAraclari.Ac("Zemin", kutu);
+            zemin.offsetMin = new Vector2(40f, 0f);
+            var tema = UiTema.Varsayilan;
+            var yazi = UiSusu.Sayac(zemin, tema, simge, tema.Vurgu);
             yazi.name = ad;
-            hap = kok;
             return yazi;
         }
 
+        // ------------------------------------------------------------------ Akış
+
         protected override void Gosterildi()
         {
-            _gecen = 0f;
+            _gecen = -GosteriGecikmesi;
+            _hatDolumu = 0f;
+            _sayimVurgusu = 0f;
             _adimSuresi = VarsayilanAdimSuresi;
             var d = _koku != null ? _koku.Denetleyici : null;
             if (_koku != null && _koku.Veri != null && _koku.Veri.Parametreler.Var(AdimSuresiParametresi))
@@ -191,7 +255,7 @@ namespace CatRoyal.Sunum.Akis
 
             var sonuc = d?.Sonuc;
             var oturum = d?.Oturum;
-            if (sonuc == null || oturum == null)
+            if (sonuc == null || _koku.Oyuncu == null)
             {
                 Gorunum = SonucGorunumu.Yok;
             }
@@ -201,49 +265,107 @@ namespace CatRoyal.Sunum.Akis
             }
             else
             {
-                Gorunum = oturum.Durum == BolumDurumu.BastanBaslatilmali ? SonucGorunumu.BastanBaslatilacak : SonucGorunumu.Kaybedildi;
+                Gorunum = oturum != null && oturum.Durum == BolumDurumu.BastanBaslatilmali ? SonucGorunumu.BastanBaslatilacak : SonucGorunumu.Kaybedildi;
             }
 
+            bool kazanildi = Gorunum == SonucGorunumu.Kazanildi;
+            bool kaybedildi = Gorunum == SonucGorunumu.Kaybedildi;
+            _kurtarma = oturum?.Tehlike?.Tanim.Sahne;
+            _toplamHamle = kazanildi && !d.Odulsuz ? Mathf.Max(0, sonuc.KalanHamle) : 0;
+            _gosteriSuruyor = _toplamHamle > 0;
+
+            // Hamle kalmadıysa her şeyi OlasiHamleKalmadiPenceresi söyler; ekranın içeriği arkasında ikinci kez görünmez.
+            ArayuzYapisi.Goster(_kazancPaneli, kazanildi);
+            ArayuzYapisi.Goster(_isik, kazanildi);
+            ArayuzYapisi.Goster(_kayipPaneli, kaybedildi);
+            ArayuzYapisi.Goster(_alt, kazanildi || kaybedildi);
             if (Gorunum != SonucGorunumu.Yok)
             {
-                Sesler.Cal(Gorunum == SonucGorunumu.Kazanildi ? Sesler.Kazanma : Sesler.Kaybetme);
+                Sesler.Cal(kazanildi ? Sesler.Kazanma : Sesler.Kaybetme);
             }
 
-            _toplamHamle = Gorunum == SonucGorunumu.Kazanildi ? Mathf.Max(0, sonuc.KalanHamle) : 0;
-            _gosteriSuruyor = _toplamHamle > 0;
-            Yenile();
+            _konfeti.Temizle();
+            ArayuzYapisi.Metin(_baslik, Metinler.Al(
+                kazanildi && _kurtarma != null ? "kurtarma.kurtuldu" : kazanildi ? "sonuc.kazanildi" : kaybedildi ? "sonuc.kaybedildi" : "sonuc.hamle_yok"));
+            if (kazanildi)
+            {
+                _konfeti.Patlat();
+                _kral?.Sifirla(_kurtarma != null ? KralHali.Tesekkur : KralHali.Sevinc);
+                ArayuzYapisi.Goster(_hatSatiri, sonuc.SezonHatPuani > 0 || sonuc.HaftalikHatPuani > 0);
+                ArayuzYapisi.Metin(_yildiz, Metinler.Al("sonuc.yildiz", sonuc.Yildiz));
+                ArayuzYapisi.Metin(_seri, d.Odulsuz ? Metinler.Al(_kurtarma != null ? "sonuc.odulsuz" : "sonuc.tekrar") : Metinler.Al("sonuc.seri", _koku.Oyuncu.KazanmaSerisi));
+                ArayuzYapisi.Goster(_oduller, !d.Odulsuz);
+
+                // Ana ekran varsa kazançla oraya dönülür.
+                ArayuzYapisi.Metin(ArayuzYapisi.DugmeYazisi(_birinci), Metinler.Al(AnaEkran != null ? "sonuc.devam" : "sonuc.sonraki"));
+            }
+            else if (kaybedildi)
+            {
+                // Tehlike krala ulaştıysa ne olduğu yazar; kral sersemdir. Çıkıldıysa olağan kayıp ekranıdır.
+                bool yakalandi = _kurtarma != null && oturum.Durum == BolumDurumu.Kaybedildi;
+                _kayipKrali?.Sifirla(yakalandi ? KralHali.Sersem : KralHali.Uzgun);
+                ArayuzYapisi.Metin(_kayipBasligi, yakalandi ? KurtarmaBilgisi.Kayip(_kurtarma) : Metinler.Al("sonuc.kaybedildi"));
+                KalanHedefleriKur(d.Bolum, oturum?.Hedefler);
+                ArayuzYapisi.Goster(_canKaybi, sonuc.CanDustu);
+                ArayuzYapisi.Metin(_aciklama, Metinler.Al(
+                    yakalandi && d.Akis.TehlikeHizi < oturum.Tehlike.Hiz - 1e-6 ? "kurtarma.yavaslar" : sonuc.CanDustu ? "sonuc.can_gitti" : "sonuc.can_gitmedi"));
+                ArayuzYapisi.Metin(ArayuzYapisi.DugmeYazisi(_birinci), Metinler.Al("sonuc.yeniden_dene"));
+            }
+
+            KazanciCiz();
+            Yerlestir();
+        }
+
+        /// <summary>Her hedeften kalan adet; tamamlananlar onay işareti alır. Açılmayan ekranın hedefi bütünüyle kalmıştır.</summary>
+        private void KalanHedefleriKur(BolumVerisi bolum, HedefTakibi hedefler)
+        {
+            ArayuzYapisi.IcerigiTemizle(_kayipHedefleri);
+            if (bolum == null || hedefler == null)
+            {
+                return;
+            }
+
+            HedefGorseli.SimgeleriKur(_kayipHedefleri, Tema, bolum, ozet =>
+                ozet.Hedef.Ekran < hedefler.GecerliEkran ? 0
+                : ozet.Hedef.Ekran == hedefler.GecerliEkran ? hedefler.Kalan(ozet.Hedef.Tur)
+                : ozet.Adet);
         }
 
         private void Update()
         {
             if (_gosteriSuruyor)
             {
-                _gecen += Time.unscaledDeltaTime;
-                if (GecenAdim() >= _toplamHamle)
+                Say();
+            }
+            else if (Gorunum == SonucGorunumu.Kazanildi && _hatDolumu < 1f)
+            {
+                _hatDolumu += UiZaman.Delta / HatDolmaSuresi;
+                var sonuc = _koku.Denetleyici.Sonuc;
+                if (_hatDolumu >= 1f && (sonuc?.SezonHatti?.GecilenBasamak > 0 || sonuc?.HaftalikHat?.GecilenBasamak > 0))
                 {
-                    _gosteriSuruyor = false;
+                    Sesler.Cal(Sesler.OzelDogdu, 1.15f, 0.75f);
                 }
             }
 
-            Yenile();
-            Canlandir();
+            KazanciCiz();
+            Yerlestir();
         }
 
-        private void Canlandir()
+        /// <summary>Bir karelik sayım: her hamle paraya dönüşürken sayılar vurur, ses bir basamak incelir.</summary>
+        private void Say()
         {
-            if (_kralAlani == null)
+            int onceki = GecenAdim();
+            _gecen += UiZaman.Delta;
+            _sayimVurgusu = Mathf.MoveTowards(_sayimVurgusu, 0f, UiZaman.Delta / _adimSuresi);
+            int adim = GecenAdim();
+            if (adim >= _toplamHamle)
             {
-                return;
+                Atla();
             }
-
-            float t = Time.unscaledTime;
-            bool kazanildi = Gorunum == SonucGorunumu.Kazanildi;
-            _kralAlani.anchoredPosition = new Vector2(0f, kazanildi ? Mathf.Abs(Mathf.Sin(t * 3f)) * 26f : Mathf.Sin(t * 1.4f) * 6f);
-            if (_isik != null)
+            else if (adim > onceki)
             {
-                _isik.rectTransform.localRotation = Quaternion.Euler(0f, 0f, t * 18f);
-                float olcek = 1f + Mathf.Sin(t * 2f) * 0.05f;
-                _isik.rectTransform.localScale = new Vector3(olcek, olcek, 1f);
+                _sayimVurgusu = 1f;
+                Sesler.Cal(Sesler.Toplama, Mathf.Pow(2f, Mathf.Min(adim, 12) / 12f), 0.45f);
             }
         }
 
@@ -258,134 +380,81 @@ namespace CatRoyal.Sunum.Akis
             return false;
         }
 
-        /// <summary>Gösteriyi atlar: sayaçlar hemen son değerine gelir (GDD 7.6.2).</summary>
+        /// <summary>Gösteriyi bitirir ya da atlar: sayaçlar hemen son değerine gelir (GDD 7.6.2).</summary>
         public void Atla()
         {
             if (_gosteriSuruyor)
             {
                 _gosteriSuruyor = false;
                 _gecen = _toplamHamle * _adimSuresi;
-                Yenile();
+                _sayimVurgusu = 0f;
+                Sesler.Cal(Sesler.Para, 1f, 0.8f);
+                KazanciCiz();
             }
         }
 
-        private int GecenAdim() => Mathf.Min(_toplamHamle, Mathf.FloorToInt(_gecen / _adimSuresi));
+        private int GecenAdim() => Mathf.Clamp(Mathf.FloorToInt(_gecen / _adimSuresi), 0, _toplamHamle);
 
-        private void Yenile()
+        // ------------------------------------------------------------------ Çizim
+
+        /// <summary>
+        /// Artan hamle gösterisinin ve ödül hatlarının o anki hali: kalan hamle sıfıra inerken para ödülü sonuçtaki
+        /// değere çıkar; sayım bitince yıldız ve düğmeler gelir, hatlar dolar.
+        /// </summary>
+        private void KazanciCiz()
         {
-            if (_koku == null || _baslik == null)
-            {
-                return;
-            }
-
-            var tema = Tema;
-            var sonuc = _koku.Denetleyici?.Sonuc;
-            var oyuncu = _koku.Oyuncu;
-            bool dolu = Gorunum != SonucGorunumu.Yok && sonuc != null && oyuncu != null;
-            foreach (var yazi in new[] { _baslik, _kalanHamle, _para, _yildiz, _sezon, _haftalik, _seri, _aciklama, _paraCan, _ipucu })
-            {
-                ArayuzYapisi.Goster(yazi, dolu);
-            }
-
-            ArayuzYapisi.Goster(_birinci, dolu);
-            ArayuzYapisi.Goster(_ikinci, dolu && Gorunum == SonucGorunumu.Kazanildi);
-            if (!dolu)
-            {
-                return;
-            }
-
             bool kazanildi = Gorunum == SonucGorunumu.Kazanildi;
             bool bitti = !_gosteriSuruyor;
-
-            // Başlık ve renk: üç görünüm ilk bakışta ayrılır.
-            switch (Gorunum)
-            {
-                case SonucGorunumu.Kazanildi:
-                    ArayuzYapisi.Metin(_baslik, Metinler.Al("sonuc.kazanildi"));
-                    _baslik.color = tema.Metin;
-                    break;
-                case SonucGorunumu.BastanBaslatilacak:
-                    ArayuzYapisi.Metin(_baslik, Metinler.Al("sonuc.hamle_yok"));
-                    _baslik.color = tema.Metin;
-                    break;
-                default:
-                    ArayuzYapisi.Metin(_baslik, Metinler.Al("sonuc.kaybedildi"));
-                    _baslik.color = tema.Metin;
-                    break;
-            }
-
-            ArayuzYapisi.Goster(_kalanHamle, kazanildi);
-            ArayuzYapisi.Goster(_para, kazanildi);
-            ArayuzYapisi.Goster(_yildiz, kazanildi && bitti);
-            ArayuzYapisi.Goster(_sezon, kazanildi && bitti && sonuc.SezonHatPuani > 0);
-            ArayuzYapisi.Goster(_haftalik, kazanildi && bitti && sonuc.HaftalikHatPuani > 0);
-            ArayuzYapisi.Goster(_seri, kazanildi && bitti);
-            ArayuzYapisi.Goster(_aciklama, !kazanildi);
             ArayuzYapisi.Goster(_ipucu, _gosteriSuruyor);
             ArayuzYapisi.Goster(_birinci, bitti);
-            ArayuzYapisi.Goster(_ikinci, kazanildi && bitti);
+            ArayuzYapisi.Goster(_ikinci, kazanildi && bitti && _kurtarma == null && !KurtarmaMiniOyunu.Oynanir(_koku.Denetleyici.Tanim));
+            var sonuc = kazanildi ? _koku.Denetleyici.Sonuc : null;
+            if (sonuc == null)
+            {
+                return;
+            }
+
+            _madalyon.SetActive(!bitti);
+            _yildizHapi.SetActive(bitti);
+            int kalan = GosterilenKalanHamle;
+            float oran = _toplamHamle > 0 ? 1f - ((float)kalan / _toplamHamle) : 1f;
+            ArayuzYapisi.Metin(_hamle, kalan.ToString());
+            ArayuzYapisi.Metin(_para, Metinler.Al("sonuc.para", Mathf.RoundToInt(sonuc.Para * oran)));
+            float olcek = 1f + (0.24f * Mathf.Sin(_sayimVurgusu * Mathf.PI));
+            _hamle.rectTransform.localScale = _para.rectTransform.localScale = new Vector3(olcek, olcek, 1f);
+
+            float dolum = Mathf.SmoothStep(0f, 1f, _hatDolumu);
+            _sezon.KazanciCiz(sonuc.SezonHatti, dolum);
+            _haftalik.KazanciCiz(sonuc.HaftalikHat, dolum);
+        }
+
+        /// <summary>Kral ile paneli, alttaki düğmelerin üstünde kalan alanda birlikte ortalar; ışığı kralın arkasına koyar.</summary>
+        private void Yerlestir()
+        {
+            const float UstPay = 40f;
+            bool kazanildi = Gorunum == SonucGorunumu.Kazanildi;
+            var panel = kazanildi ? _kazancPaneli : _kayipPaneli;
+            float altPay = kazanildi ? 400f : 260f;
+            float ekran = Icerik.rect.height;
+            float bosluk = ekran - UstPay - altPay - KralBoyu - panel.rect.height;
+            float ust = UstPay + (Mathf.Max(0f, bosluk) * 0.5f) + KralBoyu;
+            var yer = new Vector2(0f, Mathf.Round((ekran * 0.5f) - ust - (panel.rect.height * 0.5f)));
+            if (panel.anchoredPosition != yer)
+            {
+                panel.anchoredPosition = yer;
+            }
 
             if (kazanildi)
             {
-                // Artan hamle gösterisi: kalan hamle sıfıra iner, para ödülü sonuçtaki değere çıkar.
-                float oran = _toplamHamle > 0 ? 1f - ((float)GosterilenKalanHamle / _toplamHamle) : 1f;
-                ArayuzYapisi.Metin(_kalanHamle, Metinler.Al("sonuc.kalan_hamle", GosterilenKalanHamle));
-                ArayuzYapisi.Metin(_para, Metinler.Al("sonuc.para", Mathf.RoundToInt(sonuc.Para * oran)));
-                ArayuzYapisi.Metin(_yildiz, Metinler.Al("sonuc.yildiz", sonuc.Yildiz));
-                ArayuzYapisi.Metin(_sezon, Metinler.Al("sonuc.sezon_puani", sonuc.SezonHatPuani));
-                ArayuzYapisi.Metin(_haftalik, Metinler.Al("sonuc.haftalik_puani", sonuc.HaftalikHatPuani));
-                ArayuzYapisi.Metin(_seri, Metinler.Al("sonuc.seri", oyuncu.KazanmaSerisi));
-                ArayuzYapisi.Metin(ArayuzYapisi.DugmeYazisi(_birinci), Metinler.Al("sonuc.sonraki"));
-            }
-            else if (Gorunum == SonucGorunumu.BastanBaslatilacak)
-            {
-                ArayuzYapisi.Metin(_aciklama, Metinler.Al("sonuc.bastan_aciklama"));
-                ArayuzYapisi.Metin(ArayuzYapisi.DugmeYazisi(_birinci), Metinler.Al("sonuc.bastan_baslat"));
-            }
-            else
-            {
-                ArayuzYapisi.Metin(_aciklama, Metinler.Al(sonuc.CanDustu ? "sonuc.can_gitti" : "sonuc.can_gitmedi"));
-                ArayuzYapisi.Metin(ArayuzYapisi.DugmeYazisi(_birinci), Metinler.Al("sonuc.yeniden_dene"));
-            }
-
-            ArayuzYapisi.Metin(_paraCan, ArayuzYapisi.ParaVeCan(oyuncu, _koku.Simdi));
-            ArayuzYapisi.Metin(_ipucu, Metinler.Al("sonuc.dokun_atla"));
-            Suslendir(tema);
-        }
-
-        /// <summary>Görünüme göre kral görseli, ışık ve ödül haplarının görünürlüğü.</summary>
-        private void Suslendir(UiTema tema)
-        {
-            bool kazanildi = Gorunum == SonucGorunumu.Kazanildi;
-            string anahtar = kazanildi ? UiAnahtarlari.KralMutlu
-                : Gorunum == SonucGorunumu.Kaybedildi ? UiAnahtarlari.KralUzgun : UiAnahtarlari.KralKedi;
-            var sprite = tema.Gorsel(anahtar) ?? tema.Gorsel(UiAnahtarlari.KralKedi);
-            if (_kral.sprite != sprite)
-            {
-                _kral.sprite = sprite;
-            }
-
-            _kral.enabled = sprite != null;
-            if (_isik != null && _isik.gameObject.activeSelf != kazanildi)
-            {
-                _isik.gameObject.SetActive(kazanildi);
-            }
-
-            _paraCan.gameObject.SetActive(false);
-            HapiEsitle(_paraHapi, _para);
-            HapiEsitle(_yildizHapi, _yildiz);
-            ArayuzYapisi.DugmeRengi(_birinci, tema.Dugme);
-        }
-
-        private static void HapiEsitle(GameObject hap, TMP_Text yazi)
-        {
-            // Yazının görünürlüğünü Yenile belirler; hap (zemini ve simgesiyle) ona uyar.
-            bool gorunur = yazi.gameObject.activeSelf;
-            if (hap.activeSelf != gorunur)
-            {
-                hap.SetActive(gorunur);
+                float t = Time.unscaledTime;
+                float olcek = 1f + (Mathf.Sin(t * 2f) * 0.05f);
+                _isik.anchoredPosition = yer + new Vector2(0f, (panel.rect.height * 0.5f) + (KralBoyu * 0.5f));
+                _isik.localRotation = Quaternion.Euler(0f, 0f, t * 18f);
+                _isik.localScale = new Vector3(olcek, olcek, 1f);
             }
         }
+
+        // ------------------------------------------------------------------ Düğmeler
 
         private void BirinciTiklandi()
         {
@@ -397,7 +466,10 @@ namespace CatRoyal.Sunum.Akis
 
             if (Gorunum == SonucGorunumu.Kazanildi)
             {
+                bool macera = d.MaceraTekrari;
+                AnaEkran?.DonusuHazirla();
                 d.SonrakiBolumeGec();
+                AnaEkran?.KazancliDon(macera);
             }
             else
             {
@@ -409,7 +481,7 @@ namespace CatRoyal.Sunum.Akis
         {
             if (Gorunum == SonucGorunumu.Kazanildi)
             {
-                _koku?.Denetleyici?.BolumuYinele();
+                _koku?.Denetleyici?.KazanilaniYenidenOyna();
             }
         }
     }

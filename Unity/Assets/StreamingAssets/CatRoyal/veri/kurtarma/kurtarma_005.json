@@ -1,0 +1,22 @@
+{
+  "kimlik": 5,
+  "surum": 1,
+  "genislik": 8,
+  "yukseklik": 8,
+  "tehlike": { "sahne": "pelikan", "sure": 24, "geriEslesme": 0.18, "geriOzel": 0.25 },
+  "renkler": 4,
+  "engeller": { "m": {"arketip": "dusen_kirilabilir", "hedefTuru": "mama"} },
+  "hucreler": [
+    "?    ?    ?    ?    ?    ?    ?    ?",
+    "?    ?    m:2  ?    ?    m:2  ?    ?",
+    "m:2  ?    ?    m:2  m:2  ?    ?    m:2",
+    "?    m:2  ?    ?    ?    ?    m:2  ?",
+    "?    ?    m:2  m:2  m:2  m:2  ?    ?",
+    "m:2  ?    ?    m:2  m:2  ?    ?    m:2",
+    "?    m:2  ?    ?    ?    ?    m:2  ?",
+    "?    ?    ?    ?    ?    ?    ?    ?"
+  ],
+  "hedefler": [
+    {"tur": "mama", "adet": 16}
+  ]
+}

@@ -69,7 +69,7 @@ MonoBehaviour:
   m_text: "D\xFC\u011Fme"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 89d8f51635d8e47aa96322f4c01cc779, type: 2}
-  m_sharedMaterial: {fileID: 1258854889041454436, guid: 89d8f51635d8e47aa96322f4c01cc779, type: 2}
+  m_sharedMaterial: {fileID: 7530797483498931051, guid: 89d8f51635d8e47aa96322f4c01cc779, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

@@ -1,6 +1,6 @@
-using System;
-using CatRoyal.Cekirdek.Meta;
 using CatRoyal.Sunum.Cati;
+using CatRoyal.Sunum.Karakter;
+using CatRoyal.Sunum.Oyun;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -124,7 +124,9 @@ namespace CatRoyal.Sunum.Akis
 
             yazi.fontSize = boyut;
             yazi.text = string.Empty;
-            UiSusu.Kenarla(yazi, 0.2f);
+            UiSusu.Kenarla(yazi, 0.24f);
+            // Yazı alt dudağın değil, kabarık yüzün ortasında durur.
+            yazi.margin = new Vector4(0f, 0f, 0f, yukseklik * 0.09f);
 
             var dugme = nesne.GetComponent<Button>();
             // Pasif düğme rengini görselden alır (gri çeşit); prefabın pasif tonu yalnız hafifçe karartır.
@@ -174,32 +176,80 @@ namespace CatRoyal.Sunum.Akis
             return rt;
         }
 
-        /// <summary>Pencere panelinin kurdeleli başlığı (panelin ilk öğesi olarak çağrılır).</summary>
-        public static TMP_Text PencereBasligi(Transform panel, UiTema tema) => UiSusu.SeritBaslik(panel, tema, "Baslik", 150f);
-
-        /// <summary>Para, can ve yıldız satırı (bölüm öncesi ve sonuç ekranı).</summary>
-        public static string ParaVeCan(Oyuncu oyuncu, DateTime simdi)
+        /// <summary>Pencerede yan yana ortalanan, kendi boylarını koruyan simgelerin satırı (ödül, kayıp).</summary>
+        public static RectTransform SimgeSatiri(Transform panel, string ad, float yukseklik)
         {
-            var can = oyuncu.Can;
-            string canMetni = can.SinirsizAktif(simdi)
-                ? Metinler.Al("can.sinirsiz")
-                : Metinler.Al("can.oran", can.Mevcut(simdi), can.Azami);
-            var kalan = can.SonrakiCanaKalan(simdi);
-            if (kalan.HasValue && !can.SinirsizAktif(simdi))
-            {
-                canMetni += Metinler.Al("can.sonraki", (int)kalan.Value.TotalMinutes, kalan.Value.Seconds);
-            }
-
-            return Metinler.Al("ust.para_can", oyuncu.Cuzdan.Bakiye, canMetni, oyuncu.Yildiz);
+            var satir = Yatay(panel, ad, 20f);
+            var grup = satir.GetComponent<HorizontalLayoutGroup>();
+            grup.childControlWidth = false;
+            grup.childControlHeight = false;
+            grup.childForceExpandWidth = false;
+            var yer = satir.gameObject.AddComponent<LayoutElement>();
+            yer.minHeight = yukseklik;
+            yer.preferredHeight = yukseklik;
+            return satir;
         }
 
-        public static string HatMetni(string anahtar, OdulHatti hat) =>
-            Metinler.Al(
-                anahtar,
-                hat.Basamak,
-                hat.BasamakSayisi,
-                hat.BasamakPuani,
-                hat.SiradakiHedef?.ToString() ?? Metinler.Al("hat.hazne"));
+        /// <summary><see cref="SimgeSatiri"/> içinde sabit boylu kutu.</summary>
+        public static RectTransform SimgeKutusu(RectTransform satir, string ad, float en, float boy)
+        {
+            var kutu = UiAraclari.Ac(ad, satir);
+            kutu.anchorMin = kutu.anchorMax = new Vector2(0.5f, 0.5f);
+            kutu.sizeDelta = new Vector2(en, boy);
+            return kutu;
+        }
+
+        /// <summary>Oyun göstergesindekiyle aynı hamle madalyonu, <see cref="SimgeSatiri"/> içinde; sayısını döndürür.</summary>
+        public static TMP_Text HamleMadalyonu(RectTransform satir, UiTema tema, float boy)
+        {
+            const float Boy = GostergeParcalari.MadalyonBoyu;
+            var alan = UiAraclari.Ac("Alan", SimgeKutusu(satir, "Madalyon", boy, boy));
+            alan.anchorMin = alan.anchorMax = new Vector2(0.5f, 0.5f);
+            alan.sizeDelta = new Vector2(Boy, Boy);
+            alan.localScale = new Vector3(boy / Boy, boy / Boy, 1f);
+            var madalyon = alan.gameObject.AddComponent<Image>();
+            tema.Boya(madalyon, UiAnahtarlari.Madalyon, tema.Arkaplan);
+            madalyon.raycastTarget = false;
+            GostergeParcalari.MadalyonEtiketi(madalyon, tema, "HamleEtiketi", Metinler.Al("oyun.hamle_etiketi"));
+            return GostergeParcalari.MadalyonSayisi(madalyon, tema, "Hamle");
+        }
+
+        /// <summary>Vazgeçmenin bedeli: büyük kalp ve köşesinde "-1".</summary>
+        public static RectTransform CanKaybi(Transform panel, UiTema tema)
+        {
+            var satir = SimgeSatiri(panel, "CanKaybi", 156f);
+            var kalp = SimgeKutusu(satir, "Kalp", 156f, 156f);
+            UiSusu.Simge(kalp, tema, UiAnahtarlari.SimgeKalp);
+            var alan = UiAraclari.Ac("Adet", kalp);
+            alan.anchorMin = new Vector2(0.5f, -0.04f);
+            alan.anchorMax = new Vector2(1.2f, 0.46f);
+            var yazi = GostergeParcalari.Yazi(tema, "Adet", alan, tema.BaslikBoyutu * 1.2f, tema.Metin);
+            yazi.fontStyle = FontStyles.Bold;
+            yazi.text = Metinler.Al("can.kayip");
+            UiSusu.Kenarla(yazi, 0.3f);
+            return satir;
+        }
+
+        /// <summary>Panelin üst kenarından bakan kral; panelin düzenine girmez. Görseli yoksa null.</summary>
+        public static KralKarakteri PencereKrali(RectTransform panel, UiTema tema, KralHali hal, bool dokunulur = false)
+        {
+            var alan = UiAraclari.Ac("Kral", panel);
+            alan.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            alan.anchorMin = alan.anchorMax = new Vector2(0.5f, 1f);
+            alan.pivot = new Vector2(0.5f, 0f);
+            alan.sizeDelta = new Vector2(520f, 520f);
+            alan.anchoredPosition = new Vector2(0f, -22f); // pençeler çerçevenin altın kenarına basar
+            var kral = KralKarakteri.Kur(alan, tema, dokunulur);
+            if (kral != null)
+            {
+                kral.TemelHal = hal;
+            }
+
+            return kral;
+        }
+
+        /// <summary>Pencere panelinin kurdeleli başlığı (panelin ilk öğesi olarak çağrılır).</summary>
+        public static TMP_Text PencereBasligi(Transform panel, UiTema tema) => UiSusu.SeritBaslik(panel, tema, "Baslik", 150f);
 
         public static void Metin(TMP_Text yazi, string metin)
         {

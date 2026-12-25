@@ -670,7 +670,7 @@ Her engel tanımı şu alanları taşır. Kod, engel davranışını yalnızca b
 |---|---|---|
 | 7.1.1 | Her bölümün bir hedef listesi vardır. Her hedefin bir türü, bir adedi ve çok ekranlı bölümlerde bir ekran numarası vardır (8.10). | yüksek |
 | 7.1.2 | Hedef türleri: (a) belirli bir engeli kırmak ya da katmanını temizlemek, (b) aşağı inen toplanabilirleri toplamak, (c) belirli bir renkten taş toplamak, (d) "tahtadaki hepsi": adet 0 yazılırsa o türün tahtadaki bütün örnekleri hedeftir. Renk hedefleri seyrek kullanılır; hedeflerin büyük çoğunluğu engel ve toplama hedefidir (8.4). | yüksek |
-| 7.1.3 | Hedef sayacı merkezi bir yerden değil, toplanan her öğenin kendi davranışından düşer: öğe kırıldığında, toplanma animasyonu bittiğinde ya da patladığı anda. | yüksek |
+| 7.1.3 | Hedef sayacı merkezi bir yerden değil, toplanan her öğenin kendi davranışından düşer: öğe kırıldığında, toplanma animasyonu bittiğinde ya da patladığı anda. Renk küresi kombinasyonunda özel taşa dönüşen taş da dönüştüğü anda sayılır. | yüksek |
 | 7.1.4 | Hedef sayacı 0'ın altına inmez. Hedefi tamamlanmış bir türün kalan örnekleri yine kırılabilir. | düşük |
 | 7.1.5 | Hedef öğesi kırılan ya da toplanan öğe, ekrandaki hedef simgesine doğru uçar (görsel). | orta |
 
@@ -855,7 +855,7 @@ Bölüm dosyası şu bilgileri taşır. Biçim ve alan adları projenin kendi ka
 |---|---|---|
 | 9.1.1 | Oyuncunun en fazla parametre: azami_can kadar canı olur. Sezon ödül hattında premium hat sahibi olan oyuncunun azami canı daha yüksektir (parametre: azami_can_premium). | yüksek |
 | 9.1.2 | Bölüme girmek için en az bir can gerekir. Can yoksa bölüm başlatılamaz ve yeniden başlatılamaz. | yüksek |
-| 9.1.3 | Kaybedilen bölüm bir can düşürür. Başlamış bir bölümden çıkmak da kayıp sayılır. | yüksek (kayıp), düşük (çıkış) |
+| 9.1.3 | Kaybedilen bölüm bir can düşürür. Başlamış bir bölümden çıkmak da kayıp sayılır. Kazanılmış bölümün gösterisi sürerken uygulama kapanırsa sonuç yine galibiyettir. | yüksek (kayıp), düşük (çıkış) |
 | 9.1.4 | Can tam değilse zamanla birer birer dolar (parametre: can_dolum_suresi_dk). Ekranda bir sonraki cana kalan süre gösterilir. | yüksek |
 | 9.1.5 | Can sayısı ayrıca saklanmaz. Saklanan değer "canların tamamen dolacağı an"dır. Mevcut can bu andan ve dolum süresinden hesaplanır. Cihaz saati geri alınırsa değer düzeltilir. | orta |
 | 9.1.6 | Can bitince oyuncunun seçenekleri: beklemek, can dolum teklifini almak (parametre: can_dolum_teklifi_fiyati), reklam izlemek (9.13), takımından can istemek (10.7), gelen kutusundaki hediye canları toplamak. | yüksek |
@@ -1124,13 +1124,20 @@ Olayların sunucuya bağlı kısımları (takvim, grup eşleştirme, sıralama, 
 | No | Kural | Güven |
 |---|---|---|
 | 10.2.1 | Belirli ilerleme bölümlerine bir kurtarma bölümü bağlanır. Oyuncu o bölüme gelince normal bölüm yerine kurtarma bölümü yüklenir. Eşleme tablosu "ilerleme bölümü → (kurtarma bölümü numarası, tema)" biçimindedir ve uygulama içinde sabittir. | yüksek |
-| 10.2.2 | **Ritim:** ilk kurtarma bölümü erken gelir (parametre: kurtarma_ilk_bolum). Erken dönemde birkaç on bölümde bir gelir (parametre: kurtarma_araligi_erken). Daha sonra seyrek ve düzenli aralıklarla, her bloğun aynı sıradaki bölümünde gelir (parametre: kurtarma_araligi_gec, kurtarma_gec_donem_baslangici). | yüksek (desen) |
+| 10.2.2 | **Ritim:** ilk kurtarma bölümü çok erken gelir (parametre: kurtarma_ilk_bolum = 6). Erken dönemde her 6 bölümde bir (parametre: kurtarma_araligi_erken), 60. bölümden sonra her 12 bölümde bir gelir (parametre: kurtarma_araligi_gec, kurtarma_gec_donem_baslangici). Bölümler: 6, 12, 18, …, 54, 60, 72, 84, … Rakiplerden bilerek daha sıktır. | yüksek (desen), kendi tasarımın (sıklık) |
 | 10.2.3 | Temalar sırayla döner. Bir ana tema kurtarma bölümlerinin parametre: kurtarma_ana_tema_payi kadarında kullanılır; diğer temalar sabit bir döngüde sırayla gelir. Tema listesi ve görselleri kendi tasarımın (parametre: kurtarma_tema_sayisi). | yüksek (dönüşüm deseni), kendi tasarımın (temalar) |
 | 10.2.4 | Kurtarma bölümü kazanılınca para verilir (parametre: kurtarma_kazanma_parasi) ve normal ilerleme devam eder. | yüksek |
 | 10.2.5 | Her temanın kendi sahnesi, geçiş efekti ve müziği vardır. Gerekli tema paketi indirilmemişse bir yedek bölüm kullanılır. | yüksek |
 | 10.2.6 | Bir deney grubunda ilk kurtarma bölümleri en baştaki bölümlere çekilir. | orta |
 | 10.2.7 | Bazı kurtarma bölümleri fırlat-birleştir mini oyununa bağlanabilir (10.8). | orta |
-| 10.2.8 | Kurtarma bölümünde tek hedef vardır (ana karakteri kurtarmak). Başarısızlıkta can düşmez. | düşük |
+| 10.2.8 | Kurtarma bölümünde tek hedef vardır (ana karakteri kurtarmak). Başarısızlıkta can düşmez, galibiyet serisi bozulmaz; canı olmayan oyuncu da girebilir. | düşük |
+| 10.2.9 | **Tehlike:** kurtarma bölümünde hamle sınırı yoktur, onun yerine krala yaklaşan bir tehlike vardır (0 uzakta, 1 krala ulaştı). Bölüm yalnız hedefle kazanılır; tehlike 1'e ulaşırsa kaybedilir. Süresi ve sahnesi bölüm dosyasındadır (`tehlike`). | kendi tasarımın |
+| 10.2.10 | **Saat:** tehlike yalnız oyuncu hamle yapabilirken ilerler. Patlama, düşme, uçuş ve karıştırma animasyonlarında, açık pencerede, giriş filminde ve uygulama arka plandayken durur. İlk hamleye ya da başlama payının (parametre: kurtarma_baslama_payi) sonuna kadar kıpırdamaz. | kendi tasarımın |
+| 10.2.11 | **Geri itme:** patlayan her eşleşme grubu tehlikenin geldiği yolun %18'ini, etkinleşen her özel taş (zincirle çalışan küre de) %25'ini geri alır; kombinasyon iki özel taş sayılır, kaskadlar da sayılır. Pay yol oranı olduğu için tehlike krala yaklaştıkça eşleşme daha çok geri iter. | kendi tasarımın |
+| 10.2.12 | **Öncelik:** kazanma her zaman kaybetmeden önce bakılır. Süren bir hamle hedefi tamamlayacaksa o sırada kaybedilemez. | kendi tasarımın |
+| 10.2.13 | **Yardım:** her kayıptan sonra tehlike %15 yavaşlar (parametre: kurtarma_yardim_payi), en çok 0,4 katına iner (parametre: kurtarma_asgari_hiz). Kazanınca biter. | kendi tasarımın |
+| 10.2.14 | **Tekrar:** aynı sahne her yeniden geldiğinde tehlike %10 hızlanır (parametre: kurtarma_tekrar_hizlanma), en çok 1,3 katına çıkar (parametre: kurtarma_azami_hiz). | kendi tasarımın |
+| 10.2.15 | Tehlikeli bölümde araç, takviye, dolum göstergesi, ek hamle teklifi ve mağaza yoktur; hiçbiri harcanmaz. | kendi tasarımın |
 
 **Durumlar:** normal akış → (bölüme kurtarma bölümü bağlı) kurtarma bölümü → (paket yok) paket bekleniyor → (paket indi) kurtarma bölümü ya da (yedek kullanıldı) yedek bölüm → (kazanıldı, para) normal akış. Kayıpta aynı kurtarma bölümü tekrarlanır.
 
@@ -1293,7 +1300,7 @@ Bu kuralların hepsi bir bayrakla değiştirilebilir (0.3). Doğrulama sütunu, 
 | 11.2.19 | Seri takviyesinin içeriği. | 9.3.9 | Her kademe bir çizgi taşı ekler; kayıpta sıfırlanır. | düşük |
 | 11.2.20 | Yarışmalı bölümlerde hamleye eklenen değerin formülü ve beceri eşikleri. | 9.11.2, 9.11.3 | Parametre dosyasındaki öneri. | düşük |
 | 11.2.21 | Risk basamaklarınde son hak gidince haklar yeniden dolar mı? | 10.5.4 | Dolar. | düşük |
-| 11.2.22 | Kurtarma bölümünde kayıp can düşürür mü, hedef yapısı nedir? | 10.2.8 | Can düşmez; tek hedef. | düşük |
+| 11.2.22 | Kurtarma bölümünde kayıp can düşürür mü, hedef yapısı nedir? | 10.2.8–10.2.15 | Can düşmez; tek hedef; hamle sınırı yerine krala yaklaşan tehlike. | kendi tasarımın |
 | 11.2.23 | Hız yarışında puan nasıl hesaplanır, kalan hamle puana etki eder mi? | 10.1.4, 10.1.6 | Kazanım başına sabit puan; kalan hamle yalnız eşitlik bozar. | düşük |
 | 11.2.24 | Yedek hamle hakkının tetiklenme eşiği ve verdiği hamle. | 3.8.2 | Parametre dosyasındaki öneri. | düşük |
 | 11.2.25 | Özel taşın renk eşleşmesine girmediği. | 2.2.3 | Girmez. | orta |

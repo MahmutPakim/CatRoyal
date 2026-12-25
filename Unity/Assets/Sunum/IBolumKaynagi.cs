@@ -11,9 +11,8 @@ namespace CatRoyal.Sunum
     /// Oyuncunun oynayacağı sıradaki bölümün nereden geldiğini saklar (S1-12). <see cref="BolumDenetleyici"/> ve
     /// ekranlar bölümü yalnız bu arayüzden öğrenir; bölüm dosyalarını, paketleri ya da kurtarma takvimini bilmezler.
     ///
-    /// Şimdiki uygulama <see cref="DosyaSirasiBolumKaynagi"/>: bölüm dosyalarını ada göre sırayla verir. Gerçek
-    /// uygulama (paketler, oyuncunun ilerlemesi, kurtarma akışı) bu arayüzün arkasına yazılır ve
-    /// <see cref="OyunKoku.BolumKaynagi"/> olarak bağlanır.
+    /// Uygulamaları: bölüm paketleriyle <see cref="Icerik.PaketBolumKaynagi"/>, paket yokken yerleşik dosyalarla
+    /// <see cref="YerlesikBolumKaynagi"/>. Kök <see cref="OyunKoku.BolumKaynagi"/> olarak bağlar.
     /// </summary>
     public interface IBolumKaynagi
     {
@@ -24,9 +23,12 @@ namespace CatRoyal.Sunum
         /// </summary>
         BolumTanimi SiradakiBolum();
 
+        /// <summary>Verilen ilerleme bölümünün tanımı (kazanılan bölümü yeniden oynamak için).</summary>
+        BolumTanimi Tanimla(int numara);
+
         /// <summary>
-        /// Kazanılan bölümden sonra "sonraki bölüm" istendi. Sıra oyuncunun ilerlemesinden çıkıyorsa (gerçek
-        /// uygulama) yapılacak bir şey olmayabilir; dosya sırasında bir sonraki dosyaya geçilir.
+        /// Kazanılan bölümden sonra "sonraki bölüm" istendi. Sıra oyuncunun ilerlemesinden çıkar ve kazanınca zaten
+        /// artmıştır; yalnız geliştirici seçimi bir ilerler.
         /// </summary>
         void Ilerle();
 

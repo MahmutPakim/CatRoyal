@@ -102,6 +102,9 @@ namespace CatRoyal.Cekirdek.Tasarim
         /// <summary>Renk hedefli bölümlerin paketteki en yüksek payı ("renk hedefleri seyrektir", GDD 8.4.3).</summary>
         public const double RenkHedefiAzamiPayi = 0.25;
 
+        /// <summary>Bir eşleşmenin tehlikeden en fazla geri alabileceği yol payı (GDD 10.2.11).</summary>
+        public const double AzamiGeriEslesme = 0.3;
+
         // ------------------------------------------------------------------ Ölçüler
 
         public static BolumOlculeri Olc(BolumVerisi veri)
@@ -171,24 +174,7 @@ namespace CatRoyal.Cekirdek.Tasarim
                 .Select(engel => engel!);
 
         /// <summary>Hedefin ekranında, tahtaya önceden yerleşik öğe sayısı (HedefTakibi ile aynı sayım).</summary>
-        private static int TahtadakiAdet(BolumVerisi veri, Hedef hedef)
-        {
-            var ekran = veri.Ekranlar[hedef.Ekran - 1];
-            int adet = 0;
-            for (int s = ekran.IlkSatir - 1; s < ekran.SonSatir; s++)
-            {
-                for (int t = 0; t < veri.Genislik; t++)
-                {
-                    var icerik = BolumKurucu.IcerikCoz(veri, veri.Hucreler[s][t], "hücre");
-                    if (icerik.Oynanmayan) continue;
-                    if (icerik.Engel?.HedefTuru == hedef.Tur) adet++;
-                    if (icerik.Renk.HasValue && Hedef.RenkTuru(icerik.Renk.Value) == hedef.Tur) adet++;
-                    adet += Katmanlar(veri, s, t).Count(k => k.Tanim.HedefTuru == hedef.Tur);
-                }
-            }
-
-            return adet;
-        }
+        private static int TahtadakiAdet(BolumVerisi veri, Hedef hedef) => HedefOzeti.Ogeler(veri, hedef).Count();
 
         private static bool RenkHedefi(Hedef hedef) => hedef.Tur.StartsWith("renk:", StringComparison.Ordinal);
 
@@ -243,6 +229,7 @@ namespace CatRoyal.Cekirdek.Tasarim
             }
 
             HedefleriDenetle(veri, rol, Hata);
+            TehlikeyiDenetle(veri, rol, Hata);
 
             // 8.7.2: bonus bölümleri zorluk eğrisinin dışındadır; hamle bandı ve engel karışımı onlara uygulanmaz.
             if (rol != BolumRolu.Bonus)
@@ -250,7 +237,11 @@ namespace CatRoyal.Cekirdek.Tasarim
                 // 8.3.1, 8.3.2: hamle dar bir banttadır ve tabanın altına inmez.
                 int ust = p.TamSayi(TasarimParametreAdlari.HamleBandiUst);
                 int taban = Math.Min(p.TamSayi(TasarimParametreAdlari.HamleBandiAlt), p.TamSayi(TasarimParametreAdlari.AsgariHamle));
-                if (veri.Hamle > ust)
+                if (veri.Tehlike != null)
+                {
+                    // 10.2.9: tehlikeli kurtarma bölümünde hamle sınırı yoktur; bant uygulanmaz.
+                }
+                else if (veri.Hamle > ust)
                 {
                     Hata("8.3.1", $"hamle {veri.Hamle}; bandın üst ucu {ust}.");
                 }
@@ -290,6 +281,36 @@ namespace CatRoyal.Cekirdek.Tasarim
             }
 
             return sorunlar;
+        }
+
+        /// <summary>GDD 10.2.9: tehlike yalnız kurtarma bölümündedir, bilinen bir sahneyi kullanır ve tek ekranlıdır.</summary>
+        private static void TehlikeyiDenetle(BolumVerisi veri, BolumRolu rol, Action<string, string> hata)
+        {
+            if (veri.Tehlike == null)
+            {
+                return;
+            }
+
+            if (rol != BolumRolu.Kurtarma)
+            {
+                hata("10.2.9", "tehlike yalnız kurtarma bölümünde kullanılır; olağan bölümün sınırı hamledir.");
+            }
+
+            if (!KurtarmaSahneleri.Adlar.Contains(veri.Tehlike.Sahne))
+            {
+                hata("10.2.9", $"'{veri.Tehlike.Sahne}' adlı kurtarma sahnesi yok; sahneler: {string.Join(", ", KurtarmaSahneleri.Adlar)}.");
+            }
+
+            if (veri.CokEkranli)
+            {
+                hata("10.2.9", "tehlikeli bölüm tek ekranlı olmalı; ekran geçişi sırasında tehlike durur ve sahne kopar.");
+            }
+
+            // Bir hamle kaskadlarla ortalama üç grup patlatır; pay bundan büyükse tehlike görünmeden geri döner.
+            if (veri.Tehlike.GeriEslesme > AzamiGeriEslesme)
+            {
+                hata("10.2.11", $"bir eşleşme tehlikenin yolunun {veri.Tehlike.GeriEslesme:0.##} payını geri alıyor; en fazla {AzamiGeriEslesme:0.##} olmalı.");
+            }
         }
 
         private static void HedefleriDenetle(BolumVerisi veri, BolumRolu rol, Action<string, string> hata)

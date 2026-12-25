@@ -1,0 +1,22 @@
+{
+  "kimlik": 3,
+  "surum": 1,
+  "genislik": 8,
+  "yukseklik": 8,
+  "tehlike": { "sahne": "darphane", "sure": 27, "geriEslesme": 0.18, "geriOzel": 0.25 },
+  "renkler": 4,
+  "engeller": { "kb": {"arketip": "katmanli_blok", "hedefTuru": "kasa"} },
+  "hucreler": [
+    "?    ?    ?    ?    ?    ?    ?    ?",
+    "?    ?    ?    ?    ?    ?    ?    ?",
+    "?    ?    ?    ?    ?    ?    ?    ?",
+    "?    ?    ?    ?    ?    ?    ?    ?",
+    "?    ?    ?    ?    ?    ?    ?    ?",
+    "?    ?    kb:1 kb:1 kb:1 kb:1 ?    ?",
+    "?    kb:1 kb:2 kb:2 kb:2 kb:2 kb:1 ?",
+    "kb:1 kb:2 kb:2 kb:2 kb:2 kb:2 kb:2 kb:1"
+  ],
+  "hedefler": [
+    {"tur": "kasa", "adet": 0}
+  ]
+}

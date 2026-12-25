@@ -65,7 +65,7 @@ namespace CatRoyal.Sunum.Testler.Oyun
             Assert.That(_ekran.BolumMetni, Is.EqualTo(Metinler.Al("bolum.baslik", Denetleyici.Tanim.Numara)));
             Assert.That(_ekran.HamleMetni, Is.EqualTo(oturum.KalanHamle.ToString()));
             Assert.That(_ekran.ParaMetni, Is.EqualTo(Metinler.Al("oyun.para", _koku.Oyuncu.Cuzdan.Bakiye)));
-            Assert.That(_ekran.CanMetni, Does.StartWith(Metinler.Al("oyun.can", string.Empty)));
+            Assert.That(_ekran.CanMetni, Is.EqualTo(_koku.Oyuncu.Can.Mevcut(_koku.Simdi).ToString()));
             Assert.That(_ekran.DolumGorunur, Is.EqualTo(oturum.DolumGostergesiAcik));
             Assert.That(_ekran.Simgeler.Select(s => s.Tur), Is.EqualTo(oturum.Hedefler.Turler));
             foreach (var simge in _ekran.Simgeler)

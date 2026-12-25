@@ -203,6 +203,10 @@ namespace CatRoyal.Sunum.Oyun
                     KaynakBildir(Hedef.RenkTuru(tas.Tas.Renk), tas.Konum);
                     return null;
 
+                case TasDonustu donusen when donusen.EskiTas != null && donusen.EskiTas.Tur == TasTuru.Normal:
+                    KaynakBildir(Hedef.RenkTuru(donusen.EskiTas.Renk), donusen.Konum);
+                    return null;
+
                 case EngelHasarAldi engel when engel.Kirildi:
                     KaynakBildir(engel.Engel.Engel?.HedefTuru, engel.Konum);
                     return null;

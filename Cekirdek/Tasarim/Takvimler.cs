@@ -41,6 +41,10 @@ namespace CatRoyal.Cekirdek.Tasarim
         public const string KurtarmaTemaSayisi = "kurtarma_tema_sayisi";
         public const string KurtarmaAnaTemaPayi = "kurtarma_ana_tema_payi";
         public const string KurtarmaKazanmaParasi = "kurtarma_kazanma_parasi";
+        public const string KurtarmaYardimPayi = "kurtarma_yardim_payi";
+        public const string KurtarmaAsgariHiz = "kurtarma_asgari_hiz";
+        public const string KurtarmaTekrarHizlanma = "kurtarma_tekrar_hizlanma";
+        public const string KurtarmaAzamiHiz = "kurtarma_azami_hiz";
     }
 
     /// <summary>
@@ -101,11 +105,12 @@ namespace CatRoyal.Cekirdek.Tasarim
     /// <summary>Bir ilerleme bölümüne bağlı kurtarma bölümü (GDD 10.2.1).</summary>
     public sealed class KurtarmaEslemesi
     {
-        public KurtarmaEslemesi(int ilerlemeBolumu, int kurtarmaNo, int tema)
+        public KurtarmaEslemesi(int ilerlemeBolumu, int kurtarmaNo, int tema, int tekrar = 0)
         {
             IlerlemeBolumu = ilerlemeBolumu;
             KurtarmaNo = kurtarmaNo;
             Tema = tema;
+            Tekrar = tekrar;
         }
 
         /// <summary>Oyuncu bu bölüme gelince normal bölüm yerine kurtarma bölümü yüklenir.</summary>
@@ -118,6 +123,9 @@ namespace CatRoyal.Cekirdek.Tasarim
         public int Tema { get; }
 
         public bool AnaTema => Tema == KurtarmaTakvimi.AnaTema;
+
+        /// <summary>Bu temanın daha önce kaç kez geldiği (0 tabanlı); tekrar dönen sahne hızlanır (GDD 10.2.14).</summary>
+        public int Tekrar { get; }
     }
 
     /// <summary>
@@ -178,15 +186,21 @@ namespace CatRoyal.Cekirdek.Tasarim
         /// <summary>Verilen ilerleme bölümüne kadar (dahil) eşlemeler, artan sırayla.</summary>
         public IEnumerable<KurtarmaEslemesi> Eslemeler(int sonBolum)
         {
+            int olagan = _ilk;
+            var gelis = new Dictionary<int, int>();
             for (int i = 0; ; i++)
             {
-                int bolum = i < _oneCekilen.Count ? _oneCekilen[i] : OlaganBolum(i);
+                int bolum = i < _oneCekilen.Count ? _oneCekilen[i] : olagan;
                 if (bolum > sonBolum)
                 {
                     yield break;
                 }
 
-                yield return new KurtarmaEslemesi(bolum, i + 1, Tema(i));
+                int tema = Tema(i);
+                gelis.TryGetValue(tema, out int tekrar);
+                gelis[tema] = tekrar + 1;
+                yield return new KurtarmaEslemesi(bolum, i + 1, tema, tekrar);
+                olagan = Sonraki(olagan);
             }
         }
 
@@ -194,28 +208,32 @@ namespace CatRoyal.Cekirdek.Tasarim
         public KurtarmaEslemesi? Bagli(int ilerlemeBolumu) =>
             Eslemeler(ilerlemeBolumu).FirstOrDefault(e => e.IlerlemeBolumu == ilerlemeBolumu);
 
+        /// <summary>Verilen ilerleme bölümündeki ya da ondan sonraki ilk kurtarma bölümü (ana ekrandaki "kurtarmaya N bölüm").</summary>
+        public KurtarmaEslemesi Siradaki(int ilerlemeBolumu) =>
+            Eslemeler(int.MaxValue).First(e => e.IlerlemeBolumu >= ilerlemeBolumu);
+
         /// <summary>0 tabanlı sıradaki kurtarma bölümünün olağan ritimdeki ilerleme bölümü.</summary>
         private int OlaganBolum(int sira)
         {
             int bolum = _ilk;
             for (int i = 0; i < sira; i++)
             {
-                if (bolum + _erkenAralik < _gecBaslangic)
-                {
-                    bolum += _erkenAralik;
-                }
-                else if (bolum < _gecBaslangic)
-                {
-                    // Geç döneme geçiş: ilk geç dönem bölümü, sonrakilerin hizalandığı blok sırasını belirler.
-                    bolum = Math.Max(bolum + 1, _gecBaslangic);
-                }
-                else
-                {
-                    bolum += _gecAralik;
-                }
+                bolum = Sonraki(bolum);
             }
 
             return bolum;
+        }
+
+        /// <summary>Olağan ritimde verilen kurtarma bölümünden sonrakinin ilerleme bölümü.</summary>
+        private int Sonraki(int bolum)
+        {
+            if (bolum + _erkenAralik < _gecBaslangic)
+            {
+                return bolum + _erkenAralik;
+            }
+
+            // Geç döneme geçiş: ilk geç dönem bölümü, sonrakilerin hizalandığı blok sırasını belirler.
+            return bolum < _gecBaslangic ? Math.Max(bolum + 1, _gecBaslangic) : bolum + _gecAralik;
         }
 
         private int Tema(int sira)

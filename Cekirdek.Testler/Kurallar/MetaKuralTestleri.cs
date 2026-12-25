@@ -232,12 +232,19 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
             var hat = OdulHatti.Sezon(P);
             var hedefler = OdulHatti.SezonBasamakHedefleri(P);
 
-            hat.PuanEkle(hedefler[0] + hedefler[1] + 1);
+            var kazanim = hat.PuanEkle(hedefler[0] + hedefler[1] + 1);
             Assert.That(hat.Basamak, Is.EqualTo(2));
             Assert.That(hat.BasamakPuani, Is.EqualTo(1));
             Assert.That(hat.SiradakiHedef, Is.EqualTo(hedefler[2]));
+            Assert.That((kazanim.OncekiPuan, kazanim.Hedef), Is.EqualTo((0, (int?)hedefler[0])), "Puandan önceki yer.");
+            Assert.That((kazanim.GecilenBasamak, kazanim.Basamak), Is.EqualTo((2, 2)));
+
+            kazanim = hat.PuanEkle(1);
+            Assert.That((kazanim.Puan, kazanim.OncekiPuan, kazanim.Hedef), Is.EqualTo((1, 1, (int?)hedefler[2])));
+            Assert.That((kazanim.GecilenBasamak, kazanim.Basamak), Is.EqualTo((0, 2)));
 
             hat.PuanEkle(10000);
+            Assert.That(hat.PuanEkle(1).Hedef, Is.Null, "Bütün basamaklar geçildi: puan hazneye akar.");
             Assert.That(hat.SonBasamakGecildi, Is.True);
             Assert.That(hat.HaznePuani, Is.EqualTo(P.TamSayi(MetaParametreAdlari.SezonHazneHedefi)), "Hazne hedefte dolar.");
             Assert.That(hat.HazneParasi, Is.EqualTo(0), "Hazne premium hatta para biriktirir.");

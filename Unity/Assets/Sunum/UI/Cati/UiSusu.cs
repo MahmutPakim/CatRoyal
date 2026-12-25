@@ -138,6 +138,7 @@ namespace CatRoyal.Sunum.Cati
                 resim.sprite = sprite;
                 resim.type = Image.Type.Sliced;
                 resim.color = Color.white;
+                DilimUyumu.Ekle(resim);
             }
             else
             {
@@ -300,7 +301,7 @@ namespace CatRoyal.Sunum.Cati
         /// tepesine yapışır, yüksekliği sabittir; sayaçlar kalan genişliği eşit paylaşır.
         /// </summary>
         public static RectTransform UstCubuk(
-            RectTransform ebeveyn, UiTema tema, out TMP_Text can, out TMP_Text para, out TMP_Text yildiz,
+            RectTransform ebeveyn, UiTema tema, out CanSayaci can, out TMP_Text para, out TMP_Text yildiz,
             string solSimge = null, Action solTikla = null, string sagSimge = null, Action sagTikla = null)
         {
             var cubuk = UiAraclari.Ac("UstCubuk", ebeveyn);
@@ -323,9 +324,9 @@ namespace CatRoyal.Sunum.Cati
                 CubukDugmesi(cubuk, tema, "SolDugme", solSimge, "<", solTikla);
             }
 
-            can = CubukSayaci(cubuk, tema, "Can", UiAnahtarlari.SimgeKalp, tema.Olumsuz, solSimge != null ? 30f : 0f);
-            para = CubukSayaci(cubuk, tema, "Para", UiAnahtarlari.SimgePara, tema.Vurgu, 30f);
-            yildiz = CubukSayaci(cubuk, tema, "Yildiz", UiAnahtarlari.SimgeYildiz, tema.Vurgu, 30f);
+            can = CanSayaci.Kur(CubukHapi(cubuk, "Can", solSimge != null ? 30f : 0f), tema);
+            para = Sayac(CubukHapi(cubuk, "Para", 30f), tema, UiAnahtarlari.SimgePara, tema.Vurgu);
+            yildiz = Sayac(CubukHapi(cubuk, "Yildiz", 30f), tema, UiAnahtarlari.SimgeYildiz, tema.Vurgu);
             if (sagSimge != null)
             {
                 CubukDugmesi(cubuk, tema, "Ayarlar", sagSimge, "...", sagTikla);
@@ -344,7 +345,8 @@ namespace CatRoyal.Sunum.Cati
             dugme.name = ad;
         }
 
-        private static TMP_Text CubukSayaci(RectTransform cubuk, UiTema tema, string ad, string simge, Color yedekRenk, float solPay)
+        /// <summary>Üst çubukta bir sayacın hapı; kalan genişliği öteki sayaçlarla eşit paylaşır.</summary>
+        private static RectTransform CubukHapi(RectTransform cubuk, string ad, float solPay)
         {
             var dis = UiAraclari.Ac(ad, cubuk);
             var yer = dis.gameObject.AddComponent<LayoutElement>();
@@ -353,9 +355,18 @@ namespace CatRoyal.Sunum.Cati
             var alan = UiAraclari.Ac("Hap", dis);
             alan.offsetMin = new Vector2(solPay, 12f);
             alan.offsetMax = new Vector2(0f, -12f);
-            var yazi = Sayac(alan, tema, simge, yedekRenk);
-            yazi.transform.parent.name = "Deger";
-            return yazi;
+            return alan;
+        }
+
+        /// <summary>
+        /// Kısa süre basılamayan düğme sönmez: zincir sürerken her hamlede sönüp yanan düğme göz yorar. Gerçekten
+        /// kapalı düğme gri zeminle (<see cref="DugmeTuru.Gri"/>) ayrılır.
+        /// </summary>
+        public static void Sonmesin(Button dugme)
+        {
+            var renkler = dugme.colors;
+            renkler.disabledColor = renkler.normalColor;
+            dugme.colors = renkler;
         }
 
         /// <summary>Hap biçimli sayaç (simge solda taşar, değer sağda). Değerin yazısını döndürür.</summary>
@@ -396,6 +407,118 @@ namespace CatRoyal.Sunum.Cati
             yazi.raycastTarget = false;
             Kenarla(yazi, 0.2f);
             return yazi;
+        }
+    }
+
+    /// <summary>
+    /// Dokuz dilimli görselin köşelerini kutuya sığdırır: kutu iki kenar payından küçükse köşeler oranını koruyarak
+    /// küçülür (Unity yalnız kısa ekseni ezer, köşe yamulur).
+    /// </summary>
+    [RequireComponent(typeof(Image))]
+    public sealed class DilimUyumu : UIBehaviour
+    {
+        private Image _resim;
+
+        /// <summary>Kenar paylı görsele uyumu bir kez ekler ve hemen uygular.</summary>
+        public static void Ekle(Image resim)
+        {
+            if (resim == null || resim.sprite == null || resim.sprite.border == Vector4.zero)
+            {
+                return;
+            }
+
+            if (!resim.TryGetComponent(out DilimUyumu uyum))
+            {
+                uyum = resim.gameObject.AddComponent<DilimUyumu>();
+            }
+
+            uyum.Uygula();
+        }
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            Uygula();
+        }
+
+        protected override void OnRectTransformDimensionsChange() => Uygula();
+
+        private void Uygula()
+        {
+            if (_resim == null)
+            {
+                _resim = GetComponent<Image>();
+            }
+
+            var sprite = _resim.sprite;
+            var kutu = _resim.rectTransform.rect;
+            if (sprite == null || kutu.width < 1f || kutu.height < 1f)
+            {
+                return;
+            }
+
+            float birim = 100f / sprite.pixelsPerUnit;
+            var pay = sprite.border * birim;
+            float carpan = Mathf.Max(1f, Mathf.Max((pay.x + pay.z) / kutu.width, (pay.y + pay.w) / kutu.height));
+            if (!Mathf.Approximately(_resim.pixelsPerUnitMultiplier, carpan))
+            {
+                _resim.pixelsPerUnitMultiplier = carpan;
+            }
+        }
+    }
+
+    /// <summary>Ana düğmenin üstünden arada bir geçen eğik ışık şeridi; düğmenin yüzünde kalır.</summary>
+    public sealed class ParlamaEfekti : MonoBehaviour
+    {
+        private const float Dongu = 3.4f;
+        private const float Gecis = 0.75f;
+        private const float IsikEni = 190f;
+        private RectTransform _isik;
+        private RectTransform _alan;
+
+        /// <summary>Düğmeye parlamayı bir kez ekler; yazı önünde kalır.</summary>
+        public static void Ekle(Button dugme, UiTema tema)
+        {
+            if (dugme == null || dugme.GetComponent<ParlamaEfekti>() != null)
+            {
+                return;
+            }
+
+            var alan = UiAraclari.Ac("Parlama", dugme.transform);
+            alan.SetAsFirstSibling();
+            // Kabarık yüzün içi: çerçeve ve alt dudak dışarıda kalır. Yuvarlak köşelere ışık yumuşayarak yaklaşır.
+            alan.anchorMin = new Vector2(0f, 0.19f);
+            alan.offsetMin = new Vector2(20f, 0f);
+            alan.offsetMax = new Vector2(-20f, -14f);
+            alan.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            alan.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(70, 8);
+            var isik = UiAraclari.Ac("Isik", alan);
+            isik.anchorMin = new Vector2(0f, -0.4f);
+            isik.anchorMax = new Vector2(0f, 1.4f);
+            isik.sizeDelta = new Vector2(IsikEni, 0f);
+            isik.localRotation = Quaternion.Euler(0f, 0f, -20f);
+            var isikResmi = isik.gameObject.AddComponent<Image>();
+            isikResmi.sprite = SunumDokulari.IsikSeridi;
+            isikResmi.color = new Color(1f, 1f, 1f, 0.5f);
+            isikResmi.raycastTarget = false;
+            var efekt = dugme.gameObject.AddComponent<ParlamaEfekti>();
+            efekt._isik = isik;
+            efekt._alan = alan;
+        }
+
+        private void Update()
+        {
+            float o = Mathf.Repeat(Time.unscaledTime, Dongu) / Gecis;
+            bool gorunur = o < 1f;
+            if (_isik.gameObject.activeSelf != gorunur)
+            {
+                _isik.gameObject.SetActive(gorunur);
+            }
+
+            if (gorunur)
+            {
+                _isik.anchoredPosition = new Vector2(Mathf.Lerp(-IsikEni, _alan.rect.width + IsikEni, o), 0f);
+            }
         }
     }
 

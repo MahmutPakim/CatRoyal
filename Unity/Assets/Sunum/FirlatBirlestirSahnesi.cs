@@ -26,6 +26,9 @@ namespace CatRoyal.Sunum
         /// <summary>Gösterge bağlanmadığında masanın üstünde bırakılan şerit (piksel, ölçeklenmemiş).</summary>
         private const float VarsayilanUstSerit = 96f;
 
+        /// <summary>Nişan noktalarının arası (masa birimi).</summary>
+        private const float NisanAraligi = 0.5f;
+
         private readonly Dictionary<int, MasaNesnesiGorunumu> _gorunumler = new Dictionary<int, MasaNesnesiGorunumu>();
         private readonly Collider2D[] _yakinlar = new Collider2D[32];
 
@@ -42,12 +45,27 @@ namespace CatRoyal.Sunum
         private TextMesh _onizlemeYazi;
         private Transform _ipucu;
         private bool _basildi;
+        private TahtaEfektleri _efektler;
+        private SpriteRenderer _cizgi;
+        private Color _cizgiRengi;
+        private Vector3 _cizgiOlcegi;
+        private float _sonrakiUyari;
+        private SpriteRenderer[] _nisanNoktalari;
 
         /// <summary>Bir mini oyun masası açıldı (kurulduktan sonra). Gösterge buna abone olur.</summary>
         public static event Action<FirlatBirlestirSahnesi> Acildi;
 
         /// <summary>Masa kapanmak üzere (sonuç <c>kapandi</c> geri çağrısına verilmeden hemen önce), son durumla.</summary>
         public event Action<MiniOyunDurumu> Kapaniyor;
+
+        /// <summary>İki nesne birleşti: doğan nesnenin seviyesi ve dünya konumu.</summary>
+        public event Action<int, Vector3> Birlesti;
+
+        /// <summary>Gizli bir nesne ortaya çıktı: dünya konumu.</summary>
+        public event Action<Vector3> GizliAcildi;
+
+        /// <summary>Atış yapılmazsa otomatik atıştan önce beklenen süre (parametre), saniye.</summary>
+        public float OtomatikAtisSuresi { get; private set; }
 
         /// <summary>Oyunun kuralları ve durumu; kapandıktan sonra null. Gösterge yalnız okur.</summary>
         public FirlatBirlestirOyunu Oyun => _oyun;
@@ -65,6 +83,7 @@ namespace CatRoyal.Sunum
             sahne._veri = veri;
             sahne._fizik = new MasaFizigi(p);
             sahne._oyun = new FirlatBirlestirOyunu(veri, p, tohum);
+            sahne.OtomatikAtisSuresi = (float)p.Sayi(MiniOyunParametreAdlari.OtomatikAtisSn);
             sahne._kapandi = kapandi;
             sahne.Kur();
             Acildi?.Invoke(sahne);
@@ -103,7 +122,12 @@ namespace CatRoyal.Sunum
             Duvar(new Vector2(Genislik + (kalinlik / 2f), Yukseklik), new Vector2(kalinlik, Yukseklik * 2f));
 
             Sekil("Masa", GorselKatalogu.MiniOyunMasasi(), new Vector2(Genislik / 2f, Yukseklik / 2f), new Vector2(Genislik + 0.3f, Yukseklik + 0.3f), -2);
-            Sekil("Kaybetme çizgisi", GorselKatalogu.MiniOyunKaybetmeCizgisi(), new Vector2(Genislik / 2f, (float)_veri.KaybetmeCizgisi), new Vector2(Genislik, 0.06f), -1);
+            _cizgi = Sekil("Kaybetme çizgisi", GorselKatalogu.MiniOyunKaybetmeCizgisi(), new Vector2(Genislik / 2f, (float)_veri.KaybetmeCizgisi), new Vector2(Genislik, 0.06f), -1);
+            _cizgiRengi = _cizgi.color;
+            _cizgiOlcegi = _cizgi.transform.localScale;
+            _efektler = gameObject.AddComponent<TahtaEfektleri>();
+            _efektler.Kur(null);
+            NisaniKur();
 
             foreach (var nesne in _oyun.Nesneler.OrderBy(n => n.Kimlik))
             {
@@ -212,6 +236,7 @@ namespace CatRoyal.Sunum
             gorunum.Yazi = yazi;
             gorunum.Cisim = cisim;
             Boya(govde, yazi, nesne.Seviye, nesne.Gizli, yaricap);
+            gorunum.AsilRenk = govde.color;
             _gorunumler[nesne.Kimlik] = gorunum;
             return gorunum;
         }
@@ -230,14 +255,21 @@ namespace CatRoyal.Sunum
             {
                 _onizleme.gameObject.SetActive(false);
                 _ipucu.gameObject.SetActive(false);
+                NisaniCiz(false, 0f);
                 return;
             }
 
             // GDD 10.8.2: kaybetme çizgisinin üstüne taşan nesne bölgededir; ne kadar kalırsa oyunun biteceğine çekirdek karar verir.
+            float enUzunTasma = 0f;
             foreach (var gorunum in _gorunumler.Values)
             {
-                _oyun.KaybetmeBolgesi(gorunum.Kimlik, gorunum.transform.position.y + gorunum.Yaricap > _veri.KaybetmeCizgisi);
+                bool tasti = gorunum.transform.position.y + gorunum.Yaricap > _veri.KaybetmeCizgisi;
+                _oyun.KaybetmeBolgesi(gorunum.Kimlik, tasti);
+                gorunum.TasmaSuresi = tasti ? gorunum.TasmaSuresi + Time.deltaTime : 0f;
+                enUzunTasma = Mathf.Max(enUzunTasma, gorunum.TasmaSuresi);
             }
+
+            TasmayiGoster(enUzunTasma);
 
             Girdi();
 
@@ -289,6 +321,72 @@ namespace CatRoyal.Sunum
         private void Birak(MasaNesnesi nesne)
         {
             Olustur(nesne, new Vector2((float)nesne.X, BirakmaMerkezi((float)_veri.Yaricap(nesne.Seviye))), Vector2.zero);
+            Sesler.Cal(Sesler.Degistir, 1.1f, 0.6f);
+        }
+
+        // ------------------------------------------------------------------ Görünüm: nişan, taşma uyarısı, çarpma
+
+        private void NisaniKur()
+        {
+            _nisanNoktalari = new SpriteRenderer[Mathf.CeilToInt(Yukseklik / NisanAraligi) + 1];
+            for (int i = 0; i < _nisanNoktalari.Length; i++)
+            {
+                var nokta = new GameObject("Nişan").AddComponent<SpriteRenderer>();
+                nokta.transform.SetParent(transform, false);
+                nokta.transform.localScale = Vector3.one * 0.15f;
+                nokta.sprite = SekilUretici.Daire;
+                nokta.enabled = false;
+                _nisanNoktalari[i] = nokta;
+            }
+        }
+
+        /// <summary>Sıradaki nesnenin altından zemine akan noktalar: nesnenin nereye düşeceğini gösterir.</summary>
+        private void NisaniCiz(bool goster, float ust)
+        {
+            float kayma = Mathf.Repeat(Time.time * 1.1f, NisanAraligi);
+            for (int i = 0; i < _nisanNoktalari.Length; i++)
+            {
+                float y = ust - kayma - (i * NisanAraligi);
+                var nokta = _nisanNoktalari[i];
+                nokta.enabled = goster && y > 0f;
+                if (nokta.enabled)
+                {
+                    nokta.transform.position = new Vector3((float)_oyun.Nisan, y, 0f);
+                    // Uçlarda söner; noktalar belirip kaybolurken sıçramaz.
+                    float uc = Mathf.Min(1f, Mathf.Min(ust - y, y) / (NisanAraligi * 1.5f));
+                    nokta.color = new Color(1f, 0.96f, 0.82f, 0.62f * uc);
+                }
+            }
+        }
+
+        /// <summary>Çizginin üstünde takılı kalan nesne varsa çizgi kızarıp atar ve uyarı sesi çalar (GDD 10.8.2).</summary>
+        private void TasmayiGoster(float sure)
+        {
+            // Yukarıdan düşen nesne bölgeden geçerken uyarmaz.
+            float tehlike = Mathf.InverseLerp(0.6f, 0.9f, sure);
+            float nabiz = tehlike * (0.5f + (0.5f * Mathf.Sin(Time.time * 14f)));
+            _cizgi.color = Color.Lerp(_cizgiRengi, new Color(1f, 0.85f, 0.3f), nabiz);
+            _cizgi.transform.localScale = new Vector3(_cizgiOlcegi.x, _cizgiOlcegi.y * (1f + (1.6f * nabiz)), 1f);
+            foreach (var gorunum in _gorunumler.Values)
+            {
+                var renk = Color.Lerp(Color.white, new Color(1f, 0.45f, 0.4f), gorunum.TasmaSuresi > 0f ? nabiz : 0f);
+                gorunum.Govde.color = gorunum.AsilRenk * renk;
+            }
+
+            if (tehlike > 0f && Time.time >= _sonrakiUyari)
+            {
+                _sonrakiUyari = Time.time + 0.4f;
+                Sesler.Cal(Sesler.Gecersiz, 1.2f, 0.45f);
+            }
+        }
+
+        /// <summary>Nesne bir şeye çarptı: hızına göre tok bir ses.</summary>
+        internal void Carpti(float hiz)
+        {
+            if (hiz > 2.5f)
+            {
+                Sesler.Cal(Sesler.Dusme, 1.05f, Mathf.Clamp01(hiz / 14f) * 0.8f);
+            }
         }
 
         /// <summary>Üst kenarı masanın üst kenarından parametre: sunum_mini_oyun_birakma_yuksekligi kadar yukarıda duran nesnenin merkezi.</summary>
@@ -300,7 +398,10 @@ namespace CatRoyal.Sunum
             _onizleme.gameObject.SetActive(_oyun.AtisHazir);
             _onizleme.position = new Vector3((float)_oyun.Nisan, BirakmaMerkezi(yaricap), 0f);
             Boya(_onizlemeGovde, _onizlemeYazi, _oyun.SiradakiSeviye, false, yaricap);
-            _onizlemeGovde.color = new Color(_onizlemeGovde.color.r, _onizlemeGovde.color.g, _onizlemeGovde.color.b, 0.75f);
+            // Şimdiki nesne hafifçe salınır; atış hazır değilken yoktur.
+            float salinim = 1f + (0.035f * Mathf.Sin(Time.time * 4f));
+            _onizleme.localScale *= salinim;
+            NisaniCiz(_oyun.AtisHazir, BirakmaMerkezi(yaricap) - yaricap);
 
             // GDD 10.8.4: nişan ipucu, sıradaki nesneyle birleşebilecek nesneyi halkayla gösterir.
             var hedef = _oyun.IpucuGosterilir ? _oyun.IpucuNesnesi : null;
@@ -348,13 +449,20 @@ namespace CatRoyal.Sunum
             Kaldir(a);
             Kaldir(b);
             Olustur(sonuc.Yeni, orta, hiz).Buyut(ilkYaricap, _fizik.BirlesmeBuyumeSuresi);
+            _efektler.Patlat(orta, GorselKatalogu.SeviyeRengi(sonuc.Yeni.Seviye), Mathf.Clamp(yaricap * 1.7f, 0.7f, 2.4f));
+            Sesler.Cal(Sesler.OzelDogdu, 0.8f + (0.07f * sonuc.Yeni.Seviye), 0.75f);
+            Birlesti?.Invoke(sonuc.Yeni.Seviye, orta);
 
             foreach (int kimlik in sonuc.OrtayaCikanlar)
             {
                 if (_gorunumler.TryGetValue(kimlik, out var acilan) && _oyun.Nesne(kimlik) is { } nesne)
                 {
                     Boya(acilan.Govde, acilan.Yazi, nesne.Seviye, false, acilan.Yaricap);
+                    acilan.AsilRenk = acilan.Govde.color;
                     acilan.Cisim.WakeUp();
+                    _efektler.Pirilti(acilan.transform.position, new Color(0.78f, 0.45f, 1f));
+                    Sesler.Cal(Sesler.Engel, 1.15f, 0.8f);
+                    GizliAcildi?.Invoke(acilan.transform.position);
                 }
             }
         }

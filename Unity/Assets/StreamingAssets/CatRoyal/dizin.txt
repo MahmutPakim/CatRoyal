@@ -1,4 +1,4 @@
-ozet:02e2f2bcc0b82bc3e1313a8ee1d3cb63f9840434a4f70aac3b1a4f00cf72234b
+ozet:befe7fb5321c012bb111bb3ca4cd9ec6417cb7f17ab3b1ff2d7fc69b23a34293
 parametreler.csv
 veri/ak_bayraklari.json
 veri/bolumler/bolum_001.json
@@ -7,4 +7,9 @@ veri/bolumler/bolum_003.json
 veri/bolumler/bolum_004.json
 veri/bolumler/bolum_005.json
 veri/bolumler/bolum_006.json
+veri/kurtarma/kurtarma_001.json
+veri/kurtarma/kurtarma_002.json
+veri/kurtarma/kurtarma_003.json
+veri/kurtarma/kurtarma_004.json
+veri/kurtarma/kurtarma_005.json
 veri/zorluk_etiketleri.json

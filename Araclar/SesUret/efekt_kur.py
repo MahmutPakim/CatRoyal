@@ -1,5 +1,8 @@
 """Gemini ile üretilen ses kitlerinden (gemini/kit/*.mp3) oyunun efektlerini keser ve kurar.
 
+NOT: Oyunda şu an ses_uret.py'nin sentez efektleri kullanılıyor (oyunda denendi, daha iyi bulundu).
+Bu betik çalıştırılırsa onların üstüne Gemini sürümlerini yazar; yalnız bilerek geri dönmek için kullan.
+
 Kullanım: python3 efekt_kur.py          -> Unity/Assets/Resources/Sesler/<ad>.wav + gemini/efekt_vitrini.m4a
           python3 efekt_kur.py patlama  -> yalnız adı verilenler
 Her efekt bir kitten (dosya, başlangıç sn, süre sn) olarak alınır; başı ve sonu yumuşatılır, tepe değeri

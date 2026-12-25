@@ -23,6 +23,9 @@ namespace CatRoyal.Sunum.Oyun
         /// <summary>Uçan öğenin boyu, tuval birimi.</summary>
         private const float OgeBoyu = 96f;
 
+        /// <summary>Uçan öğenin büyütmesi (kurtarma sahnesinde öğeler iridir).</summary>
+        public float Buyutme { get; set; } = 1f;
+
         /// <summary>Yayın yüksekliği, uçuş mesafesine oranla (yolu düz değil kavisli yapar).</summary>
         private const float KavisOrani = 0.18f;
 
@@ -81,7 +84,7 @@ namespace CatRoyal.Sunum.Oyun
             ucus.Resim.sprite = sprite;
             ucus.Resim.color = renk;
             ucus.Kok.anchoredPosition = ucus.Baslangic;
-            ucus.Kok.localScale = Vector3.one;
+            ucus.Kok.localScale = Vector3.one * Buyutme;
             ucus.Kok.gameObject.SetActive(true);
             _ucanlar.Add(ucus);
         }
@@ -101,7 +104,7 @@ namespace CatRoyal.Sunum.Oyun
                 var duz = Vector2.LerpUnclamped(ucus.Baslangic, varis, e);
                 float kavis = (varis - ucus.Baslangic).magnitude * KavisOrani * 4f * t * (1f - t);
                 ucus.Kok.anchoredPosition = duz + new Vector2(0f, kavis);
-                float olcek = Mathf.Lerp(1f, VarisOlcegi, e);
+                float olcek = Buyutme * Mathf.Lerp(1f, VarisOlcegi, e);
                 ucus.Kok.localScale = new Vector3(olcek, olcek, 1f);
 
                 if (t >= 1f)

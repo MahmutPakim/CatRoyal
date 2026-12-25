@@ -117,6 +117,11 @@ namespace CatRoyal.Sunum.Cati
         /// <summary>Bu bağlayıcının açtığı ve hâlâ açık olan pencere; yoksa null.</summary>
         public KuyrukPenceresi Gosterilen { get; private set; }
 
+        /// <summary>
+        /// Gösterilmeden kapatılacak kayıtlar: bu sürümde ekranı olmayan özelliklerin duyuruları. Verilmezse her kayıt gösterilir.
+        /// </summary>
+        public Func<Pencere, bool> Gec { get; set; }
+
         /// <summary>Uygunsa kuyruğun sıradaki penceresini açar.</summary>
         /// <returns>Bir pencere açıldıysa true.</returns>
         public bool Denetle()
@@ -128,6 +133,12 @@ namespace CatRoyal.Sunum.Cati
             }
 
             var kayit = kuyruk.Ac();
+            while (kayit != null && Gec != null && Gec(kayit))
+            {
+                kuyruk.Kapat();
+                kayit = kuyruk.Ac();
+            }
+
             if (kayit == null)
             {
                 return false;

@@ -7,7 +7,8 @@ Dosya adı `bolum_NNN.json`. Zorluk etiketi bölüm dosyasında değil, `veri/zo
 |---|---|---|
 | `kimlik`, `surum` | kimlik | Bölüm numarası ve düzenleme sürümü. |
 | `genislik`, `yukseklik` | evet | Tahta boyutu. Üst sınırlar: `tahta_genislik_standart`, `tahta_yukseklik_standart`; çok ekranlı bölümde yükseklik sınırı `kaydirmali_tahta_yukseklik`. |
-| `hamle` | evet | Hamle sayısı (GDD 8.3). |
+| `hamle` | evet | Hamle sayısı (GDD 8.3). `tehlike` varsa yazılmaz: kurtarma bölümünde hamle sınırı yoktur. |
+| `tehlike` | yalnız kurtarmada | `{ "sahne", "sure", "geriEslesme", "geriOzel" }` (GDD 10.2.9–10.2.11). `sahne`: `zindan`, `yumak`, `darphane`, `bal`, `pelikan`. `sure`: hiç eşleşme yapılmazsa tehlikenin krala ulaşma süresi, saniye. `geriEslesme`, `geriOzel`: bir eşleşmenin ve bir özel taşın geri aldığı yol payı (0–1). |
 | `renkler` | evet | Renk sayısı. Renkler göreli kimlikle anılır: `r0`, `r1`, … |
 | `renkOranlari` | hayır | Renk başına dolgu ağırlığı (GDD 5.3.5). |
 | `hucreler` | evet | Satır başına bir metin; hücre kodları boşlukla ayrılır. |

@@ -66,7 +66,12 @@ namespace CatRoyal.Cekirdek.Veri
         public int Genislik { get; internal set; }
         public int Yukseklik { get; internal set; }
 
-        /// <summary>Hamle sayısı (GDD 8.3).</summary>
+        /// <summary>
+        /// Kurtarma bölümünün tehlikesi (GDD 10.2.9); olağan bölümde null. Doluysa <see cref="Hamle"/> 0'dır.
+        /// </summary>
+        public TehlikeTanimi? Tehlike { get; internal set; }
+
+        /// <summary>Hamle sayısı (GDD 8.3). Tehlikeli kurtarma bölümünde hamle sınırı yoktur ve 0'dır.</summary>
         public int Hamle { get; internal set; }
 
         /// <summary>Renk sayısı; göreli renk kimlikleri 0'dan başlar (GDD 8.2).</summary>
@@ -132,9 +137,19 @@ namespace CatRoyal.Cekirdek.Veri
                 Surum = TamSayi(kok, "surum", 1),
                 Genislik = TamSayi(kok, "genislik"),
                 Yukseklik = TamSayi(kok, "yukseklik"),
-                Hamle = TamSayi(kok, "hamle"),
                 RenkSayisi = TamSayi(kok, "renkler"),
+                Tehlike = Nesne(kok, "tehlike") is { } tehlike ? TehlikeOku(tehlike) : null,
             };
+
+            // GDD 10.2.9: tehlikeli bölümde hamle sınırı yoktur; dosyada hamle de yazılırsa iki sınır çelişir.
+            if (veri.Tehlike == null)
+            {
+                veri.Hamle = TamSayi(kok, "hamle");
+            }
+            else if (kok.ContainsKey("hamle"))
+            {
+                throw new BolumVerisiHatasi($"Bölüm {veri.Kimlik}: 'tehlike' varken 'hamle' yazılmaz; kurtarma bölümünde hamle sınırı yoktur (GDD 10.2.9).");
+            }
 
             if (kok.TryGetValue("renkOranlari", out var oranlar) && oranlar != null)
             {
@@ -256,7 +271,7 @@ namespace CatRoyal.Cekirdek.Veri
         {
             string on = $"Bölüm {veri.Kimlik}: ";
 
-            if (veri.Hamle < 1)
+            if (veri.Tehlike == null && veri.Hamle < 1)
             {
                 throw new BolumVerisiHatasi(on + "hamle sayısı en az 1 olmalı.");
             }
@@ -426,6 +441,21 @@ namespace CatRoyal.Cekirdek.Veri
         }
 
         // ------------------------------------------------------------------ Tanımlar
+
+        private static TehlikeTanimi TehlikeOku(Dictionary<string, object?> nesne)
+        {
+            double Al(string ad) => nesne.TryGetValue(ad, out object? deger)
+                ? Sayi(deger, "tehlike." + ad)
+                : throw new BolumVerisiHatasi($"tehlike.{ad} yazılmalı (GDD 10.2.9).");
+            try
+            {
+                return new TehlikeTanimi(MetinAl(nesne, "sahne"), Al("sure"), Al("geriEslesme"), Al("geriOzel"));
+            }
+            catch (ArgumentException hata)
+            {
+                throw new BolumVerisiHatasi("tehlike: " + hata.Message);
+            }
+        }
 
         private static KatmanTanimi KatmanTanimiOku(string ad, object? deger)
         {

@@ -1,5 +1,6 @@
 using System;
 using CatRoyal.Sunum.Cati;
+using CatRoyal.Sunum.Kurtarma;
 
 namespace CatRoyal.Sunum.Oyun
 {
@@ -45,32 +46,66 @@ namespace CatRoyal.Sunum.Oyun
             ekran.Bagla(koku);
             denetleyici.Cerceve = ekran;
 
-            denetleyici.AsamaDegisti += asama => AsamaDegisti(yonetici, ekran, asama);
+            // Kurtarma bölümünün kendi ekranı vardır (GDD 10.2); ilk kurtarma bölümünde kurulur.
+            denetleyici.AsamaDegisti += asama => AsamaDegisti(koku, ekran, asama);
             if (denetleyici.Asama == BolumAsamasi.Oyun && denetleyici.Oturum != null)
             {
-                AsamaDegisti(yonetici, ekran, BolumAsamasi.Oyun);
+                AsamaDegisti(koku, ekran, BolumAsamasi.Oyun);
             }
 
             return ekran;
         }
 
-        private static void AsamaDegisti(EkranYoneticisi yonetici, OyunGostergesiEkrani ekran, BolumAsamasi asama)
+        private static void AsamaDegisti(OyunKoku koku, OyunGostergesiEkrani ekran, BolumAsamasi asama)
         {
+            var yonetici = koku != null ? koku.Ekranlar : null;
             if (ekran == null || yonetici == null)
             {
                 return;
             }
 
+            var denetleyici = koku.Denetleyici;
             if (asama == BolumAsamasi.Oyun)
             {
+                if (denetleyici.Oturum?.Tehlike != null)
+                {
+                    var kurtarma = KurtarmaEkraniniBul(koku);
+                    denetleyici.Cerceve = kurtarma;
+                    denetleyici.TehlikeSahnesi = kurtarma;
+                    if (yonetici.GecerliEkran == kurtarma)
+                    {
+                        kurtarma.BolumuKur();
+                    }
+                    else
+                    {
+                        yonetici.EkranaGec(kurtarma);
+                    }
+
+                    return;
+                }
+
                 // Aynı ekrana yeniden geçiş göstermeyi tetiklemez (ör. bölüm değişti): gösterge her bölümde baştan kurulur.
+                denetleyici.Cerceve = ekran;
+                denetleyici.TehlikeSahnesi = null;
                 yonetici.EkranaGec(ekran);
                 ekran.BolumuKur();
             }
-            else if (yonetici.GecerliEkran == ekran)
+            else if (yonetici.GecerliEkran == ekran || yonetici.GecerliEkran is KurtarmaEkrani)
             {
                 yonetici.EkranaGec(null);
             }
+        }
+
+        private static KurtarmaEkrani KurtarmaEkraniniBul(OyunKoku koku)
+        {
+            var ekran = koku.Ekranlar.Ekran<KurtarmaEkrani>();
+            if (ekran == null)
+            {
+                ekran = koku.Ekranlar.EkranOlustur<KurtarmaEkrani>();
+                ekran.Bagla(koku);
+            }
+
+            return ekran;
         }
     }
 }

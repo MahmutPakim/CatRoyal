@@ -26,7 +26,7 @@ yedek_hamle_sayisi,denge,Yedek hamle hakkının gönderdiği ek hamle,3,2–5,ha
 sunum_renk_cizgi_patlama_arasi,denge,Renk küresi + çizgi kombinasyonunda dönüşen çizgi taşlarının ardışık etkinleşme aralığı,0.12,0.05–0.4,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.7
 sunum_renk_bomba_beklemesi,denge,Renk küresi + bomba kombinasyonunda dönüşümden sonra patlamaya kadar bekleme,0.4,0.2–1.0,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.8
 sunum_renk_gudumlu_kalkis_arasi,denge,Renk küresi + güdümlü kombinasyonunda ardışık iki güdümlü taşın kalkış aralığı,0.05,0.03–0.2,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",4.3.9
-sunum_gudumlu_ucus_suresi,denge,Güdümlü taşın kalkıştan inişe uçuş süresi (iniş adımından önceki bekleme),0.25,0.15–0.5,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",3.4.3
+sunum_gudumlu_ucus_suresi,denge,Güdümlü taşın kalkıştan inişe uçuş süresi (iniş adımından önceki bekleme),0.45,0.15–0.5,sn,"Sunum katmanı, çekirdek mantığı etkilemez.",3.4.3
 sunum_tahta_temizleme_halka_arasi,denge,Renk küresi + renk küresi kombinasyonunda halkalar arasındaki süre,0.06,0.02–0.15,sn,"Sunum katmanı, çekirdek mantığı etkilemez.","4.3.10, 4.4.2"
 sunum_dusme_ivmesi,denge,Düşen taşın hız artışı,40,20–80,hücre/sn²,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
 sunum_dusme_azami_hizi,denge,Düşen taşın ulaşabileceği en yüksek hız,15,8–25,hücre/sn,"Sunum katmanı, çekirdek mantığı etkilemez.",5.1.4
@@ -190,10 +190,10 @@ hiz_yarisi_asama_suresi_dk,denge,Bir hız yarışı aşamasının süresi,20,15�
 hiz_yarisi_birincilik_odulu,denge,Hız yarışı birincisinin ödülü,"1 satır aracı, 1 sütun aracı, 1 güdümlü taş, 200 para",para 100–500; takviye adedi 0–3,ödül paketi,Kendi tasarımın.,10.1.8
 son_liste_deneme_sayisi,denge,Olay sonunda son sıralamanın istenme denemesi,3,1–6,deneme,Yüksek (tekrar deneme var); değer kendi tasarımın.,"10.1.7, 10.6.5"
 son_liste_deneme_araligi_sn,denge,Son sıralama denemeleri arasındaki süre,5,3–20,sn,Yüksek; değer kendi tasarımın.,"10.1.7, 10.6.5"
-kurtarma_ilk_bolum,denge,İlk kurtarma bölümünün geldiği ilerleme bölümü,12,5–25,bölüm,Yüksek (erken başlangıç); değer kendi tasarımın.,10.2.2
-kurtarma_araligi_erken,denge,Erken dönemde iki kurtarma bölümü arasındaki ortalama bölüm sayısı,25,15–50,bölüm,Yüksek (desen); değer kendi tasarımın.,10.2.2
-kurtarma_araligi_gec,denge,Geç dönemde iki kurtarma bölümü arası (her bloğun aynı sıradaki bölümü),120,80–200,bölüm,Yüksek (desen); değer kendi tasarımın.,10.2.2
-kurtarma_tema_sayisi,denge,Dönüşümlü kullanılan kurtarma teması sayısı (ana tema hariç),5,3–8,tema,Kendi tasarımın.,10.2.3
+kurtarma_ilk_bolum,denge,İlk kurtarma bölümünün geldiği ilerleme bölümü,6,5–25,bölüm,Yüksek (erken başlangıç); değer kendi tasarımın.,10.2.2
+kurtarma_araligi_erken,denge,Erken dönemde iki kurtarma bölümü arasındaki bölüm sayısı,6,4–50,bölüm,Yüksek (desen); değer kendi tasarımın (rakiplerden bilerek daha sık).,10.2.2
+kurtarma_araligi_gec,denge,Geç dönemde iki kurtarma bölümü arası (her bloğun aynı sıradaki bölümü),12,8–200,bölüm,Yüksek (desen); değer kendi tasarımın (rakiplerden bilerek daha sık).,10.2.2
+kurtarma_tema_sayisi,denge,Dönüşümlü kullanılan kurtarma teması sayısı (ana tema hariç),4,3–8,tema,Kendi tasarımın.,10.2.3
 kurtarma_kazanma_parasi,denge,Kurtarma bölümü kazanınca verilen para,40,20–100,para,Yüksek; değer kendi tasarımın.,10.2.4
 acilis_takim,denge,Takım bölümünün açıldığı bölüm,24,10–35,bölüm,Yüksek; değer kendi tasarımın.,"10.7.1, 9.4"
 acilis_takim_yarisi,denge,Takım yarışı olayının açıldığı bölüm,28,15–40,bölüm,Yüksek; değer kendi tasarımın.,"10.3.1, 9.4"
@@ -242,7 +242,7 @@ olay_turu_acilis_araligi,denge,Yeni bir basamaklı toplama olayı türünün aç
 toplama_olayi_basamak_sayisi,denge,Basamaklı toplama olayının basamak sayısı,8,3–25,basamak,Kendi tasarımın; olay türüne göre değişir.,10.9.1
 toplama_olayi_suresi_gun,denge,Basamaklı toplama olayının süresi,3,1–7,gün,"Sunucu tarafı, kendi tasarımın.",10.9.1
 hiz_yarisi_azami_katilim,denge,Bir hız yarışı döneminde azami katılım sayısı,3,1–4,katılım,Kendi tasarımın; hiz_yarisi_asama_sayisi değerini aşmaz.,10.1.5
-kurtarma_ana_tema_payi,denge,Kurtarma bölümlerinde ana temanın payı,0.33,0–0.5,oran,Kendi tasarımın.,10.2.3
+kurtarma_ana_tema_payi,denge,Kurtarma bölümlerinde ana temanın payı,0.2,0–0.5,oran,Kendi tasarımın.,10.2.3
 katman_azami_katmanli_blok,mekanik,Katmanlı bloğun azami katmanı,4,1–4,katman,Mekanik kural değeri; analizdeki kurala sadık (yuvarlanmadı).,6.2.1
 katman_azami_sert_blok,mekanik,Sert bloğun azami katmanı,3,1–3,katman,Mekanik kural değeri; analizdeki kurala sadık (yuvarlanmadı).,6.2.1
 katman_azami_dusen_kirilabilir,mekanik,Düşen kırılabilirin azami katmanı,2,1–3,katman,"Orta; değer kendi tasarımın. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",6.2.1
@@ -261,5 +261,10 @@ haftalik_hazne_asama_parasi,denge,Haftalık hat haznesinde her aşamanın ekledi
 tanitim_ilk_bolum,denge,Erken dönemde ilk yeni engel tanıtımının yapıldığı bölüm,5,1–8,bölüm,Kendi tasarımın; tanıtımlar bu bölümden itibaren tanitim_araligi_erken aralıkla gelir.,8.6.7
 cift_kart_yildiz_degeri,denge,Bir çift kartın dönüştüğü yıldız miktarı,kartın nadirlik yıldızı × 2,yıldız × 1–5,yıldız,Kendi tasarımın.,9.7.8
 bonus_gec_donem_baslangici,denge,Bonus bölümlerinde geç dönem aralığının başladığı bölüm,500,200–1000,bölüm,Kendi tasarımın.,8.7.1
-kurtarma_gec_donem_baslangici,denge,Kurtarma bölümlerinde geç dönem ritminin başladığı bölüm,1200,600–2000,bölüm,Kendi tasarımın.,10.2.2
+kurtarma_gec_donem_baslangici,denge,Kurtarma bölümlerinde geç dönem ritminin başladığı bölüm,60,30–2000,bölüm,Kendi tasarımın.,10.2.2
 yeniden_kurma_deneme_sayisi,mekanik,"""Olası hamle yok"" akışında tahtanın en fazla kaç kez yeniden üretileceği",5,1–10,deneme,"Kendi tasarımın; sonsuz döngüyü önler. Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",5.6.5
+kurtarma_baslama_payi,mekanik,Kurtarma bölümünde oyuncu hiç hamle yapmazsa tehlikenin kıpırdamadan beklediği süre,6,0–10,sn,"Mekanik; kaynak değeri bilinmiyor, öneri kendi tasarımın.",10.2.10
+kurtarma_yardim_payi,denge,Kurtarma bölümünde her kayıptan sonra tehlikenin yavaşlama oranı,0.15,0–0.3,oran,Kendi tasarımın.,10.2.13
+kurtarma_asgari_hiz,denge,Yardımla tehlike hızının inebileceği en düşük çarpan,0.4,0.2–1,çarpan,Kendi tasarımın.,10.2.13
+kurtarma_tekrar_hizlanma,denge,Aynı kurtarma sahnesi her yeniden döndüğünde tehlikenin hızlanma oranı,0.1,0–0.3,oran,Kendi tasarımın.,10.2.14
+kurtarma_azami_hiz,denge,Tekrar hızlanmasıyla çıkılabilecek en yüksek hız çarpanı,1.3,1–2,çarpan,Kendi tasarımın.,10.2.14

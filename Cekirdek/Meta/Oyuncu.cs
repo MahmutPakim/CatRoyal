@@ -84,6 +84,13 @@ namespace CatRoyal.Cekirdek.Meta
         /// <summary>Oyuncunun ulaştığı en yüksek bölüm; kapılar buna göre değerlendirilir (GDD 9.4.2).</summary>
         public int EnYuksekBolum { get; set; } = 1;
 
+        /// <summary>
+        /// Oyuncunun sıradaki ilerleme bölümü: her ilerleme kazanımıyla kazanılan bölümün bir sonrasına geçer. Olağan
+        /// oyunda <see cref="EnYuksekBolum"/> ile aynıdır; ondan yalnız geliştirici kapıları açmak için
+        /// EnYuksekBolum'ü büyütünce ayrılır. Böylece kapıları açmak oyuncunun bölüm sırasını bozmaz.
+        /// </summary>
+        public int SiradakiBolum { get; set; } = 1;
+
         /// <summary>Art arda kazanılan bölüm sayısı; kayıpta sıfırlanır.</summary>
         public int KazanmaSerisi { get; private set; }
 
@@ -204,7 +211,12 @@ namespace CatRoyal.Cekirdek.Meta
                 }
 
                 bitis = new DonemBitisi(donem.Kimlik, oduller);
-                Pencereler.Ekle(new Pencere(ad + "_bitti:" + donem.Kimlik, PencereTuru.Bilgi, kaynak));
+                if (oduller.Count > 0 && Kapilar.Acik(kaynak, EnYuksekBolum))
+                {
+                    // Pencere "alınmamış ödüller eklendi" der: hattı açılmamış ya da ödülü kalmamış oyuncuya çıkmaz.
+                    Pencereler.Ekle(new Pencere(ad + "_bitti:" + donem.Kimlik, PencereTuru.Bilgi, kaynak));
+                }
+
                 donem.SonBiten = donem.Kimlik;
                 donem.Kimlik = null;
                 donem.SonGunBildirildi = false;
@@ -378,8 +390,14 @@ namespace CatRoyal.Cekirdek.Meta
         public bool Kazanildi { get; internal set; }
         public int Para { get; internal set; }
         public int Yildiz { get; internal set; }
-        public int SezonHatPuani { get; internal set; }
-        public int HaftalikHatPuani { get; internal set; }
+
+        /// <summary>Kazanımın ödül hatlarına kattığı puan; hat kapalıysa null (GDD 9.8, 9.9).</summary>
+        public HatKazanimi? SezonHatti { get; internal set; }
+
+        public HatKazanimi? HaftalikHat { get; internal set; }
+
+        public int SezonHatPuani => SezonHatti?.Puan ?? 0;
+        public int HaftalikHatPuani => HaftalikHat?.Puan ?? 0;
 
         /// <summary>Basamaklı toplama olaylarına, harita keşfe ve ortaklı atışa verilen puan (GDD 9.9.4, 10.9.2).</summary>
         public int OlayPuani { get; internal set; }
@@ -448,6 +466,39 @@ namespace CatRoyal.Cekirdek.Meta
         }
 
         /// <summary>
+        /// Kazanılmış bölüm keyfine yeniden mi oynanıyor? Kazanınca ödül, puan, seri ve ilerleme
+        /// verilmez: aynı bölüm yeniden oynanarak para ya da yıldız biriktirilemez.
+        /// </summary>
+        public bool Odulsuz { get; set; }
+
+        /// <summary>
+        /// Kurtarma sahnesinin kaçıncı dönüşü (GDD 10.2.14): 0 ilk kez. Her dönüşte tehlike biraz hızlanır.
+        /// </summary>
+        public int KurtarmaTekrari { get; set; }
+
+        /// <summary>
+        /// Kurtarma bölümünde tehlikenin hız çarpanı (GDD 10.2.13, 10.2.14): tekrar dönen sahnede artar, oyuncu aynı
+        /// bölümü kaybettikçe azalır. Yardım para istemez ve kazanınca biter.
+        /// </summary>
+        public double TehlikeHizi
+        {
+            get
+            {
+                var p = _oyuncu.Parametreler;
+                double tekrar = Math.Min(
+                    p.Sayi(Tasarim.TasarimParametreAdlari.KurtarmaAzamiHiz),
+                    1 + (Math.Max(0, KurtarmaTekrari) * p.Sayi(Tasarim.TasarimParametreAdlari.KurtarmaTekrarHizlanma)));
+                double yardim = 1 - (_oyuncu.Zorluk.DenemeSayaci(Bolum) * p.Sayi(Tasarim.TasarimParametreAdlari.KurtarmaYardimPayi));
+                return Math.Max(p.Sayi(Tasarim.TasarimParametreAdlari.KurtarmaAsgariHiz), tekrar * yardim);
+            }
+        }
+
+        /// <summary>
+        /// Bölüme şimdi girilebilir mi (GDD 9.1.2)? Kayıpta can düşmeyen bölüm (kurtarma, 10.2.8) can istemez.
+        /// </summary>
+        public bool Girilebilir(DateTime simdi) => KayiptaCanDusmez || _oyuncu.Can.BolumeGirebilir(simdi);
+
+        /// <summary>
         /// Bonus bölümü mü (GDD 8.7)? Bonus bölümleri zorluk eğrisinin dışındadır: beceri ölçümüne ve zorluğa bağlı
         /// rastgeleliğe girmez (8.7.2).
         /// </summary>
@@ -469,7 +520,9 @@ namespace CatRoyal.Cekirdek.Meta
         public int CarpanIsareti => _carpanIsareti;
 
         /// <summary>
-        /// Bölümü başlatır. Bölüme girmek için en az bir can gerekir (GDD 9.1.2). Çarpan işareti bölüme girildiği
+        /// Bölümü başlatır. Bölüme girmek için en az bir can gerekir (GDD 9.1.2); kurtarma bölümü can istemez (10.2.8).
+        /// Tehlikeli kurtarma bölümünde takviye, seri takviyesi, dolum göstergesi ve yedek hamle kullanılmaz ve
+        /// harcanmaz (10.2.15). Çarpan işareti bölüme girildiği
         /// anda konur (9.10.1). Seçilen başlangıç takviyeleri envanterden düşer ve tahtaya konur (9.3.2, 3.9.1).
         /// </summary>
         /// <returns>Can yoksa null.</returns>
@@ -481,7 +534,7 @@ namespace CatRoyal.Cekirdek.Meta
             IEnumerable<TakviyeTuru> secilenTakviyeler,
             List<Olay> olaylar)
         {
-            if (!_oyuncu.Can.BolumeGirebilir(simdi))
+            if (!Girilebilir(simdi))
             {
                 return null;
             }
@@ -493,6 +546,13 @@ namespace CatRoyal.Cekirdek.Meta
             var oturum = BolumKurucu.Kur(
                 veri, bayraklar, p, tohum, olaylar, Bonus ? 0 : _oyuncu.Zorluk.RastgelelikAgirligi(Etiket),
                 Yarismali ? YarismaHamleEki!.Value : 0);
+            if (oturum.Tehlike != null)
+            {
+                oturum.Tehlike.HizAyarla(TehlikeHizi);
+                Oturum = oturum;
+                return oturum;
+            }
+
             oturum.DolumGostergesiAcik = _oyuncu.Kapilar.Acik(MetaParametreAdlari.AcilisDolumGostergesi, _oyuncu.EnYuksekBolum);
             oturum.YedekHamleHakki = _oyuncu.YedekHamleHakkiHazir;
 
@@ -557,8 +617,11 @@ namespace CatRoyal.Cekirdek.Meta
                 : tur == TakviyeTuru.Sutun ? AracTuru.Sutun
                 : tur == TakviyeTuru.Karistirma ? AracTuru.Karistirma
                 : (AracTuru?)null;
+
+            // Kurtarma bölümünde (tehlike) hiçbir araç kullanılmaz (GDD 10.2.15): bölüm yalnız eşleşmeyle çözülür.
             if (!arac.HasValue
                 || Oturum == null
+                || Oturum.Tehlike != null
                 || !_oyuncu.Kapilar.TakviyeAcik(tur, _oyuncu.EnYuksekBolum)
                 || !_oyuncu.Envanter.Kullanilabilir(tur, simdi))
             {
@@ -624,7 +687,7 @@ namespace CatRoyal.Cekirdek.Meta
         /// <summary>
         /// Bölümün meta sonucunu işler. Kazanınca: para (GDD 9.2.2), yıldız (9.6.1), hat puanları (9.8.4, 9.9.3),
         /// seri ve deneme sayacı. Kaybedince: bir can düşer (7.4.4, 9.1.3), seri sıfırlanır, deneme sayacı artar.
-        /// Başlamış bir bölümden çıkmak da kayıp sayılır (9.1.3): <paramref name="cikildi"/> true verilir.
+        /// Sürmekte olan bir bölümden çıkmak da kayıp sayılır (9.1.3): <paramref name="cikildi"/> true verilir.
         /// </summary>
         public BolumSonucu SonucuIsle(DateTime simdi, bool cikildi = false)
         {
@@ -634,7 +697,8 @@ namespace CatRoyal.Cekirdek.Meta
                 return sonuc;
             }
 
-            if (!cikildi && Oturum.Durum == BolumDurumu.Kazanildi)
+            // Kazanılmış bölümden çıkılmaz: gösteri sürerken uygulama kapansa da sonuç galibiyettir (GDD 7.3.1).
+            if (Oturum.Durum == BolumDurumu.Kazanildi)
             {
                 Kazan(sonuc, Oturum.KalanHamle, simdi);
             }
@@ -654,7 +718,7 @@ namespace CatRoyal.Cekirdek.Meta
         /// <returns>Can yoksa ya da bölüm bir kurtarma bölümü değilse false.</returns>
         public bool MiniOyunuBaslat(DateTime simdi)
         {
-            if (!Kurtarma || _miniOyunBasladi || Oturum != null || !_oyuncu.Can.BolumeGirebilir(simdi))
+            if (!Kurtarma || _miniOyunBasladi || Oturum != null || !Girilebilir(simdi))
             {
                 return false;
             }
@@ -694,6 +758,14 @@ namespace CatRoyal.Cekirdek.Meta
             var p = _oyuncu.Parametreler;
             _sonucIslendi = true;
             sonuc.Kazanildi = true;
+            if (Odulsuz)
+            {
+                sonuc.KalanHamle = kalanHamle;
+                _oyuncu.Zorluk.KazanimKaydet(Bolum, false);
+                _teklif.Sifirla();
+                return;
+            }
+
             sonuc.Para = Kurtarma
                 ? p.TamSayi(Tasarim.TasarimParametreAdlari.KurtarmaKazanmaParasi)
                 : EtiketOdulleri.KazanmaParasi(p, Etiket, kalanHamle);
@@ -706,8 +778,7 @@ namespace CatRoyal.Cekirdek.Meta
             // GDD 9.8.5, 9.10.3: sezon hattı puanına çarpan uygulanmaz.
             if (_oyuncu.SezonHattiAcik)
             {
-                sonuc.SezonHatPuani = taban;
-                _oyuncu.SezonHatti.PuanEkle(taban);
+                sonuc.SezonHatti = _oyuncu.SezonHatti.PuanEkle(taban);
             }
 
             // GDD 9.9.3, 9.10.2: haftalık hat ve basamaklı toplama olayları puanı çarpanla alır.
@@ -716,13 +787,13 @@ namespace CatRoyal.Cekirdek.Meta
             sonuc.OlayPuani = taban * _carpanIsareti;
             if (_oyuncu.HaftalikHatAcik)
             {
-                sonuc.HaftalikHatPuani = sonuc.OlayPuani;
-                _oyuncu.HaftalikHat.PuanEkle(sonuc.OlayPuani);
+                sonuc.HaftalikHat = _oyuncu.HaftalikHat.PuanEkle(sonuc.OlayPuani);
             }
 
             _oyuncu.KazanimKaydet();
             _oyuncu.Zorluk.KazanimKaydet(Bolum, _ilkOynayis && !Yarismali);
             _teklif.Sifirla();
+            _oyuncu.SiradakiBolum = Math.Max(_oyuncu.SiradakiBolum, Bolum + 1);
             if (Bolum >= _oyuncu.EnYuksekBolum)
             {
                 _oyuncu.EnYuksekBolum = Bolum + 1;
@@ -744,10 +815,21 @@ namespace CatRoyal.Cekirdek.Meta
                 sonuc.CanDustu = _oyuncu.Can.Mevcut(simdi) < once;
             }
 
-            _oyuncu.KayipKaydet();
+            // GDD 10.2.8: kurtarma bölümünü kaybetmek cezasızdır; can gibi galibiyet serisi de bozulmaz. Seriye katkısı
+            // olmayan ödülsüz tekrar da seriyi bozmaz.
+            if (!Kurtarma && !Odulsuz)
+            {
+                _oyuncu.KayipKaydet();
+            }
+
             _oyuncu.Zorluk.BasarisizlikKaydet(Bolum, _ilkOynayis && !Yarismali);
             _teklif.Sifirla();
             sonuc.Kaybedildi = true;
+            if (Odulsuz)
+            {
+                return;
+            }
+
             _oyuncu.Olaylar.BolumSonucunuDagit(sonuc, Kurtarma, simdi);
         }
     }

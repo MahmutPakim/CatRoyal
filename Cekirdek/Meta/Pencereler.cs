@@ -267,13 +267,18 @@ namespace CatRoyal.Cekirdek.Meta
         /// Açılmış ama pencereleri henüz gösterilmemiş özelliklerin pencerelerini kuyruğa ekler. Bölüm kazanılınca
         /// ve oyun açılınca çağrılır; aynı pencere iki kez eklenmez.
         /// </summary>
+        /// <param name="yalnizYeni">
+        /// Yalnız son ulaşılan bölümde açılan özellikler mi? Oyun açılırken kullanılır: kazanınca kuyruğa girip
+        /// gösterilemeden kapanan tanıtım geri gelir, ilerlemiş oyuncuya eskiler sıralanmaz.
+        /// </param>
         /// <returns>Kuyruğa eklenen pencere sayısı.</returns>
-        public static int KapilariDenetle(Oyuncu oyuncu)
+        public static int KapilariDenetle(Oyuncu oyuncu, bool yalnizYeni = false)
         {
             int eklenen = 0;
             foreach (string ozellik in Ozellikler.OrderBy(o => oyuncu.Kapilar.AcilisBolumu(o)))
             {
-                if (!oyuncu.Kapilar.Acik(ozellik, oyuncu.EnYuksekBolum))
+                if (!oyuncu.Kapilar.Acik(ozellik, oyuncu.EnYuksekBolum)
+                    || (yalnizYeni && oyuncu.Kapilar.AcilisBolumu(ozellik) < oyuncu.EnYuksekBolum))
                 {
                     continue;
                 }

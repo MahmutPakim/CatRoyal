@@ -8,7 +8,8 @@ namespace CatRoyal.Sunum.EditorAraclari
 {
     /// <summary>
     /// Geliştirici aracı: Editor açıkken testleri koşturur ve özeti <c>Temp/test_sonucu.txt</c>'ye yazar. Ekran
-    /// sürücüsünün "test EditMode|PlayMode" komutu çağırır (adıyla, yansımayla).
+    /// sürücüsünün "test EditMode|PlayMode [ad deseni]" komutu çağırır (adıyla, yansımayla). Desen test adına uygulanan
+    /// düzenli ifadedir; verilmezse kipin bütün testleri koşar.
     /// </summary>
     [InitializeOnLoad]
     public static class TestKosucu
@@ -29,8 +30,14 @@ namespace CatRoyal.Sunum.EditorAraclari
             }
 
             var api = ScriptableObject.CreateInstance<TestRunnerApi>();
-            var mod = kip == "PlayMode" ? TestMode.PlayMode : TestMode.EditMode;
-            api.Execute(new ExecutionSettings(new Filter { testMode = mod }));
+            var parcalar = kip.Split(new[] { ' ' }, 2);
+            var suzgec = new Filter { testMode = parcalar[0] == "PlayMode" ? TestMode.PlayMode : TestMode.EditMode };
+            if (parcalar.Length > 1)
+            {
+                suzgec.groupNames = new[] { parcalar[1] };
+            }
+
+            api.Execute(new ExecutionSettings(suzgec));
         }
 
         private sealed class Geri : ICallbacks

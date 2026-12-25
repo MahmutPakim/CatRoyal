@@ -113,8 +113,12 @@ namespace CatRoyal.Sunum.Testler.MiniOyun
             Assert.That(ekran, Is.Not.Null, "Mini oyun göstergesi açılmadı");
             Assert.That(ekran.Sahne, Is.SameAs(Masa));
             Assert.That(Yonetici.Tuval.Tuval.enabled, Is.True, "Mini oyun açıkken tuval kapanmamalı");
-            Assert.That(ekran.SiparisMetni, Does.StartWith("S"), "Siparişler yazılmadı");
-            Assert.That(ekran.AtisMetni, Is.EqualTo(Metinler.Al("minioyun.atis_satiri", 0, Masa.Oyun.SiradakiSeviye, Masa.Oyun.SonrakiSeviye)));
+            var beklenen = Masa.Oyun.Siparisler.Select(s => (MiniOyunEkrani.SiparisTuru(s.Seviye), s.Istenen))
+                .Append((MiniOyunEkrani.GizliTuru, Masa.Oyun.KalanGizli));
+            Assert.That(ekran.Simgeler.Select(s => (s.Tur, s.GosterilenSayi)), Is.EqualTo(beklenen), "Siparişler ve gizli nesneler plakette değil");
+            Assert.That(ekran.Simgeler.All(s => s.Sprite != null), Is.True, "Siparişin görseli yok");
+            Assert.That(ekran.AtisMetni, Is.EqualTo("0"));
+            Assert.That(ekran.GosterilenSonraki, Is.EqualTo(Masa.Oyun.SonrakiSeviye));
             Assert.That(ekran.OtomatikGorunur, Is.True);
             Assert.That(ekran.UstSeritPiksel, Is.GreaterThan(0f));
 
@@ -125,6 +129,36 @@ namespace CatRoyal.Sunum.Testler.MiniOyun
             Assert.That(Denetleyici.MiniOyunAcik, Is.False);
             Assert.That(Denetleyici.enabled, Is.True);
             Assert.That(Yonetici.GecerliEkran, Is.SameAs(onceki), "Önceki ekrana dönülmedi");
+        }
+
+        [UnityTest]
+        public IEnumerator Uretilen_nesne_siparisine_ucar_sonra_kazanma_penceresi_acilir()
+        {
+            yield return Ac();
+
+            // Üstteki 1. seviye alttakinin üstüne düşer: 2. seviye doğar, yanındaki gizli nesne açılır, oyun kazanılır.
+            var veri = new FirlatBirlestirVerisi(
+                1, 6, 9, 7.2, new[] { 0.4, 0.55, 0.7 }, new[] { 1.0 },
+                new[] { new SiparisVerisi(2, 1) },
+                new[]
+                {
+                    new BaslangicNesnesiVerisi(1, 2.0, 0.4, false),
+                    new BaslangicNesnesiVerisi(1, 2.0, 1.3, false),
+                    new BaslangicNesnesiVerisi(2, 2.96, 0.55, true),
+                });
+            FirlatBirlestirSahnesi.Ac(veri, _koku.Veri.Parametreler, 1, _ => { });
+            yield return null;
+            var ekran = (MiniOyunEkrani)Yonetici.GecerliEkran;
+            Assert.That(ekran.Simgeler.Select(s => s.GosterilenSayi), Is.EqualTo(new[] { 1, 1 }));
+
+            yield return Bekle(() => ekran.Ucuslar.UcanSayisi == 2, 5f, "Üretilen ve açılan nesne simgesine uçmadı");
+            Assert.That(Masa.Oyun.Durum, Is.EqualTo(MiniOyunDurumu.Kazanildi));
+            Assert.That(ekran.Simgeler.Select(s => s.GosterilenSayi), Is.EqualTo(new[] { 1, 1 }), "Sayaç uçuş inmeden düştü");
+            Assert.That(ekran.SonucPenceresi, Is.Null, "Pencere uçuşlar bitmeden açıldı");
+
+            yield return Bekle(() => ekran.SonucPenceresi != null, 5f, "Kazanma penceresi açılmadı");
+            Assert.That(ekran.Simgeler.Select(s => s.GosterilenSayi), Is.EqualTo(new[] { 0, 0 }));
+            Assert.That(ekran.SonucPenceresi.BaslikMetni, Is.EqualTo(Metinler.Al("minioyun.kazanildi")));
         }
 
         [UnityTest]

@@ -1,3 +1,4 @@
+using System.Linq;
 using CatRoyal.Cekirdek.Meta;
 using CatRoyal.Sunum.Cati;
 using TMPro;
@@ -17,6 +18,26 @@ namespace CatRoyal.Sunum.Icerik
     {
         /// <summary>Engel tanıtımı kayıtlarının kimlik öneki (<see cref="Pencere.EngelTanitimi"/>).</summary>
         public const string EngelKimligiOnEki = "engel_tanitimi:";
+
+        private static readonly string[] DonemDuyurulari = { "sezon_bitti", "hafta_bitti", "hafta_son_gun", "baslangic" };
+
+        /// <summary>Bu sürümde ekranı olan özellikler; ötekilerin duyurusu gösterilmez.</summary>
+        private static readonly string[] EkraniOlanlar =
+        {
+            MetaParametreAdlari.AcilisBaslangicTakviyeleri,
+            MetaParametreAdlari.AcilisSatirAraci,
+            MetaParametreAdlari.AcilisTekHucreAraci,
+            MetaParametreAdlari.AcilisSutunAraci,
+            MetaParametreAdlari.AcilisKaristirmaAraci,
+            MetaParametreAdlari.AcilisAlanPenceresi,
+            MetaParametreAdlari.AcilisGunlukOdul,
+            MetaParametreAdlari.AcilisSezonHatti,
+            MetaParametreAdlari.AcilisHaftalikHat,
+        };
+
+        /// <summary>Kayıt oyuncuya gösterilir mi? Engel tanıtımları hep; özellikler yalnız ekranı varsa.</summary>
+        public static bool Gosterilir(Pencere kayit) =>
+            kayit.Kimlik.StartsWith(EngelKimligiOnEki, System.StringComparison.Ordinal) || EkraniOlanlar.Contains(kayit.Kaynak);
 
         private TMP_Text _baslik;
         private TMP_Text _govde;
@@ -97,6 +118,7 @@ namespace CatRoyal.Sunum.Icerik
                 AtlaDugmesi = DugmeKur("AtlaDugmesi", rt, tema.DugmePasif, out var atlaEtiketi);
                 atlaEtiketi.text = Metinler.Al("icerik.tanitim_atla");
                 AtlaDugmesi.onClick.AddListener(AtlaIstendi);
+                UiSusu.Boya(AtlaDugmesi, tema, DugmeTuru.Mavi);
             }
 
             Doldur();
@@ -115,19 +137,26 @@ namespace CatRoyal.Sunum.Icerik
                 return;
             }
 
-            bool engel = EngelTanitimiMi;
-            _baslik.text = Metinler.Al(engel ? "icerik.tanitim_baslik_engel" : "icerik.tanitim_baslik_ozellik");
-
-            string ad = engel
-                ? EngelTanitimlari.Ad(Kayit.Kaynak)
-                : Kayit.Kaynak.Replace("acilis_", string.Empty).Replace('_', ' ');
-            string govde = Metinler.Al(engel ? "icerik.tanitim_govde_engel" : "icerik.tanitim_govde_ozellik", ad);
-            if (Kayit.GecerliAdim != null)
+            if (EngelTanitimiMi)
             {
-                govde += "\n" + Kayit.GecerliAdim.Replace('_', ' ');
+                _baslik.text = Metinler.Al("icerik.tanitim_baslik_engel");
+                _govde.text = Metinler.Al("icerik.tanitim_govde_engel", EngelTanitimlari.Ad(Kayit.Kaynak));
+            }
+            else
+            {
+                // Dönem duyuruları "hafta_bitti:kimlik" biçimindedir; özelliğin tanıtımı kaynağının adını taşır.
+                string tur = Kayit.Kimlik.Split(':')[0];
+                bool donem = DonemDuyurulari.Contains(tur);
+                _baslik.text = Metinler.Al(donem ? "duyuru.baslik." + tur : "ozellik.ad." + Kayit.Kaynak);
+                _govde.text = Metinler.Al(
+                    donem ? "duyuru." + tur : Kayit.GecerliAdim != null ? "ozellik.adim." + Kayit.GecerliAdim : "ozellik." + Kayit.Kaynak);
             }
 
-            _govde.text = govde;
+            if (AtlaDugmesi != null)
+            {
+                // Tek adımlık tanıtımda "Anladım" yeter.
+                AtlaDugmesi.gameObject.SetActive(Kayit.Atlanabilir && Kayit.Adimlar.Count > 1);
+            }
 
             bool sonAdim = Kayit.Adimlar.Count == 0 || Kayit.Adim >= Kayit.Adimlar.Count - 1;
             _devamEtiketi.text = Metinler.Al(sonAdim ? "icerik.tanitim_tamam" : "icerik.tanitim_devam");

@@ -246,10 +246,15 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
             Assert.That(takvim.Bolumler(130), Is.EqualTo(new[] { 5, 13, 21, 29, 37, 45, 53, 61, 69, 77, 81, 121 }), "Öneri değerlerle.");
 
             // Bonus ya da kurtarma bölümüne denk gelen tanıtım bir sonraki olağan bölüme kayar.
+            var cakisan = P.Degistir(TasarimParametreAdlari.KurtarmaIlkBolum, 5);
+            var kayan = new TanitimTakvimi(cakisan, new BonusTakvimi(cakisan), new KurtarmaTakvimi(cakisan));
+            Assert.That(kayan.Bolumler(40), Is.EqualTo(new[] { 6, 13, 21, 30, 37 }), "5. ve 29. bölüm kurtarma bölümü.");
+            Assert.That(kayan.TanitimBolumuMu(30), Is.True);
+            Assert.That(kayan.TanitimBolumuMu(29), Is.False);
+
+            // Öneri değerlerle erken dönemde hiçbir tanıtım kurtarma bölümüne denk gelmez.
             var gercek = new TanitimTakvimi(P, new BonusTakvimi(P), new KurtarmaTakvimi(P));
-            Assert.That(gercek.Bolumler(50), Is.EqualTo(new[] { 5, 13, 21, 29, 38, 45 }), "37. bölüm kurtarma bölümü.");
-            Assert.That(gercek.TanitimBolumuMu(38), Is.True);
-            Assert.That(gercek.TanitimBolumuMu(37), Is.False);
+            Assert.That(gercek.Bolumler(80), Is.EqualTo(takvim.Bolumler(80)));
         }
 
         private static List<BolumVerisi> Paket(int son, Func<int, BolumVerisi?>? ozel = null) =>
@@ -595,10 +600,10 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
             var takvim = new KurtarmaTakvimi(P);
 
             var erken = takvim.Eslemeler(100).ToList();
-            Assert.That(erken.Select(e => e.IlerlemeBolumu), Is.EqualTo(new[] { 12, 37, 62, 87 }), "Öneri değerlerle.");
-            Assert.That(erken.Select(e => e.KurtarmaNo), Is.EqualTo(new[] { 1, 2, 3, 4 }));
-            Assert.That(takvim.Bagli(37)!.KurtarmaNo, Is.EqualTo(2));
-            Assert.That(takvim.Bagli(36), Is.Null);
+            Assert.That(erken.Select(e => e.IlerlemeBolumu), Is.EqualTo(new[] { 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 72, 84, 96 }), "Öneri değerlerle: önce 6, sonra 12 bölümde bir.");
+            Assert.That(erken.Select(e => e.KurtarmaNo), Is.EqualTo(Enumerable.Range(1, 13)));
+            Assert.That(takvim.Bagli(12)!.KurtarmaNo, Is.EqualTo(2));
+            Assert.That(takvim.Bagli(13), Is.Null);
 
             int gec = Tam(TasarimParametreAdlari.KurtarmaGecDonemBaslangici);
             int aralik = Tam(TasarimParametreAdlari.KurtarmaAraligiGec);
@@ -613,12 +618,12 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
         {
             var temalar = new KurtarmaTakvimi(P).Eslemeler(400).Select(e => e.Tema).ToList();
 
-            Assert.That(temalar.Take(10), Is.EqualTo(new[] { 0, 1, 2, 0, 3, 4, 0, 5, 1, 0 }), "Öneri değerlerle: pay 0.33, 5 tema.");
+            Assert.That(temalar.Take(10), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 0, 1, 2, 3, 4 }), "Öneri değerlerle: pay 0.2, 4 tema; beş sahne art arda gelmeden döner.");
             Assert.That(temalar.Count(t => t == 0) / (double)temalar.Count, Is.EqualTo(Tam2(TasarimParametreAdlari.KurtarmaAnaTemaPayi)).Within(0.05));
             Assert.That(temalar.Max(), Is.EqualTo(Tam(TasarimParametreAdlari.KurtarmaTemaSayisi)));
 
             var anasiz = new KurtarmaTakvimi(P.Degistir(TasarimParametreAdlari.KurtarmaAnaTemaPayi, 0)).Eslemeler(200).Select(e => e.Tema);
-            Assert.That(anasiz.Take(6), Is.EqualTo(new[] { 1, 2, 3, 4, 5, 1 }));
+            Assert.That(anasiz.Take(6), Is.EqualTo(new[] { 1, 2, 3, 4, 1, 2 }));
 
             var yalnizAna = new KurtarmaTakvimi(P.Degistir(TasarimParametreAdlari.KurtarmaTemaSayisi, 0)).Eslemeler(200).Select(e => e.Tema);
             Assert.That(yalnizAna, Is.All.EqualTo(KurtarmaTakvimi.AnaTema));
@@ -634,8 +639,8 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
             ayarlar.OneCekilenKurtarmaBolumleri.AddRange(new[] { 2, 5 });
             var takvim = new KurtarmaTakvimi(P, ayarlar.OneCekilenKurtarmaBolumleri);
 
-            var eslemeler = takvim.Eslemeler(100).ToList();
-            Assert.That(eslemeler.Select(e => e.IlerlemeBolumu), Is.EqualTo(new[] { 2, 5, 62, 87 }));
+            var eslemeler = takvim.Eslemeler(24).ToList();
+            Assert.That(eslemeler.Select(e => e.IlerlemeBolumu), Is.EqualTo(new[] { 2, 5, 18, 24 }));
             Assert.That(eslemeler.Select(e => e.KurtarmaNo), Is.EqualTo(new[] { 1, 2, 3, 4 }), "Kurtarma bölümleri ve temaları aynı kalır.");
             Assert.That(takvim.Bagli(12), Is.Null);
 
@@ -650,16 +655,16 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
             var inenTemalar = new HashSet<int>();
             var akis = new KurtarmaAkisi(new KurtarmaTakvimi(P), inenTemalar.Contains);
 
-            Assert.That(akis.BolumeGel(11), Is.EqualTo(KurtarmaBolumuDurumu.NormalAkis));
+            Assert.That(akis.BolumeGel(5), Is.EqualTo(KurtarmaBolumuDurumu.NormalAkis));
             Assert.That(akis.Esleme, Is.Null);
 
-            // 12. bölüm ana temadadır; ana tema uygulamayla gelir.
-            Assert.That(akis.BolumeGel(12), Is.EqualTo(KurtarmaBolumuDurumu.KurtarmaBolumu));
+            // 6. bölüm ana temadadır; ana tema uygulamayla gelir.
+            Assert.That(akis.BolumeGel(6), Is.EqualTo(KurtarmaBolumuDurumu.KurtarmaBolumu));
             Assert.That(akis.Esleme!.KurtarmaNo, Is.EqualTo(1));
             Assert.That(KurtarmaAkisi.TemaPaketi(akis.Esleme.Tema), Is.Null);
 
-            // 37. bölüm dönüşümlü temadadır; paketi inmemiş.
-            Assert.That(akis.BolumeGel(37), Is.EqualTo(KurtarmaBolumuDurumu.PaketBekleniyor));
+            // 12. bölüm dönüşümlü temadadır; paketi inmemiş.
+            Assert.That(akis.BolumeGel(12), Is.EqualTo(KurtarmaBolumuDurumu.PaketBekleniyor));
             Assert.That(KurtarmaAkisi.TemaPaketi(akis.Esleme!.Tema), Is.EqualTo("kurtarma_tema_1"));
             Assert.That(akis.KurtarmaOynanir, Is.False);
             Assert.That(akis.PaketIndi(), Is.False, "Paket hâlâ yok.");
@@ -671,7 +676,7 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
 
             // Paket beklenmezse yedek bölüm oynanır.
             inenTemalar.Clear();
-            Assert.That(akis.BolumeGel(37), Is.EqualTo(KurtarmaBolumuDurumu.PaketBekleniyor));
+            Assert.That(akis.BolumeGel(12), Is.EqualTo(KurtarmaBolumuDurumu.PaketBekleniyor));
             Assert.That(akis.YedegiKullan(), Is.True);
             Assert.That(akis.Durum, Is.EqualTo(KurtarmaBolumuDurumu.YedekBolum));
             Assert.That(akis.KurtarmaOynanir, Is.False);
@@ -707,25 +712,29 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
         [Property("GDD", "10.2.4, 10.2.8")]
         public void Kurtarma_bolumu_kazanilinca_para_verir_ilerleme_surer_kayipta_can_dusmez_ve_tekrarlanir()
         {
-            var oyuncu = new Oyuncu(P, Simdi) { EnYuksekBolum = 12 };
+            var oyuncu = new Oyuncu(P, Simdi) { EnYuksekBolum = 6 };
             var kurtarma = new KurtarmaAkisi(new KurtarmaTakvimi(P), _ => true);
             Assert.That(kurtarma.BolumeGel(oyuncu.EnYuksekBolum), Is.EqualTo(KurtarmaBolumuDurumu.KurtarmaBolumu));
+            Oyna(oyuncu, 1, kazan: true, _ => { });
+            int seri = oyuncu.KazanmaSerisi;
+            Assert.That(seri, Is.GreaterThan(0));
             int can = oyuncu.Can.Mevcut(Simdi);
             int para = oyuncu.Cuzdan.Bakiye;
 
-            // Kayıp: can düşmez, oyuncu aynı bölümde kalır ve aynı kurtarma bölümü yeniden gelir.
-            var kayip = Oyna(oyuncu, 12, kazan: false, kurtarma.Uygula);
+            // Kayıp: can düşmez, galibiyet serisi bozulmaz, oyuncu aynı bölümde kalır ve aynı kurtarma bölümü yeniden gelir.
+            var kayip = Oyna(oyuncu, 6, kazan: false, kurtarma.Uygula);
             Assert.That(kayip.CanDustu, Is.False);
+            Assert.That(oyuncu.KazanmaSerisi, Is.EqualTo(seri));
             Assert.That(oyuncu.Can.Mevcut(Simdi), Is.EqualTo(can));
-            Assert.That(oyuncu.EnYuksekBolum, Is.EqualTo(12));
+            Assert.That(oyuncu.EnYuksekBolum, Is.EqualTo(6));
             Assert.That(kurtarma.BolumeGel(oyuncu.EnYuksekBolum), Is.EqualTo(KurtarmaBolumuDurumu.KurtarmaBolumu));
             Assert.That(kurtarma.Esleme!.KurtarmaNo, Is.EqualTo(1));
 
             // Kazanım: sabit para, normal ilerleme devam eder.
-            var kazanim = Oyna(oyuncu, 12, kazan: true, kurtarma.Uygula);
+            var kazanim = Oyna(oyuncu, 6, kazan: true, kurtarma.Uygula);
             Assert.That(kazanim.Para, Is.EqualTo(Tam(TasarimParametreAdlari.KurtarmaKazanmaParasi)));
             Assert.That(oyuncu.Cuzdan.Bakiye, Is.EqualTo(para + kazanim.Para));
-            Assert.That(oyuncu.EnYuksekBolum, Is.EqualTo(13));
+            Assert.That(oyuncu.EnYuksekBolum, Is.EqualTo(7));
             Assert.That(kurtarma.BolumeGel(oyuncu.EnYuksekBolum), Is.EqualTo(KurtarmaBolumuDurumu.NormalAkis));
         }
 
@@ -733,15 +742,15 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
         [Property("GDD", "10.2.5")]
         public void Yedek_bolum_olagan_bolum_gibi_oynanir()
         {
-            var oyuncu = new Oyuncu(P, Simdi) { EnYuksekBolum = 37 };
+            var oyuncu = new Oyuncu(P, Simdi) { EnYuksekBolum = 12 };
             var kurtarma = new KurtarmaAkisi(new KurtarmaTakvimi(P), _ => false);
-            kurtarma.BolumeGel(37);
+            kurtarma.BolumeGel(12);
             kurtarma.YedegiKullan();
 
-            var kayip = Oyna(oyuncu, 37, kazan: false, kurtarma.Uygula);
+            var kayip = Oyna(oyuncu, 12, kazan: false, kurtarma.Uygula);
             Assert.That(kayip.CanDustu, Is.True);
 
-            var kazanim = Oyna(oyuncu, 37, kazan: true, kurtarma.Uygula);
+            var kazanim = Oyna(oyuncu, 12, kazan: true, kurtarma.Uygula);
             Assert.That(kazanim.Para, Is.EqualTo(EtiketOdulleri.KazanmaParasi(P, ZorlukEtiketi.Normal, 4)));
         }
 
@@ -749,16 +758,16 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
         [Property("GDD", "10.2.1, 10.2.8, 8.6.2")]
         public void Paket_dogrulamasi_kurtarma_bolumlerini_de_denetler()
         {
-            var bolumler = Paket(13, i => i == 5 ? Bloklu(5) : i == 13 ? Zeminli(13) : null);
+            var bolumler = Paket(11, i => i == 5 ? Bloklu(5) : null);
 
-            // 12. bölüme bağlı kurtarma bölümünün dosyası yok.
+            // 6. bölüme bağlı kurtarma bölümünün dosyası yok.
             Assert.That(Kurallar(BolumDogrulayici.PaketiDogrula(bolumler, P, new Dictionary<int, BolumVerisi>())), Is.EqualTo(new[] { "10.2.1" }));
 
             // Tek hedefli ve tanıtılmış mekanik kullanan kurtarma bölümü geçer.
             var gecerli = new Dictionary<int, BolumVerisi> { { 1, Bloklu(1) } };
             Assert.That(BolumDogrulayici.PaketiDogrula(bolumler, P, gecerli).Where(s => s.Yer.StartsWith("Kurtarma")), Is.Empty);
 
-            // İki hedef: hata. 13. bölümde tanıtılan zemini 12. bölümde kullanmak: uyarı.
+            // İki hedef: hata. Henüz tanıtılmamış zemini kullanmak: uyarı.
             var ikiHedef = new Dictionary<int, BolumVerisi>
             {
                 {

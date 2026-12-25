@@ -20,6 +20,12 @@ namespace CatRoyal.Sunum
         public TextMesh Yazi { get; set; }
         public Rigidbody2D Cisim { get; set; }
 
+        /// <summary>Görselin kendi rengi; taşma uyarısı bunun üstüne biner.</summary>
+        public Color AsilRenk { get; set; } = Color.white;
+
+        /// <summary>Kaybetme çizgisinin üstünde kesintisiz geçen süre, saniye (yalnız uyarı için; kuralı çekirdek işler).</summary>
+        public float TasmaSuresi { get; set; }
+
         /// <summary>Şu anki yarıçap: birleşmeyle doğan nesne büyürken <see cref="Yaricap"/>'tan küçüktür.</summary>
         public float AnlikYaricap => transform.localScale.x * FirlatBirlestirSahnesi.DokuYaricapi;
 
@@ -58,6 +64,14 @@ namespace CatRoyal.Sunum
         }
 
         private void Olcekle(float yaricap) => transform.localScale = Vector3.one * (yaricap / FirlatBirlestirSahnesi.DokuYaricapi);
+
+        private void OnCollisionEnter2D(Collision2D carpisma)
+        {
+            if (Sahne != null)
+            {
+                Sahne.Carpti(carpisma.relativeVelocity.magnitude);
+            }
+        }
 
         // Duran nesneler de bildirilir: gizli nesne ortaya çıkınca zaten değdiği nesneyle birleşebilmelidir.
         private void OnCollisionStay2D(Collision2D carpisma)

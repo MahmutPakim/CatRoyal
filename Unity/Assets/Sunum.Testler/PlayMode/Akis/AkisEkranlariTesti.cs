@@ -211,6 +211,9 @@ namespace CatRoyal.Sunum.Testler.Akis
             Assert.That(Yonetici.PencereAcik, Is.False);
             Assert.That(_koku.Oyuncu.Can.Mevcut(_koku.Simdi), Is.LessThan(can), "Çıkış can düşürmeliydi");
             Assert.That(_arayuz.Sonuc.BaslikMetni, Is.EqualTo(Metinler.Al("sonuc.kaybedildi")));
+            var hedefler = Denetleyici.Oturum.Hedefler;
+            Assert.That(_arayuz.Sonuc.KalanHedefler.Select(h => h.Tur), Is.EqualTo(hedefler.Turler));
+            Assert.That(_arayuz.Sonuc.KalanHedefler.All(h => h.GosterilenSayi == hedefler.Kalan(h.Tur)), Is.True);
 
             // Yeniden dene: bölüm öncesine dönülür.
             _arayuz.Sonuc.BirinciDugme.onClick.Invoke();
@@ -284,6 +287,7 @@ namespace CatRoyal.Sunum.Testler.Akis
             Assert.That(_arayuz.AcikPencere, Is.EqualTo(AkisPenceresi.OlasiHamleKalmadi));
             Assert.That(_arayuz.Sonuc.Gorunum, Is.EqualTo(SonucGorunumu.BastanBaslatilacak));
             Assert.That(_arayuz.Sonuc.BaslikMetni, Is.EqualTo(Metinler.Al("sonuc.hamle_yok")));
+            Assert.That(_arayuz.Sonuc.BirinciDugme.gameObject.activeInHierarchy, Is.False, "Pencerenin arkasında aynı düğme ikinci kez görünüyor");
             Assert.That(_koku.Oyuncu.Can.Mevcut(_koku.Simdi), Is.EqualTo(can), "Baştan başlatma can düşürmemeli");
 
             ((OlasiHamleKalmadiPenceresi)_arayuz.Pencere).BastanDugmesi.onClick.Invoke();
@@ -332,6 +336,28 @@ namespace CatRoyal.Sunum.Testler.Akis
             yield return null;
             Assert.That(Denetleyici.Asama, Is.EqualTo(BolumAsamasi.BolumOncesi));
             Assert.That(Yonetici.GecerliEkran, Is.SameAs(_arayuz.BolumOncesi));
+        }
+
+        [UnityTest]
+        public IEnumerator Yeniden_oyna_kazanilan_bolumu_acar_vazgecince_siradaki_bolum_gelir()
+        {
+            yield return Kur();
+            yield return BolumuBaslat();
+            int oynanan = Denetleyici.Tanim.Numara;
+            int siradaki = _koku.Oyuncu.SiradakiBolum;
+            OturumAlani(Denetleyici.Oturum, "KalanHamle", 0);
+            OturumAlani(Denetleyici.Oturum, "Durum", BolumDurumu.Kazanildi);
+            OturumAlani(Denetleyici.Oturum, "ArtanHamlelerBildirildi", true);
+            yield return Bekle(() => Denetleyici.Asama == BolumAsamasi.Sonuc, 10f, "Sonuç aşaması gelmedi");
+            yield return null;
+
+            _arayuz.Sonuc.IkinciDugme.onClick.Invoke();
+            yield return null;
+            Assert.That(Denetleyici.Asama, Is.EqualTo(BolumAsamasi.BolumOncesi));
+            Assert.That(Denetleyici.Tanim.Numara, Is.EqualTo(oynanan), "Sıradaki değil, kazanılan bölüm yeniden açılır.");
+
+            Denetleyici.YenidenOynamayiBirak();
+            Assert.That(Denetleyici.Tanim.Numara, Is.EqualTo(System.Math.Max(siradaki, oynanan + 1)));
         }
 
         // ------------------------------------------------------------------ S1-24

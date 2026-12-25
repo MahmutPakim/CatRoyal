@@ -167,7 +167,13 @@ namespace CatRoyal.Cekirdek.Veri
             // GDD 5.4: rastgele bırakılan hücreler hazır 3'lü ve kare oluşturmadan renklendirilir.
             BaslangicTahtasi.Uret(baglam, rastgeleHucreler);
 
-            var oturum = new BolumOturumu(baglam, hamleEki == 0 ? veri.Hamle : Math.Max(1, veri.Hamle + hamleEki), veri.Hedefler);
+            var oturum = new BolumOturumu(
+                baglam, hamleEki == 0 || veri.Tehlike != null ? veri.Hamle : Math.Max(1, veri.Hamle + hamleEki), veri.Hedefler);
+            if (veri.Tehlike != null)
+            {
+                oturum.Tehlike = new Tehlike(veri.Tehlike, parametreler.Sayi(ParametreAdlari.KurtarmaBaslamaPayi));
+            }
+
             if (veri.Ekranlar.Count > 1)
             {
                 oturum.EkranSayisi = veri.Ekranlar.Count;

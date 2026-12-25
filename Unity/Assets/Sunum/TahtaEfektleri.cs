@@ -149,6 +149,62 @@ namespace CatRoyal.Sunum
             }
         }
 
+        /// <summary>Özel taşın üstünde yanıp sönen tek yıldız.</summary>
+        public void Isilti(Vector3 konum)
+        {
+            var yer = konum + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(-0.25f, 0.32f), 0f);
+            var p = Ekle(_yildiz, yer, new Color(1f, 0.98f, 0.8f), 1f, 0.55f, 0.15f, 0.62f, Vector3.up * 0.25f, 120f, buyuyen: true);
+            p.Surtunme = 1f;
+        }
+
+        /// <summary>Güdümlünün arkasında bıraktığı yıldız kuyruğu (uçuş boyunca her karede bir parça).</summary>
+        public void UcusIzi(Vector3 konum)
+        {
+            var yer = konum + new Vector3(Random.Range(-0.14f, 0.14f), Random.Range(-0.14f, 0.14f), 0f);
+            bool yildiz = Random.value < 0.4f;
+            Ekle(yildiz ? _yildiz : _nokta, yer, yildiz ? new Color(1f, 0.85f, 0.3f) : new Color(0.75f, 0.45f, 1f), 1f,
+                Random.Range(0.3f, 0.55f), yildiz ? 0.5f : 0.24f, 0.04f, Vector3.down * 0.4f, Random.Range(-200f, 200f));
+        }
+
+        /// <summary>Çizgi taşı: iki uca fırlayan parlak başlık ve arkasında kıvılcım kuyruğu.</summary>
+        public void Roket(Vector3 konum, bool yatay)
+        {
+            var eksen = yatay ? Vector3.right : Vector3.up;
+            var dik = yatay ? Vector3.up : Vector3.right;
+            for (int yon = -1; yon <= 1; yon += 2)
+            {
+                var hiz = eksen * (yon * 17f);
+                Ekle(_isik, konum, new Color(1f, 0.97f, 0.7f), 1f, 0.5f, 1.15f, 0.7f, hiz, 0f);
+                Ekle(_nokta, konum, Color.white, 1f, 0.5f, 0.42f, 0.3f, hiz, 0f);
+                for (int i = 0; i < 12; i++)
+                {
+                    // Kuyruk: baştan yavaş giden, yana saçılan kıvılcımlar.
+                    float oran = (i + 1) / 13f;
+                    var yana = dik * Random.Range(-1.1f, 1.1f);
+                    var p = Ekle(i % 3 == 0 ? _yildiz : _nokta, konum, Color.Lerp(new Color(1f, 0.62f, 0.2f), new Color(1f, 0.95f, 0.6f), oran),
+                        1f, Random.Range(0.35f, 0.6f), i % 3 == 0 ? 0.55f : 0.26f, 0.04f, (hiz * oran) + yana, Random.Range(-300f, 300f));
+                    p.Surtunme = 1.2f;
+                }
+            }
+        }
+
+        /// <summary>Bomba: kor parçalar ve yükselen duman.</summary>
+        public void Duman(Vector3 konum)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                float aci = Random.Range(0f, Mathf.PI * 2f);
+                var yon = new Vector3(Mathf.Cos(aci), Mathf.Sin(aci), 0f);
+                var duman = Ekle(_isik, konum + (yon * 0.3f), new Color(0.36f, 0.26f, 0.34f), 0.5f, Random.Range(0.6f, 0.95f), 0.7f, 2.1f,
+                    (yon * Random.Range(1.5f, 3.2f)) + (Vector3.up * 0.8f), 40f, buyuyen: true);
+                duman.Surtunme = 2.6f;
+                var kor = Ekle(_nokta, konum, new Color(1f, Random.Range(0.45f, 0.85f), 0.15f), 1f, Random.Range(0.5f, 0.85f), 0.3f, 0.03f,
+                    yon * Random.Range(6f, 10f), 0f);
+                kor.Yercekimi = 9f;
+                kor.Surtunme = 2.2f;
+            }
+        }
+
         /// <summary>Büyük vuruş (bomba, kombinasyon): geniş halka ve parlama.</summary>
         public void Dalga(Vector3 konum, Color renk, float boyut)
         {
@@ -196,13 +252,18 @@ namespace CatRoyal.Sunum
                 _kombo.alignment = TextAlignmentOptions.Center;
                 _kombo.textWrappingMode = TextWrappingModes.NoWrap;
                 _kombo.fontStyle = FontStyles.Bold;
+                if (UiTema.Varsayilan.YaziTipi != null)
+                {
+                    _kombo.font = UiTema.Varsayilan.YaziTipi;
+                }
+
                 _kombo.rectTransform.sizeDelta = new Vector2(7f, 3f);
                 _kombo.enableAutoSizing = true;
                 _kombo.fontSizeMin = 4f;
                 _kombo.enableVertexGradient = true;
                 _kombo.colorGradient = new VertexGradient(
                     new Color(1f, 0.98f, 0.7f), new Color(1f, 0.98f, 0.7f), new Color(1f, 0.62f, 0.12f), new Color(1f, 0.62f, 0.12f));
-                UiSusu.Kenarla(_kombo, 0.3f);
+                UiSusu.Kenarla(_kombo, 0.22f);
                 _kombo.sortingOrder = YaziSirasi;
                 nesne.SetActive(false);
             }
@@ -321,9 +382,10 @@ namespace CatRoyal.Sunum
 
         private void KomboAdimi()
         {
-            const float Giris = 0.28f;
-            const float Bekleme = 0.55f;
-            const float Cikis = 0.35f;
+            // Zincirleme patlamalar yarım saniyede bir yeni yazı getirebilir: yazı kısa kalır, tahtayı uzun örtmez.
+            const float Giris = 0.22f;
+            const float Bekleme = 0.3f;
+            const float Cikis = 0.28f;
             float y = _komboYas;
             float olcek;
             float saydam = 1f;
@@ -338,13 +400,15 @@ namespace CatRoyal.Sunum
             else if (y < Giris + Bekleme)
             {
                 olcek = 1f + (Mathf.Sin((y - Giris) * 9f) * 0.025f);
+                yukselme = (y - Giris) / Bekleme * 0.25f;
             }
             else if (y < Giris + Bekleme + Cikis)
             {
+                // Yukarı süzülürken hızlanır ve saydamlaşır.
                 float o = (y - Giris - Bekleme) / Cikis;
-                olcek = 1f + (o * 0.15f);
-                saydam = 1f - o;
-                yukselme = o * 0.8f;
+                olcek = 1f + (o * 0.1f);
+                saydam = 1f - (o * o);
+                yukselme = 0.25f + (o * o * 1.1f);
             }
             else
             {

@@ -23,9 +23,13 @@ namespace CatRoyal.Sunum.Oyun
             TakviyeTuru.TekHucre, TakviyeTuru.Satir, TakviyeTuru.Sutun, TakviyeTuru.Karistirma,
         };
 
-        private const float YonlendirmeYuksekligi = 56f;
-        private const float DugmeYuksekligi = 142f;
-        private const float AltBosluk = 14f;
+        private const float YonlendirmeYuksekligi = 50f;
+        private const float DugmeYuksekligi = 162f;
+        private const float DugmeGenisligi = 196f;
+        private const float AltBosluk = 6f;
+
+        /// <summary>Şeridin gövdesi; düğmeler üst kenarından taşar.</summary>
+        private const float GovdeYuksekligi = 118f;
 
         private sealed class Dugme
         {
@@ -34,6 +38,7 @@ namespace CatRoyal.Sunum.Oyun
             public Image Zemin;
             public TMP_Text Yazi;
             public GameObject ParaSimgesi;
+            public RectTransform YaziAlani;
             public Image Simge;
             public AracDurumu Durum;
             public bool Gosterildi;
@@ -70,8 +75,10 @@ namespace CatRoyal.Sunum.Oyun
         {
             // Zemin: dokunmaları tutar (tahtaya geçmesin diye).
             var zemin = alan.gameObject.AddComponent<Image>();
-            tema.Boya(zemin, UiAnahtarlari.Panel, tema.Panel);
+            zemin.color = Color.clear;
             zemin.raycastTarget = true;
+            GostergeParcalari.SeritParcasi(alan, tema, "Zemin", UiAnahtarlari.GostergeZemin, GovdeYuksekligi, ustte: false).color = tema.Panel;
+            GostergeParcalari.SeritParcasi(alan, tema, "Kenar", UiAnahtarlari.GostergeKenar, GovdeYuksekligi, ustte: false);
 
             var cubuk = alan.gameObject.AddComponent<AracCubugu>();
             cubuk._tema = tema;
@@ -115,10 +122,11 @@ namespace CatRoyal.Sunum.Oyun
             satir.sizeDelta = new Vector2(0f, DugmeYuksekligi);
             satir.anchoredPosition = new Vector2(0f, AltBosluk);
             var dizilim = satir.gameObject.AddComponent<HorizontalLayoutGroup>();
-            dizilim.spacing = _tema.Aralik * 0.5f;
+            dizilim.spacing = 40f;
+            dizilim.childAlignment = TextAnchor.MiddleCenter;
             dizilim.childControlWidth = true;
             dizilim.childControlHeight = true;
-            dizilim.childForceExpandWidth = true;
+            dizilim.childForceExpandWidth = false;
             dizilim.childForceExpandHeight = true;
 
             foreach (var tur in Araclar)
@@ -130,17 +138,21 @@ namespace CatRoyal.Sunum.Oyun
         private Dugme DugmeKur(RectTransform ebeveyn, TakviyeTuru tur)
         {
             var kok = UiAraclari.Ac("Arac_" + tur, ebeveyn);
+            var yer = kok.gameObject.AddComponent<LayoutElement>();
+            yer.preferredWidth = DugmeGenisligi;
+            yer.minWidth = DugmeGenisligi;
             var dugme = new Dugme { Tur = tur };
             dugme.Zemin = kok.gameObject.AddComponent<Image>();
             _tema.Boya(dugme.Zemin, UiAnahtarlari.Dugme, _tema.Dugme);
             dugme.Button = kok.gameObject.AddComponent<Button>();
             dugme.Button.targetGraphic = dugme.Zemin;
+            UiSusu.Sonmesin(dugme.Button);
             BasmaEfekti.Ekle(dugme.Button);
 
             // Üstte aracın simgesi, altta durum yazısı (adet, fiyat, kilit).
             var simge = UiAraclari.Ac("Simge", kok);
-            simge.anchorMin = new Vector2(0.18f, 0.36f);
-            simge.anchorMax = new Vector2(0.82f, 0.95f);
+            simge.anchorMin = new Vector2(0.18f, 0.33f);
+            simge.anchorMax = new Vector2(0.82f, 0.93f);
             dugme.Simge = UiSusu.Simge(simge, _tema, SimgeAnahtari(tur));
             if (dugme.Simge == null && (tur == TakviyeTuru.Satir || tur == TakviyeTuru.Sutun))
             {
@@ -151,11 +163,20 @@ namespace CatRoyal.Sunum.Oyun
                 }
             }
 
-            var yazi = UiAraclari.Ac("Yazi", kok);
-            yazi.anchorMin = new Vector2(0f, 0f);
-            yazi.anchorMax = new Vector2(1f, 0.38f);
-            yazi.offsetMin = new Vector2(8f, 6f);
-            yazi.offsetMax = new Vector2(-8f, 0f);
+            // Durum yazısı düğmenin alt kenarına oturan altın kenarlı etikettedir.
+            var etiket = UiAraclari.Ac("Etiket", kok);
+            etiket.anchorMin = new Vector2(0.02f, 0f);
+            etiket.anchorMax = new Vector2(0.98f, 0f);
+            etiket.pivot = new Vector2(0.5f, 0f);
+            etiket.sizeDelta = new Vector2(0f, 54f);
+            etiket.anchoredPosition = new Vector2(0f, -2f);
+            var etiketZemini = etiket.gameObject.AddComponent<Image>();
+            _tema.Boya(etiketZemini, UiAnahtarlari.CubukYuva, _tema.Arkaplan);
+            etiketZemini.raycastTarget = false;
+            var yazi = UiAraclari.Ac("Yazi", etiket);
+            yazi.offsetMin = new Vector2(16f, 5f);
+            yazi.offsetMax = new Vector2(-16f, -5f);
+            dugme.YaziAlani = yazi;
             dugme.Yazi = yazi.gameObject.AddComponent<TextMeshProUGUI>();
             _tema.Yazdir(dugme.Yazi, _tema.KucukBoyut, _tema.DugmeMetni);
             dugme.Yazi.alignment = TextAlignmentOptions.Center;
@@ -166,11 +187,11 @@ namespace CatRoyal.Sunum.Oyun
             dugme.Yazi.raycastTarget = false;
             UiSusu.Kenarla(dugme.Yazi, 0.2f);
 
-            var para = UiAraclari.Ac("ParaSimgesi", kok);
-            para.anchorMin = new Vector2(0.08f, 0.04f);
-            para.anchorMax = new Vector2(0.08f, 0.34f);
+            var para = UiAraclari.Ac("ParaSimgesi", etiket);
+            para.anchorMin = para.anchorMax = new Vector2(0f, 0.5f);
             para.pivot = new Vector2(0f, 0.5f);
-            para.sizeDelta = new Vector2(40f, 0f);
+            para.sizeDelta = new Vector2(50f, 50f);
+            para.anchoredPosition = new Vector2(8f, 0f);
             UiSusu.Simge(para, _tema, UiAnahtarlari.SimgePara);
             dugme.ParaSimgesi = para.gameObject;
             para.gameObject.SetActive(false);
@@ -264,7 +285,7 @@ namespace CatRoyal.Sunum.Oyun
                     break;
                 case AracGorunumu.SatinAl:
                     dugme.Yazi.text = Metinler.Al("arac.satin_al", ad, durum.Fiyat.Value);
-                    zemin = durum.FiyatYetmiyor ? DugmeTuru.Gri : DugmeTuru.Mavi;
+                    zemin = DugmeTuru.Mavi;
                     break;
                 case AracGorunumu.Secili:
                     dugme.Yazi.text = Metinler.Al("takviye.adetli_secili", ad, adet);
@@ -282,6 +303,11 @@ namespace CatRoyal.Sunum.Oyun
                 // Seçili araç görselle birlikte hafif sıcak bir tonla da ayrılır.
                 dugme.Zemin.color = new Color(1f, 0.96f, 0.82f, 1f);
             }
+            else if (dugme.Zemin.sprite != null && durum.Gorunum == AracGorunumu.SatinAl && durum.FiyatYetmiyor)
+            {
+                // Parası yetmeyen araç bir ton sönüktür; asıl uyarı kızaran fiyattır.
+                dugme.Zemin.color = new Color(0.80f, 0.82f, 0.90f, 1f);
+            }
 
             bool para = durum.Gorunum == AracGorunumu.SatinAl;
             if (dugme.ParaSimgesi.activeSelf != para)
@@ -294,7 +320,9 @@ namespace CatRoyal.Sunum.Oyun
                 dugme.Simge.color = durum.Gorunum == AracGorunumu.Kilitli ? new Color(0.35f, 0.35f, 0.4f, 0.7f) : Color.white;
             }
 
-            dugme.Yazi.color = _tema.DugmeMetni;
+            // Para simgesi varken yazı ona yer açar; parası yetmeyen fiyat kızarır.
+            dugme.YaziAlani.offsetMin = new Vector2(para ? 60f : 16f, 5f);
+            dugme.Yazi.color = para && durum.FiyatYetmiyor ? new Color(1f, 0.62f, 0.58f, 1f) : _tema.DugmeMetni;
         }
 
         // ------------------------------------------------------------------ İstekler

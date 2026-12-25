@@ -12,8 +12,9 @@ okur, yani buradaki ölçüler ile oyundaki ayarlar ayrışmaz. Bu belge çekird
 - Dosya varsa oyun onu çizer; yoksa kodla çizilen **yer tutucuyu** çizer. Bir görseli koymak ötekilere dokunmaz:
   yalnız o anahtar değişir. Kod değişikliği ya da elle ayar gerekmez.
 - PNG klasöre girince içe aktarma ayarları kendiliğinden uygulanır (aşağıda): sprite, tek parça, süzme Bilinear,
-  mipmap kapalı, yüksek kaliteli sıkıştırma, pivot ve dokuz dilim kenarlıkları. Boyut şartnameye uymuyorsa Unity
-  konsolunda uyarı çıkar; görsel yine de yüklenir.
+  mipmap kapalı, yüksek kaliteli sıkıştırma, pivot ve dokuz dilim kenarlıkları. Kat kesilen görseller, kral ve mini
+  oyun nesneleri küçük de çizildiği için mipmap'li ve Trilinear alınır. Boyut şartnameye ya da tam katına uymuyorsa
+  Unity konsolunda uyarı çıkar; görsel yine de yüklenir.
 - Menü: **CatRoyal → Eksik Görselleri Listele**. Her anahtar için dosya var mı bakar; dosyası olmayanları (yer
   tutucuyla çizilenleri) dosya yoluyla ve ölçüsüyle listeler, sayısını yazar. Oyun çalışırken ayrıca o oturumda
   gerçekten yer tutucuyla çizilen anahtarları sayar.
@@ -25,6 +26,7 @@ okur, yani buradaki ölçüler ile oyundaki ayarlar ayrışmaz. Bu belge çekird
 | Biçim | PNG, RGBA, sRGB, düz (premultiplied olmayan) saydamlık |
 | Tahta ölçeği | Bir hücre = 128 piksel = 1 dünya birimi (PPU 128) |
 | Mini oyun ölçeği | Nesne dokusu 256 piksel = 1 dünya birimi (PPU 256) |
+| Kat kesim | Dosya, tablodaki ölçünün **tam katı** olabilir (iki kat gibi): oyundaki boyu değişmez, yalnız keskinleşir. AI hattı tahta görsellerini, simgeleri ve kurdeleyi iki kat keser; telefonda hücre 150-180 piksel çizildiği için tek kat bulanık kalır |
 | Pivot | Merkez (0,5 – 0,5), aksi belirtilmedikçe |
 | Kenar payı | Çizimin kenarlardan bırakacağı saydam pay; çizim bu payın içine taşmaz |
 | Çizim rengi | Dosya olduğu gibi çizilir (renk filtresi uygulanmaz); renk körlüğü için taş renklerinin silueti de ayrı olmalıdır |
@@ -108,16 +110,34 @@ Arketip görselleri ve kaç katman istediği (`katman_azami_*` parametreleri; de
 
 Zemin katmanı `hucre/zemin` görselinin üzerine çizilir; yarı saydam çizilebilir. Üst katmanlar taşın üstüne çizilir.
 
-### Ayrılmış anahtarlar (henüz kullanılmıyor)
+### Arayüz görselleri
 
-UI çatısı (S1-13) ile kullanılacak; ölçüleri o zaman kesinleşir. Bu satırlardaki dosyalar konabilir ama
-oyunda henüz çizilmez; menü bunları "eksik" saymaz.
+Yer tutucuları yoktur: dosya yoksa tema düz renk çizer, menü bunları "eksik" saymaz. "Kod" yazanları
+`Araclar/GorselUret/arayuz_takimi.py` çizer; renk ve biçim değişecekse betik değişir ve yeniden çalıştırılır.
 
-| Anahtar | Ölçü (piksel) | Not |
-|---|---|---|
-| `ui/dugme` | 128 x 128 | Dokuz dilimli, kenarlık 32 |
-| `ui/panel` | 128 x 128 | Dokuz dilimli, kenarlık 32 |
-| `ui/simge_para` | 96 x 96 | Para simgesi, kenar payı 4 |
+| Anahtar | Ölçü (piksel) | Kaynak | Not |
+|---|---|---|---|
+| `ui/dugme`, `ui/dugme_<kirmizi, mavi, turuncu, gri>` | 256 x 256 | Kod | Altın çerçeveli düğme; dokuz dilimli, kenarlık 92 |
+| `ui/panel` | 256 x 256 | Kod | Panel ve pencere; dokuz dilimli, kenarlık 96 |
+| `ui/ic_kutu` | 128 x 128 | Kod | Panelin içindeki çukur kutu; dokuz dilimli, kenarlık 44 |
+| `ui/plaket` | 256 x 256 | Kod | Göstergede hedeflerin krem plaketi; dokuz dilimli, kenarlık 96 |
+| `ui/gosterge_zemin`, `ui/gosterge_kenar` | 256 x 256 | Kod | Göstergenin gri tonlu zemini (rengi zorluk verir) ve altın kenarı; dokuz dilimli, kenarlık 96, üstte 0 |
+| `ui/madalyon`, `ui/madalyon_on` | 320 x 320 | Kod | Hamle ve kral madalyonu; `_on` kralın önünde kalan alt yarı |
+| `ui/madalyon_maske` | 480 x 480 | Kod | Kralın madalyondan taşma maskesi |
+| `ui/rozet` | 96 x 48 | Kod | Zorluk rozeti, gri tonlu; dokuz dilimli, kenarlık 23 |
+| `ui/cubuk_yuva`, `ui/cubuk_dolgu` | 128 x 64, 96 x 48 | Kod | Dolum çubuğu; dokuz dilimli, kenarlık 31 ve 23 |
+| `ui/kral_parcalar` | 2048 x 1024 | `kral_parcala.py` | Eklemli kralın parçaları; yerleşimi yanındaki `kral_parcalar.json`'dadır, ikisi birlikte üretilir |
+| `ui/sekme_*` (5), `ui/ana_*` (7) | 256 x 256 | `simgeler_ana.py` | Ana ekranın sekme ve özellik simgeleri |
+| `ui/kart_firlat`, `ui/kart_kurtarma` | 768 x 432 | `simgeler_ana.py` | Mini oyun kartlarının kapağı |
+| `ui/kapak_<sahne>` | 768 x 432 | `KapakCekici.Cek` | Kurtarma sahnesinin kapağı; sahneden çekilir |
+| `saray/oda/<katman>`, `saray/simge/<gorev>` | sahne 1440 x 1700, simge 256 x 256 | `saray.py` | Kralın odası: her görev bir katman; yerleşimi yanındaki `yerlesim.json`'dadır |
+| `ui/arac_*`, `ui/simge_<kilit, onay, kupa, hamle>` | 128 x 128 | Sayfa | Araç ve durum simgeleri, kenar payı 4 |
+| `ui/simge_*` (kalanlar) | 96 x 96 | Sayfa | Arayüz simgeleri, kenar payı 4 |
+| `ui/yuvarlak_dugme` | 160 x 160 | Sayfa | Simgeli yuvarlak düğme zemini |
+| `ui/hap` | 288 x 96 | Sayfa | Sayaç zemini; yatayda uzar, kenarlık 48 |
+| `ui/serit` | 512 x 128 | Sayfa | Başlık kurdelesi |
+| `ui/logo` | 1024 x 512 | Sayfa | Oyun logosu |
+| `ui/arkaplan` | 1528 x 2720 | Sayfa | Saray arka planı; kenarları kırpılabilir |
 
 ## İçe aktarma ayarları (kendiliğinden)
 
@@ -129,9 +149,9 @@ anahtar tanınmıyorsa 128 PPU ve merkez pivot kullanılır ve konsolda uyarı �
 | Doku türü | Sprite (2D ve UI), tek sprite |
 | Piksel/birim | Yukarıdaki tabloya göre (tahta ve efekt 128, mini oyun nesneleri 256) |
 | Pivot | Merkez |
-| Süzme | Bilinear |
+| Süzme | Bilinear (`ui/kral_parcalar`: Trilinear) |
 | Sarma | Clamp |
-| Mipmap | Kapalı |
+| Mipmap | Kapalı (`ui/kral_parcalar` açık: küçük pencerede titremesin) |
 | Sıkıştırma | Yüksek kaliteli (CompressedHQ), crunch yok |
 | Saydamlık | Alfa saydamlıktır; sRGB açık |
 | Okunabilirlik | Kapalı |
