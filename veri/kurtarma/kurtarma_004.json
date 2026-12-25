@@ -1,0 +1,32 @@
+{
+  "kimlik": 4,
+  "surum": 1,
+  "genislik": 8,
+  "yukseklik": 8,
+  "tehlike": { "sahne": "bal", "sure": 26, "geriEslesme": 0.18, "geriOzel": 0.25 },
+  "renkler": 4,
+  "katmanlar": { "b": {"arketip": "yapiskan_kaplama", "hedefTuru": "bal"} },
+  "hucreler": [
+    "? ? ? ? ? ? ? ?",
+    "? ? ? ? ? ? ? ?",
+    "? ? ? ? ? ? ? ?",
+    "? ? ? ? ? ? ? ?",
+    "? ? ? ? ? ? ? ?",
+    "? ? ? ? ? ? ? ?",
+    "? ? ? ? ? ? ? ?",
+    "? ? ? ? ? ? ? ?"
+  ],
+  "ustKatmanlar": [
+    ".   .   .   .   .   .   .   .",
+    ".   .   .   .   .   .   .   .",
+    ".   .   b:1 b:1 b:1 b:1 .   .",
+    ".   b:1 b:1 b:1 b:1 b:1 b:1 .",
+    "b:1 b:1 b:1 b:1 b:1 b:1 b:1 b:1",
+    "b:1 b:1 b:1 b:1 b:1 b:1 b:1 b:1",
+    "b:1 b:1 b:1 b:1 b:1 b:1 b:1 b:1",
+    ".   b:1 b:1 b:1 b:1 b:1 b:1 ."
+  ],
+  "hedefler": [
+    {"tur": "bal", "adet": 0}
+  ]
+}

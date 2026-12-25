@@ -23,8 +23,26 @@ namespace CatRoyal.Sunum.EditorAraclari
         public static bool GorselKlasorundeMi(string varlikYolu) =>
             varlikYolu != null && varlikYolu.StartsWith(Klasor, System.StringComparison.Ordinal);
 
+        /// <summary>
+        /// Kurtarma sahnelerinin katmanları (<c>Araclar/SahneUret</c> üretir): boyları ve yerleri kendi
+        /// <c>yerlesim.json</c> dosyalarındadır, anahtar şemasına girmezler.
+        /// </summary>
+        private static bool SahneKatmaniMi(string anahtar) =>
+            anahtar.StartsWith(Kurtarma.KurtarmaKatmanlari.Klasor, System.StringComparison.Ordinal)
+            || anahtar.StartsWith(AnaEkran.SarayOdasi.Klasor, System.StringComparison.Ordinal);
+
         // Kurallar değişirse görseller yeniden içe aktarılır.
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 7;
+
+        /// <summary>
+        /// Dosyanın şartname ölçüsünün kaç katı olduğu. İki kat kesilen tahta görseli dünyada aynı boyda durur, yalnız
+        /// keskinleşir: PPU ve dilim kenarlığı aynı katla çarpılır. Tam kat değilse 1 döner ve ölçü uyarısı verilir.
+        /// </summary>
+        private static int Kat(GorselTanimi tanim, int en, int boy)
+        {
+            int kat = tanim != null ? en / tanim.Genislik : 1;
+            return kat > 1 && en == tanim.Genislik * kat && boy == tanim.Yukseklik * kat ? kat : 1;
+        }
 
         private void OnPreprocessTexture()
         {
@@ -34,20 +52,32 @@ namespace CatRoyal.Sunum.EditorAraclari
             }
 
             var ice = (TextureImporter)assetImporter;
-            var tanim = GorselKatalogu.TanimBul(AnahtarOlustur(assetPath));
-            float ppu = tanim != null ? tanim.Ppu : GorselKatalogu.HucrePikseli;
+            string anahtar = AnahtarOlustur(assetPath);
+            bool sahne = SahneKatmaniMi(anahtar);
+            var tanim = GorselKatalogu.TanimBul(anahtar);
+            float ppu = tanim != null ? tanim.Ppu : sahne ? 100f : GorselKatalogu.HucrePikseli;
 
             ice.textureType = TextureImporterType.Sprite;
             ice.spriteImportMode = SpriteImportMode.Single;
-            ice.spritePixelsPerUnit = ppu;
-            ice.mipmapEnabled = false;
-            ice.filterMode = FilterMode.Bilinear;
+            ice.GetSourceTextureWidthAndHeight(out int en, out int boy);
+            int kat = Kat(tanim, en, boy);
+            ice.spritePixelsPerUnit = ppu * kat;
+
+            // Kral, iki kat kesilen taşlar ve mini oyunun nesneleri göstergede ve pencerede asıllarından çok küçük de
+            // çizilir; küçülünce kenarları tırtıklanmasın diye mip zinciri ister.
+            bool kuculur = kat > 1
+                || (sahne && Mathf.Max(en, boy) <= 1024)
+                || assetPath.EndsWith("/kral_parcalar.png", System.StringComparison.Ordinal)
+                || (tanim != null && tanim.Grup == "minioyun" && !tanim.DokuzDilim);
+            ice.mipmapEnabled = kuculur;
+            ice.mipMapBias = kuculur ? -0.6f : 0f;
+            ice.filterMode = kuculur ? FilterMode.Trilinear : FilterMode.Bilinear;
             ice.wrapMode = TextureWrapMode.Clamp;
             ice.alphaIsTransparency = true;
             ice.sRGBTexture = true;
             ice.isReadable = false;
             ice.npotScale = TextureImporterNPOTScale.None;
-            ice.maxTextureSize = 2048;
+            ice.maxTextureSize = 4096;
             ice.textureCompression = TextureImporterCompression.CompressedHQ;
             ice.crunchedCompression = false;
 
@@ -55,9 +85,11 @@ namespace CatRoyal.Sunum.EditorAraclari
             ice.ReadTextureSettings(ayar);
             ayar.spriteAlignment = (int)SpriteAlignment.Custom;
             ayar.spritePivot = tanim != null ? tanim.Pivot : new Vector2(0.5f, 0.5f);
-            ayar.spriteMeshType = tanim != null && tanim.DokuzDilim ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+            ayar.spriteMeshType = sahne || (tanim != null && tanim.DokuzDilim) ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
             ice.SetTextureSettings(ayar);
-            ice.spriteBorder = tanim != null ? tanim.Cerceve : Vector4.zero;
+            ice.spriteBorder = tanim != null ? tanim.Cerceve * kat
+                : anahtar.StartsWith(Kurtarma.KurtarmaKatmanlari.Klasor + "ortak/pencere", System.StringComparison.Ordinal) ? new Vector4(120f, 120f, 120f, 120f)
+                : Vector4.zero;
         }
 
         private void OnPostprocessTexture(Texture2D doku)
@@ -68,6 +100,11 @@ namespace CatRoyal.Sunum.EditorAraclari
             }
 
             string anahtar = AnahtarOlustur(assetPath);
+            if (SahneKatmaniMi(anahtar))
+            {
+                return;
+            }
+
             var tanim = GorselKatalogu.TanimBul(anahtar);
             if (tanim == null)
             {
@@ -75,7 +112,8 @@ namespace CatRoyal.Sunum.EditorAraclari
                 return;
             }
 
-            if (doku.width != tanim.Genislik || doku.height != tanim.Yukseklik)
+            int kat = Kat(tanim, doku.width, doku.height);
+            if (doku.width != tanim.Genislik * kat || doku.height != tanim.Yukseklik * kat)
             {
                 Debug.LogWarning(
                     "CatRoyal: " + assetPath + " şartnameye uymuyor: " + doku.width + "x" + doku.height +

@@ -34,6 +34,7 @@ namespace CatRoyal.Cekirdek.Meta
                 ["surum"] = Surum,
                 ["kimlik"] = oyuncu.Kimlik,
                 ["en_yuksek_bolum"] = oyuncu.EnYuksekBolum,
+                ["siradaki_bolum"] = oyuncu.SiradakiBolum,
                 ["kazanma_serisi"] = oyuncu.KazanmaSerisi,
                 ["yildiz"] = oyuncu.Yildiz,
                 ["hesap_bagli"] = oyuncu.HesapBagli,
@@ -105,6 +106,9 @@ namespace CatRoyal.Cekirdek.Meta
             }
 
             oyuncu.EnYuksekBolum = Math.Max(1, KayitAlani.TamSayi(kok, "en_yuksek_bolum", 1));
+
+            // Bu alan eklenmeden önce bölüm sırası saklanmaz, oyun her açılışta 1. bölümden başlardı.
+            oyuncu.SiradakiBolum = Math.Max(1, KayitAlani.TamSayi(kok, "siradaki_bolum", 1));
             oyuncu.Yildiz = Math.Max(0, KayitAlani.TamSayi(kok, "yildiz", 0));
             oyuncu.TemelDurumuYukle(
                 KayitAlani.TamSayi(kok, "kazanma_serisi", 0),
@@ -120,6 +124,12 @@ namespace CatRoyal.Cekirdek.Meta
             Bolum(kok, "haftalik_hat", oyuncu.HaftalikHat.DurumuYukle);
             Bolum(kok, "carpan", oyuncu.Carpan.DurumuYukle);
             Bolum(kok, "zorluk", oyuncu.Zorluk.DurumuYukle);
+            if (!kok.ContainsKey("siradaki_bolum"))
+            {
+                // Bölüm sırası saklanmazken sayılan başarısızlıklar bugünkü bölümlerin değildir.
+                oyuncu.Zorluk.DenemeleriSil();
+            }
+
             Bolum(kok, "alan", oyuncu.Alan.DurumuYukle);
             if (kok.ContainsKey("album_sezonu"))
             {

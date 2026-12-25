@@ -381,6 +381,10 @@ namespace CatRoyal.Cekirdek.Etkiler
             yeni.OturmaAdimi = eski.OturmaAdimi;
             hucre.Tas = yeni;
             _olaylar.Add(new TasDonustu(konum, eski, yeni, _simdi));
+
+            // Dönüşen taş tahtadan eksilir; özel taş renksizdir. Renk hedefi (GDD 7.1.3) burada sayılmazsa oyuncunun en
+            // güçlü hamlesi hedefteki bütün taşları karşılıksız yok eder.
+            RenkHedefiniSay(eski);
             return yeni;
         }
 

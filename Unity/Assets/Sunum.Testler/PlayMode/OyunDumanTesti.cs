@@ -37,7 +37,8 @@ namespace CatRoyal.Sunum.Testler
             Assert.That(_oyun.BolumBasladi, Is.True, "Bölüm başlamadı (can yok mu?)");
             Assert.That(_oyun.Hata, Is.Null);
 
-            // Başlangıçta da görünüm tahtayla aynı olmalı.
+            // Başlangıçta da, taşlar tahtaya döküldükten sonra, görünüm tahtayla aynı olmalı.
+            yield return Bekle(() => !_oyun.Gorunum.GirisSuruyor, 3f, "Taşların girişi bitmedi");
             yield return null;
             GorunumuDogrula("başlangıç");
 

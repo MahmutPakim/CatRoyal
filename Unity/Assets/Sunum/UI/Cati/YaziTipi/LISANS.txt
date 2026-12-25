@@ -1,0 +1,3 @@
+Roboto Black - Font data copyright Google 2012.
+Apache License, Version 2.0 ile lisanslıdır: http://www.apache.org/licenses/LICENSE-2.0
+Kaynak: Unity com.unity.searcher paketi (Editor/Resources/FlatSkin/Font/Roboto-Black.ttf), değiştirilmedi.

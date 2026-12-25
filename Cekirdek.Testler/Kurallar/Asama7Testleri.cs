@@ -506,7 +506,7 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
 
         [Test]
         [Property("GDD", "10.2.7, 9.1.2")]
-        public void Mini_oyun_yalnizca_kurtarma_bolumunde_ve_can_varken_baslar()
+        public void Mini_oyun_yalnizca_kurtarma_bolumunde_baslar_ve_can_istemez()
         {
             int bolum = P.TamSayi(TasarimParametreAdlari.KurtarmaIlkBolum);
             var oyuncu = new Oyuncu(P, Simdi) { EnYuksekBolum = bolum };
@@ -524,7 +524,7 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
                 oyuncu.Can.BolumKaybi(Simdi);
             }
 
-            Assert.That(KurtarmaAkisi(oyuncu, bolum).MiniOyunuBaslat(Simdi), Is.False, "Bölüme girmek için can gerekir.");
+            Assert.That(KurtarmaAkisi(oyuncu, bolum).MiniOyunuBaslat(Simdi), Is.True, "Kayıpta can düşmeyen bölüm can istemez (GDD 10.2.8).");
         }
 
         [Test]

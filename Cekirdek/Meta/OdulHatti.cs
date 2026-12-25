@@ -181,31 +181,40 @@ namespace CatRoyal.Cekirdek.Meta
         /// bir kazanım birden fazla basamak atlatabilir (GDD 9.8.2). Son ödül basamağından sonra kazanılan puanlar
         /// hazneye akar (9.8.8).
         /// </summary>
-        public void PuanEkle(int puan)
+        /// <returns>Eklenen puan ve çubuğun ondan önceki yeri.</returns>
+        public HatKazanimi PuanEkle(int puan)
         {
             if (puan < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(puan), "Puan negatif olamaz.");
             }
 
-            while (puan > 0 && !SonBasamakGecildi)
+            int oncekiBasamak = Basamak;
+            int oncekiPuan = BasamakPuani;
+            int? hedef = SiradakiHedef;
+            int kalan = puan;
+            while (kalan > 0 && !SonBasamakGecildi)
             {
                 int gereken = _hedefler[Basamak] - BasamakPuani;
-                if (puan < gereken)
+                if (kalan < gereken)
                 {
-                    BasamakPuani += puan;
-                    return;
+                    BasamakPuani += kalan;
+                    kalan = 0;
                 }
-
-                puan -= gereken;
-                Basamak++;
-                BasamakPuani = 0;
+                else
+                {
+                    kalan -= gereken;
+                    Basamak++;
+                    BasamakPuani = 0;
+                }
             }
 
-            if (puan > 0)
+            if (kalan > 0)
             {
-                HaznePuani = Math.Min(_hazneHedefi, HaznePuani + puan);
+                HaznePuani = Math.Min(_hazneHedefi, HaznePuani + kalan);
             }
+
+            return new HatKazanimi(puan, oncekiPuan, hedef, Basamak - oncekiBasamak, Basamak);
         }
 
         /// <summary>Basamak atlanınca o basamağın ücretsiz ödülü alınabilir hale gelir (GDD 9.8.6). Basamak 0 tabanlıdır.</summary>
@@ -372,5 +381,36 @@ namespace CatRoyal.Cekirdek.Meta
             int aktif = AktifCarpan(simdi);
             return secimAcik && SecilenDuzey.HasValue ? Math.Min(aktif, SecilenDuzey.Value) : aktif;
         }
+    }
+
+    /// <summary>
+    /// Ödül hattına tek seferde eklenen puan ve çubuğun o puandan önceki yeri (GDD 9.8.2). Kazanma ekranı çubuğu eski
+    /// yerinden doldururken basamak atlandıysa bunu da gösterebilsin diye tutulur.
+    /// </summary>
+    public sealed class HatKazanimi
+    {
+        internal HatKazanimi(int puan, int oncekiPuan, int? hedef, int gecilenBasamak, int basamak)
+        {
+            Puan = puan;
+            OncekiPuan = oncekiPuan;
+            Hedef = hedef;
+            GecilenBasamak = gecilenBasamak;
+            Basamak = basamak;
+        }
+
+        /// <summary>Eklenen puan.</summary>
+        public int Puan { get; }
+
+        /// <summary>Puan eklenmeden önce basamakta birikmiş puan.</summary>
+        public int OncekiPuan { get; }
+
+        /// <summary>O basamağın hedefi; bütün basamaklar daha önce geçilmişse (puan hazneye akıyorsa) null.</summary>
+        public int? Hedef { get; }
+
+        /// <summary>Bu puanla geçilen basamak sayısı.</summary>
+        public int GecilenBasamak { get; }
+
+        /// <summary>Puan eklendikten sonra geçilmiş basamakların sayısı.</summary>
+        public int Basamak { get; }
     }
 }

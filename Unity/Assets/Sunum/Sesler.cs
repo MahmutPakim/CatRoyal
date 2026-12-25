@@ -42,6 +42,7 @@ namespace CatRoyal.Sunum
         private static GameObject _kok;
         private static AudioSource[] _kanallar;
         private static AudioSource _muzik;
+        private static AudioSource _dongu;
         private static int _siradaki;
 
         /// <summary>Kapalıyken hiçbir ses çalınmaz (testler kapatabilir).</summary>
@@ -73,6 +74,43 @@ namespace CatRoyal.Sunum
             kanal.pitch = Mathf.Clamp(perde, 0.25f, 3f);
             kanal.volume = Mathf.Clamp01(hacim);
             kanal.Play();
+        }
+
+        /// <summary>
+        /// Sürekli bir ortam sesini (akan su, motor, vızıltı) verilen güçte çalar; her karede çağrılabilir. Aynı anda bir
+        /// ortam sesi olur; ad değişince yenisi başlar.
+        /// </summary>
+        public static void DonguCal(string ad, float hacim, float perde = 1f)
+        {
+            if (!Etkin || !AnaEkranArayuzu.Ses || !Application.isPlaying)
+            {
+                DonguDur();
+                return;
+            }
+
+            var klip = Klip(ad);
+            if (klip == null || !Hazirla())
+            {
+                return;
+            }
+
+            if (_dongu.clip != klip || !_dongu.isPlaying)
+            {
+                _dongu.clip = klip;
+                _dongu.Play();
+            }
+
+            _dongu.volume = Mathf.Clamp01(hacim);
+            _dongu.pitch = Mathf.Clamp(perde, 0.25f, 3f);
+        }
+
+        /// <summary>Ortam sesini susturur.</summary>
+        public static void DonguDur()
+        {
+            if (_dongu != null && _dongu.isPlaying)
+            {
+                _dongu.Stop();
+            }
         }
 
         /// <summary>Müziği başlatır (zaten çalıyorsa sürer). Ayarda kapalıysa çalmaz.</summary>
@@ -140,6 +178,8 @@ namespace CatRoyal.Sunum
             _muzik.loop = true;
             _muzik.volume = MuzikHacmi;
             _muzik.priority = 0;
+            _dongu = Kanal();
+            _dongu.loop = true;
             return true;
         }
 

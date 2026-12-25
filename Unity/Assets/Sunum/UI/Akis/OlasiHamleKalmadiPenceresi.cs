@@ -1,12 +1,13 @@
 using CatRoyal.Sunum.Cati;
+using CatRoyal.Sunum.Karakter;
 using UnityEngine.UI;
 
 namespace CatRoyal.Sunum.Akis
 {
     /// <summary>
     /// "Olası hamle kalmadı" (S1-21; GDD 7.5, AK-13): karıştırma da çözmedi, bölüm can düşmeden baştan başlatılır.
-    /// Denetleyici bu durumda sonuç aşamasına geçer; pencere sonuç ekranının üstünde açılır ve baştan başlatmayı
-    /// sunar. Geri tuşu da baştan başlatır (başka çıkış yoktur).
+    /// Denetleyici bu durumda sonuç aşamasına geçer; pencere sonuç ekranının boş arka planı üstünde açılır ve baştan
+    /// başlatmayı sunar. Geri tuşu da baştan başlatır (başka çıkış yoktur).
     /// </summary>
     public sealed class OlasiHamleKalmadiPenceresi : UiPencere
     {
@@ -25,6 +26,7 @@ namespace CatRoyal.Sunum.Akis
             ArayuzYapisi.IcerigiTemizle(Icerik);
             var panel = ArayuzYapisi.PencerePaneli(Icerik, tema);
 
+            ArayuzYapisi.PencereKrali(panel, tema, KralHali.Korku);
             ArayuzYapisi.PencereBasligi(panel, tema).text = Metinler.Al("sonuc.hamle_yok");
             ArayuzYapisi.Yazi(panel, "Metin", tema, tema.GovdeBoyutu, tema.Metin).text = Metinler.Al("sonuc.bastan_aciklama");
 

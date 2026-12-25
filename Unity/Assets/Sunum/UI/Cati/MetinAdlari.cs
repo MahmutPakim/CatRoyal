@@ -1,5 +1,4 @@
 using System;
-using CatRoyal.Cekirdek.Bolum;
 using CatRoyal.Cekirdek.Meta;
 using CatRoyal.Cekirdek.MiniOyun;
 
@@ -42,12 +41,6 @@ namespace CatRoyal.Sunum.Cati
                 : "hedef." + tur;
             return Metinler.Dene(anahtar, out string ad) ? ad : tur;
         }
-
-        /// <summary>Hedefin özeti: "12 kırmızı" ya da adet yoksa "bütün zemin".</summary>
-        public static string HedefOzeti(Hedef hedef) =>
-            hedef.Adet > 0
-                ? Metinler.Al("hedef.adetli", hedef.Adet, HedefTuru(hedef.Tur))
-                : Metinler.Al("hedef.butun", HedefTuru(hedef.Tur));
 
         /// <summary>Mini oyunun bitiş durumu ("kazanıldı", "kaybedildi", "çıkıldı"); Oynaniyor "çıkıldı" sayılır.</summary>
         public static string MiniOyunSonucu(MiniOyunDurumu durum)

@@ -1,0 +1,930 @@
+fileFormatVersion: 2
+guid: e5bee727779864ac8a6185d2413992fb
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8876674435413469027
+    second: kral_parcalar_0
+  - first:
+      213: 591272132005035672
+    second: kral_parcalar_1
+  - first:
+      213: 630449700418880403
+    second: kral_parcalar_2
+  - first:
+      213: 2639855140504591653
+    second: kral_parcalar_3
+  - first:
+      213: 4681026497735551956
+    second: kral_parcalar_4
+  - first:
+      213: 4704138081194285552
+    second: kral_parcalar_5
+  - first:
+      213: 9200332961537263344
+    second: kral_parcalar_6
+  - first:
+      213: 5965906387829995567
+    second: kral_parcalar_7
+  - first:
+      213: 2310409711977020889
+    second: kral_parcalar_8
+  - first:
+      213: 4692173743329583272
+    second: kral_parcalar_9
+  - first:
+      213: 2329053448345681275
+    second: kral_parcalar_10
+  - first:
+      213: -5127620358287339444
+    second: kral_parcalar_11
+  - first:
+      213: -4951892027123591565
+    second: kral_parcalar_12
+  - first:
+      213: 4793801370665217938
+    second: kral_parcalar_13
+  - first:
+      213: -2243318092829823785
+    second: kral_parcalar_14
+  - first:
+      213: -3056265108893150664
+    second: kral_parcalar_15
+  - first:
+      213: 2745917993143490950
+    second: kral_parcalar_16
+  - first:
+      213: 9011729990218082691
+    second: kral_parcalar_17
+  - first:
+      213: -5816738447330984637
+    second: kral_parcalar_18
+  - first:
+      213: -3453543187766460963
+    second: kral_parcalar_19
+  - first:
+      213: 298451625907653844
+    second: kral_parcalar_20
+  - first:
+      213: 3529946029683533923
+    second: kral_parcalar_21
+  - first:
+      213: 760909143454270196
+    second: kral_parcalar_22
+  - first:
+      213: 464683454643973314
+    second: kral_parcalar_23
+  - first:
+      213: -990068932963110370
+    second: kral_parcalar_24
+  - first:
+      213: -535714832643905463
+    second: kral_parcalar_25
+  - first:
+      213: -6763572309887486712
+    second: kral_parcalar_26
+  - first:
+      213: 5362289041713550335
+    second: kral_parcalar_27
+  - first:
+      213: -7559577205564393562
+    second: kral_parcalar_28
+  - first:
+      213: 798277177145104346
+    second: kral_parcalar_29
+  - first:
+      213: -8382699534835752665
+    second: kral_parcalar_30
+  - first:
+      213: 6460228640318568953
+    second: kral_parcalar_31
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 1
+    mipBias: -0.6
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: kral_parcalar_0
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 564
+        width: 525
+        height: 449
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3676c9d4e58403b70800000000000000
+      internalID: 8876674435413469027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_1
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 568
+        width: 667
+        height: 446
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89e7fb11fde943800800000000000000
+      internalID: 591272132005035672
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_2
+      rect:
+        serializedVersion: 2
+        x: 1224
+        y: 606
+        width: 534
+        height: 408
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 393083a89aecfb800800000000000000
+      internalID: 630449700418880403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_3
+      rect:
+        serializedVersion: 2
+        x: 1769
+        y: 807
+        width: 163
+        height: 207
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52dd3448346a2a420800000000000000
+      internalID: 2639855140504591653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_4
+      rect:
+        serializedVersion: 2
+        x: 1943
+        y: 933
+        width: 72
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4dbe7bd6cc856f040800000000000000
+      internalID: 4681026497735551956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_5
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 289
+        width: 433
+        height: 265
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f919f749a4784140800000000000000
+      internalID: 4704138081194285552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_6
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 319
+        width: 351
+        height: 235
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f60fb345162eaf70800000000000000
+      internalID: 9200332961537263344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_7
+      rect:
+        serializedVersion: 2
+        x: 814
+        y: 347
+        width: 163
+        height: 207
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2837d140482bc250800000000000000
+      internalID: 5965906387829995567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_8
+      rect:
+        serializedVersion: 2
+        x: 987
+        y: 366
+        width: 172
+        height: 187
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ddb0085469301020800000000000000
+      internalID: 2310409711977020889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_9
+      rect:
+        serializedVersion: 2
+        x: 1167
+        y: 366
+        width: 172
+        height: 187
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a0239bc823fd1140800000000000000
+      internalID: 4692173743329583272
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_10
+      rect:
+        serializedVersion: 2
+        x: 1350
+        y: 380
+        width: 532
+        height: 173
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7dfa8b75c5725020800000000000000
+      internalID: 2329053448345681275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_11
+      rect:
+        serializedVersion: 2
+        x: 1893
+        y: 424
+        width: 135
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c40d831937807d8b0800000000000000
+      internalID: -5127620358287339444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_12
+      rect:
+        serializedVersion: 2
+        x: 11
+        y: 123
+        width: 173
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37695350078574bb0800000000000000
+      internalID: -4951892027123591565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_13
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 123
+        width: 172
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29fe74ea2f0078240800000000000000
+      internalID: 4793801370665217938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_14
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 137
+        width: 149
+        height: 139
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dceba684122ed0e0800000000000000
+      internalID: -2243318092829823785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_15
+      rect:
+        serializedVersion: 2
+        x: 540
+        y: 144
+        width: 164
+        height: 133
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 832d0058317f595d0800000000000000
+      internalID: -3056265108893150664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_16
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 148
+        width: 134
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 689dba3cdd57b1620800000000000000
+      internalID: 2745917993143490950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_17
+      rect:
+        serializedVersion: 2
+        x: 861
+        y: 148
+        width: 119
+        height: 129
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 389eeae0ea8101d70800000000000000
+      internalID: 9011729990218082691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_18
+      rect:
+        serializedVersion: 2
+        x: 991
+        y: 156
+        width: 124
+        height: 122
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34dba77533bc64fa0800000000000000
+      internalID: -5816738447330984637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_19
+      rect:
+        serializedVersion: 2
+        x: 1127
+        y: 156
+        width: 124
+        height: 122
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dddb5b4b4cc8210d0800000000000000
+      internalID: -3453543187766460963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_20
+      rect:
+        serializedVersion: 2
+        x: 1261
+        y: 161
+        width: 181
+        height: 116
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4dc0dd82c20542400800000000000000
+      internalID: 298451625907653844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_21
+      rect:
+        serializedVersion: 2
+        x: 1452
+        y: 169
+        width: 120
+        height: 109
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36866972633ecf030800000000000000
+      internalID: 3529946029683533923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_22
+      rect:
+        serializedVersion: 2
+        x: 1582
+        y: 179
+        width: 172
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f240f1a5da4f8a00800000000000000
+      internalID: 760909143454270196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_23
+      rect:
+        serializedVersion: 2
+        x: 1765
+        y: 180
+        width: 145
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cc2e07d323e27600800000000000000
+      internalID: 464683454643973314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_24
+      rect:
+        serializedVersion: 2
+        x: 1921
+        y: 182
+        width: 97
+        height: 95
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1275931d819242f0800000000000000
+      internalID: -990068932963110370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_25
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 14
+        width: 144
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9482a53b232c098f0800000000000000
+      internalID: -535714832643905463
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_26
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 19
+        width: 160
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 805fc70b1d6f222a0800000000000000
+      internalID: -6763572309887486712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_27
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 21
+        width: 160
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff35e4a097daa6a40800000000000000
+      internalID: 5362289041713550335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_28
+      rect:
+        serializedVersion: 2
+        x: 505
+        y: 21
+        width: 160
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a7b13a759cf61790800000000000000
+      internalID: -7559577205564393562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_29
+      rect:
+        serializedVersion: 2
+        x: 675
+        y: 52
+        width: 120
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad71908fcdc041b00800000000000000
+      internalID: 798277177145104346
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_30
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 71
+        width: 68
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 721684fbf2baaab80800000000000000
+      internalID: -8382699534835752665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kral_parcalar_31
+      rect:
+        serializedVersion: 2
+        x: 883
+        y: 71
+        width: 68
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f93ef978b757a950800000000000000
+      internalID: 6460228640318568953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -10,7 +10,7 @@ namespace CatRoyal.Sunum.EditorAraclari
     /// <summary>
     /// Arayüzün Türkçe karakterli TextMesh Pro yazı tipini üretir (S1-15). TMP Essentials içe aktarılmamışsa önce onu
     /// içe aktarır (paketin kendi <c>TMP Essential Resources</c> dosyası; internetten bir şey inmez). Yazı tipi
-    /// TMP ile gelen LiberationSans'tan (ğ, ş, ı, İ, ç, ö, ü ve Latin Genişletilmiş-A harflerini içerir) üretilen bir SDF
+    /// projedeki Roboto Black'ten (Apache 2.0; ğ, ş, ı, İ, ç, ö, ü harflerini içerir) üretilen bir SDF
     /// varlığıdır: statik atlaslı; Türkçe harfler, ASCII ve yaygın noktalama atlasa önceden eklenir (listede olmayan nadir harf TMP'nin varsayılan yazı tipine düşer). Var olan varlığa
     /// dokunulmaz. Varlık <c>Resources</c> altındadır, bu yüzden <see cref="UiTema.YaziTipi"/> onu kendiliğinden bulur.
     /// </summary>
@@ -18,7 +18,7 @@ namespace CatRoyal.Sunum.EditorAraclari
     {
         internal const string EssentialsPaketi = "Packages/com.unity.ugui/Package Resources/TMP Essential Resources.unitypackage";
         internal const string EssentialsAyari = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
-        internal const string KaynakYaziTipi = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
+        internal const string KaynakYaziTipi = "Assets/Sunum/UI/Cati/YaziTipi/Roboto-Black.ttf";
         internal const string YaziTipiKlasoru = "Assets/Sunum/UI/Cati/Resources/CatRoyal";
         internal const string YaziTipiYolu = YaziTipiKlasoru + "/UiYazisi SDF.asset";
 
@@ -34,6 +34,48 @@ namespace CatRoyal.Sunum.EditorAraclari
         {
             EssentialsiIceAktar();
             YaziTipiVarlginiUret();
+        }
+
+        /// <summary>Var olan yazı tipini kaynak dosyadan yeniden üretir; kimliği (GUID) korunur, prefabların malzemesi yenilenir.</summary>
+        [MenuItem("CatRoyal/Arayüz/Yazı Tipini Yenile")]
+        public static string YaziTipiniYenile()
+        {
+            string meta = File.Exists(YaziTipiYolu + ".meta") ? File.ReadAllText(YaziTipiYolu + ".meta") : null;
+            File.Delete(YaziTipiYolu);
+            File.Delete(YaziTipiYolu + ".meta");
+            AssetDatabase.Refresh();
+            YaziTipiVarlginiUret();
+            if (meta != null)
+            {
+                File.WriteAllText(YaziTipiYolu + ".meta", meta);
+                AssetDatabase.Refresh();
+                AssetDatabase.ImportAsset(YaziTipiYolu, ImportAssetOptions.ForceUpdate);
+            }
+
+            var yazi = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(YaziTipiYolu);
+            int sayi = 0;
+            foreach (string kimlik in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Sunum" }))
+            {
+                string yol = AssetDatabase.GUIDToAssetPath(kimlik);
+                var kok = PrefabUtility.LoadPrefabContents(yol);
+                bool degisti = false;
+                foreach (var metin in kok.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    metin.font = yazi;
+                    metin.fontSharedMaterial = yazi.material;
+                    degisti = true;
+                }
+
+                if (degisti)
+                {
+                    PrefabUtility.SaveAsPrefabAsset(kok, yol);
+                    sayi++;
+                }
+
+                PrefabUtility.UnloadPrefabContents(kok);
+            }
+
+            return "yazi=" + (yazi != null ? yazi.faceInfo.familyName : "yok") + " prefab=" + sayi;
         }
 
         /// <summary>Batch giriş: Essentials'ı içe aktarır ve çıkar (varlıklar bir sonraki içe aktarmada hazır olur).</summary>
@@ -74,7 +116,7 @@ namespace CatRoyal.Sunum.EditorAraclari
             var kaynak = AssetDatabase.LoadAssetAtPath<Font>(KaynakYaziTipi);
             if (kaynak == null)
             {
-                Debug.LogError("CatRoyal: kaynak yazı tipi yok (TMP Essentials içe aktarılmamış olabilir): " + KaynakYaziTipi);
+                Debug.LogError("CatRoyal: kaynak yazı tipi yok: " + KaynakYaziTipi);
                 return false;
             }
 
@@ -83,6 +125,10 @@ namespace CatRoyal.Sunum.EditorAraclari
             var yazi = TMP_FontAsset.CreateFontAsset(
                 kaynak, 64, 8, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
             yazi.name = ad;
+
+            // Yazı zaten en kalın kesim: "kalın" biçimi yalnız hafifçe şişirir (köşeler yuvarlanır), harf arasını açmaz.
+            yazi.boldStyle = 0.35f;
+            yazi.boldSpacing = 1f;
 
             AssetDatabase.CreateAsset(yazi, YaziTipiYolu);
             yazi.atlasTextures[0].name = ad + " Atlas";

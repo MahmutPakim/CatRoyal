@@ -447,6 +447,32 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
         // ------------------------------------------------------------------ 3.5 Haftalık hat
 
         [Test]
+        [Property("GDD", "9.4.5")]
+        public void Acilista_yalniz_son_bolumde_acilan_ozellik_tanitilir()
+        {
+            var oyuncu = Oyuncu();
+            oyuncu.EnYuksekBolum = 500;
+            Assert.That(OzellikTanitimlari.KapilariDenetle(oyuncu, yalnizYeni: true), Is.EqualTo(0));
+            oyuncu.EnYuksekBolum = Tam("acilis_gunluk_odul");
+            Assert.That(OzellikTanitimlari.KapilariDenetle(oyuncu, yalnizYeni: true), Is.GreaterThan(0));
+            Assert.That(HepsiniGoster(oyuncu.Pencereler), Does.Contain("tanitim:acilis_gunluk_odul"));
+        }
+
+        [Test]
+        [Property("GDD", "9.9.6")]
+        public void Verilecek_odul_yoksa_hafta_bitis_penceresi_cikmaz()
+        {
+            var oyuncu = Oyuncu();
+            var bitis = Simdi + TimeSpan.FromDays(7);
+            oyuncu.HaftayiEsitle(new DonemBilgisi("h1", bitis), Simdi);
+            HepsiniGoster(oyuncu.Pencereler);
+            var sonuc = oyuncu.HaftayiEsitle(new DonemBilgisi("h2", bitis + TimeSpan.FromDays(7)), bitis);
+            Assert.That(sonuc!.Oduller, Is.Empty);
+            Assert.That(HepsiniGoster(oyuncu.Pencereler), Does.Not.Contain("hafta_bitti:h1"));
+            Assert.That(oyuncu.HaftaDonemi.Kimlik, Is.EqualTo("h2"));
+        }
+
+        [Test]
         [Property("GDD", "9.9.6")]
         public void Hafta_sonunda_oduller_toplu_verilir_ve_son_gun_bildirimi_bir_kez_gosterilir()
         {

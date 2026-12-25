@@ -33,7 +33,6 @@ namespace CatRoyal.Sunum.Testler.Akis
 
         [TestCase("bolum.oynanamaz")]
         [TestCase("bolum.carpan_baslik")]
-        [TestCase("bolum.carpan_yok")]
         [TestCase("bolum.carpan_duzey")]
         [TestCase("sonuc.dokun_atla")]
         [TestCase("gelistirici.kapat")]

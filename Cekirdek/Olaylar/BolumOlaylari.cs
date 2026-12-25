@@ -92,6 +92,27 @@ namespace CatRoyal.Cekirdek.Olaylar
     {
     }
 
+    /// <summary>Kurtarma bölümünde eşleşmeler tehlikeyi geri itti (GDD 10.2.11).</summary>
+    public sealed class TehlikeGeriledi : Olay
+    {
+        public TehlikeGeriledi(double deger, double miktar)
+        {
+            Deger = deger;
+            Miktar = miktar;
+        }
+
+        /// <summary>Tehlikenin yeni değeri: 0 uzakta, 1 krala ulaştı.</summary>
+        public double Deger { get; }
+
+        /// <summary>Değerin azaldığı miktar; tehlike zaten en uzaktaysa 0.</summary>
+        public double Miktar { get; }
+    }
+
+    /// <summary>Kurtarma bölümünde tehlike krala ulaştı (GDD 10.2.12); ardından <see cref="BolumKaybedildi"/> gelir.</summary>
+    public sealed class TehlikeUlasti : Olay
+    {
+    }
+
     /// <summary>Hamle sayacı değişti (GDD 7.2.1).</summary>
     public sealed class HamleSayaciDegisti : Olay
     {

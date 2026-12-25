@@ -38,11 +38,27 @@ CIKTI = KOK / "cikti"
 INDIRILENLER = Path.home() / "Downloads"
 UZANTILAR = {".png", ".jpg", ".jpeg", ".webp"}
 
+# arayuz_takimi.py'nin çizdikleri: sayfadan kesilen aday bunların üstüne yazmaz.
+KODLA_CIZILEN = {"ui/dugme", "ui/panel"}
+
+# Tahta görselleri ve arayüz simgeleri şartname ölçüsünün iki katı kesilir: telefonda hücre 150-180, kurdele 1200
+# piksel çizilir, şartname ölçüsünde bulanır. Oyundaki boyları değişmez; Unity içe aktarıcısı (GorselIceAktarici) tam
+# katı görünce PPU'yu da katlar.
+KESKIN_GRUPLAR = {"tas", "ozel", "engel", "katman", "hucre", "efekt"}
+KESKIN_ONEKLER = ("ui/simge_", "ui/arac_", "ui/serit", "ui/hap", "ui/yuvarlak_dugme")
+KESKIN_KAT = 2
+
 
 # --------------------------------------------------------------------------- veri
 
 def katalog():
-    return {k["anahtar"]: k for k in json.loads((KOK / "katalog.json").read_text(encoding="utf-8"))}
+    """Şartname anahtarları; ölçüler kesilecek piksel ölçüsüdür (keskin gruplarda şartnamenin iki katı)."""
+    tanimlar = json.loads((KOK / "katalog.json").read_text(encoding="utf-8"))
+    for tanim in tanimlar:
+        if tanim["grup"] in KESKIN_GRUPLAR or tanim["anahtar"].startswith(KESKIN_ONEKLER):
+            for alan in ("genislik", "yukseklik", "kenar_payi"):
+                tanim[alan] *= KESKIN_KAT
+    return {k["anahtar"]: k for k in tanimlar}
 
 
 def sayfalar():
@@ -250,6 +266,63 @@ def tasma_temizle(resim, bg):
     return Image.fromarray((a * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
+def kutu_temizle(resim, bg, kutular):
+    """Nesnenin bir köşesine karışan arka planı çözer: bomba fitilinin parıltısı, kurdele ilmeğinin içi gibi.
+    Her kutu {"kutu": [x0, y0, x1, y1], "esik": 0.02, "sonme": [cx, cy, r0, r1]}; ölçüler görselin oranıdır. Eşiğin
+    altındaki piksele dokunulmaz; sönme verilirse kalan parıltı merkezden r0 ile r1 arasında kaybolur ve sıcak renge
+    çekilir. Yalnız arka planın iki kanalı doluyken çalışır (macenta, camgöbeği)."""
+    a = np.asarray(resim, dtype=np.float64) / 255.0
+    yuksek, dusuk = bg > 0.5, bg <= 0.5
+    if yuksek.sum() != 2:
+        return resim
+    boy, en = a.shape[:2]
+    y, x = np.mgrid[0:boy, 0:en]
+    for k in kutular:
+        x0, y0, x1, y1 = k["kutu"]
+        ic = (x >= x0 * en) & (x < x1 * en) & (y >= y0 * boy) & (y < y1 * boy)
+        rgb = a[..., :3]
+        m = np.clip(rgb[..., yuksek].min(axis=2) - rgb[..., dusuk].max(axis=2), 0, 1) * ic
+        esik = k.get("esik", 0.02)
+        m *= np.clip((m - esik) / 0.08, 0, 1)
+        kalan = np.clip(1 - m, 0, 1)
+        ayik = np.clip((rgb - m[..., None] * bg) / np.maximum(kalan, 0.05)[..., None], 0, 1)
+        saydam = np.clip((kalan - 0.08) / 0.92, 0, 1)
+        if "sonme" in k:
+            cx, cy, r0, r1 = k["sonme"]
+            uzak = np.hypot(x / en - cx, y / boy - cy)
+            solma = np.clip((r1 - uzak) / (r1 - r0), 0, 1)
+            solma = solma * solma * (3 - 2 * solma)
+            pay = np.clip(m * 6, 0, 1)
+            saydam *= 1 - pay + pay * solma
+            sicak = ayik.copy()
+            sicak[..., 1] = np.maximum(ayik[..., 1], 0.55 * ayik[..., 0])
+            sicak[..., 2] = np.minimum(ayik[..., 2], 0.75 * sicak[..., 1])
+            ayik = ayik * (1 - pay[..., None]) + sicak * pay[..., None]
+        a[..., :3] = np.where((m > 0)[..., None], ayik, rgb)
+        a[..., 3] *= saydam
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
+def kenar_temizle(resim):
+    """Sert kenarlı nesnenin çevresini temizler: neredeyse görünmez pikselleri siler, yarı saydam kenarın ve boşluğun
+    rengini en yakın dolu pikselden alır. Yoksa küçültmeden kalan beyaz kırıntılar sıkıştırılmış dokuda çizgi olur."""
+    k = np.asarray(resim).copy()
+    a = k[..., 3].astype(np.float64)
+    a = np.clip((a - 12) * 255 / 243, 0, 255)
+    dolu = a >= 235
+    if not dolu.any():
+        return resim
+    _, (iy, ix) = ndimage.distance_transform_edt(~dolu, return_indices=True)
+    k[..., :3] = np.where((a < 170)[..., None], k[iy, ix, :3], k[..., :3])
+    k[..., 3] = (a + 0.5).astype(np.uint8)
+    return Image.fromarray(k, "RGBA")
+
+
+def yumusak_mi(tanim, nesne):
+    """Işık, parıltı ve buz gibi yarı saydam görsel mi (kenarı temizlenmez)?"""
+    return tanim["grup"] == "efekt" or bool(nesne.get("renk_temizle")) or "opaklik" in nesne
+
+
 def isle(dosya, sayfa):
     """Bir Gemini görselini işler; adayları aday/<anahtar>/<dosya>.png'ye yazar. Hata metni ya da None."""
     tanimlar = katalog()
@@ -261,11 +334,15 @@ def isle(dosya, sayfa):
     nesneler = [o for satir in sayfa["satirlar"] for o in satir]
     for nesne, parca in zip(nesneler, eslesme):
         tanim = tanimlar.get(nesne["anahtar"])
-        if tanim is None:
+        if tanim is None or nesne["anahtar"] in KODLA_CIZILEN:
             continue
         hedef = ADAY / nesne["anahtar"] / (Path(dosya).stem + ".png")
         hedef.parent.mkdir(parents=True, exist_ok=True)
         resim = olcekle(rgba, parca, tanim, nesne.get("mod"))
+        if not yumusak_mi(tanim, nesne):
+            resim = kenar_temizle(resim)
+        if nesne.get("temiz_kutular"):  # nesnenin yalnız bir köşesine karışan arka plan (bombanın kıvılcımı gibi)
+            resim = kutu_temizle(resim, hex_rgb(sayfa["arkaplan"]), nesne["temiz_kutular"])
         if nesne.get("renk_temizle"):  # parıltıya karışan arka plan rengini saydamlığa çevir (halka parıltısı gibi)
             resim = tasma_temizle(resim, hex_rgb(sayfa["arkaplan"]))
         if "opaklik" in nesne:  # taşın üstüne binen yarı saydam katmanlar (buz gibi)
@@ -480,6 +557,8 @@ if __name__ == "__main__":
         # Sayfadaki her anahtarın en yeni adayını oyuna yazar (galeriden sonra değiştirilebilir).
         for satir in sayfa_bul(sys.argv[2])["satirlar"]:
             for o in satir:
+                if o["anahtar"] in KODLA_CIZILEN:
+                    continue
                 adaylar = sorted((ADAY / o["anahtar"]).glob("*.png"), key=lambda p: p.stat().st_mtime)
                 sira = int(sys.argv[3]) if len(sys.argv) > 3 else -1
                 if adaylar:

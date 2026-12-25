@@ -226,10 +226,11 @@ namespace CatRoyal.Sunum
                 Bildir(Metinler.Al("icerik.paket_kurulamadi", uyarilar[0]));
             }
 
-            var dosyaSirasi = Veri.BolumDosyalari.Count > 0 ? new DosyaSirasiBolumKaynagi(Veri, Etiketler) : null;
-            PaketKaynagi = new PaketBolumKaynagi(Kitaplik, () => Oyuncu, Etiketler, Veri.Parametreler, dosyaSirasi);
+            var yerlesik = Veri.BolumDosyalari.Count > 0 ? new YerlesikBolumKaynagi(Veri, () => Oyuncu, Etiketler) : null;
+            PaketKaynagi = new PaketBolumKaynagi(
+                Kitaplik, () => Oyuncu, Etiketler, Veri.Parametreler, yerlesik, yerlesikKurtarma: Veri.KurtarmaOku);
             BolumKaynagi = PaketKaynagi;
-            if (!PaketKaynagi.PaketVar && dosyaSirasi == null)
+            if (!PaketKaynagi.PaketVar && yerlesik == null)
             {
                 throw new InvalidOperationException(Metinler.Al("icerik.paket_kurulamadi", string.Join("; ", uyarilar)));
             }
@@ -252,7 +253,22 @@ namespace CatRoyal.Sunum
                 return false;
             }
 
+            // Takvim ayı sezon, hafta pazartesiden pazartesiyedir; gerçek sunucu gelince dönemleri o bildirir.
+            Sunucu.Ayarlar.Sezon = MetaIcerik.Sezon(Simdi);
+            Sunucu.Ayarlar.Hafta = MetaIcerik.Hafta(Simdi);
+
+            // Biten dönemin alınmamış ödülleri eşitlemede verilir, yeni dönemin hattı ardından doldurulur.
+            MetaIcerik.HatOdulleriniVer(Oyuncu);
             bool tamam = SunucuEsitleyici.Uygula(Sunucu, Oyuncu, Etiketler);
+            MetaIcerik.HatOdulleriniVer(Oyuncu);
+
+            // Gösterilemeden kapanan tanıtımlar yeniden kuyruğa girer; gösterilmiş olanlar eklenmez (GDD 9.4.5).
+            OzellikTanitimlari.KapilariDenetle(Oyuncu, yalnizYeni: true);
+            if (Oyuncu.GunlukOdul.SaatHilesiniDenetle(Simdi))
+            {
+                Bildir(Metinler.Al("gunluk.saat_uyarisi"));
+            }
+
             foreach (var paket in PaketKaynagi.Esitle(Sunucu))
             {
                 // Paket değişti: tanıtım türleri yeniden okunur.
@@ -284,24 +300,26 @@ namespace CatRoyal.Sunum
         private void PencereleriKur()
         {
             Bonus = new BonusIsareti(Veri.Parametreler);
-            EngelTanitimlari = new EngelTanitimlari(Veri.Parametreler, TanitimBolumu);
+            EngelTanitimlari = new EngelTanitimlari(Veri.Parametreler, PaketKaynagi.Bolum);
             PencereBaglayici = new KuyrukPenceresiBaglayici(
                 Ekranlar,
                 () => Oyuncu?.Pencereler,
                 TanitimPenceresi.Uret,
-                () => Denetleyici.Asama == BolumAsamasi.BolumOncesi && !Denetleyici.MiniOyunAcik);
+                () => Denetleyici.Asama == BolumAsamasi.BolumOncesi && !Denetleyici.MiniOyunAcik && !AnaEkranMesgul)
+            {
+                Gec = kayit => !TanitimPenceresi.Gosterilir(kayit),
+            };
             Denetleyici.AsamaDegisti += AsamaDegisti;
         }
 
-        /// <summary>İlerleme bölümünün verisi (önceki bölümlerin engel türleri için); yoksa null.</summary>
-        private BolumVerisi TanitimBolumu(int numara)
+        /// <summary>Giriş ekranı açıkken ya da ana ekranda ödül uçarken kuyruktaki pencereler bekler.</summary>
+        private bool AnaEkranMesgul
         {
-            if (PaketKaynagi != null && PaketKaynagi.PaketVar)
+            get
             {
-                return Kitaplik.Bolum(numara);
+                var ana = GetComponent<CatRoyal.Sunum.AnaEkran.AnaEkranArayuzu>();
+                return ana != null && ana.PencereBeklesin;
             }
-
-            return numara >= 1 && numara <= Veri.BolumDosyalari.Count ? Veri.BolumOku(numara - 1) : null;
         }
 
         private void AsamaDegisti(BolumAsamasi asama)
@@ -332,6 +350,8 @@ namespace CatRoyal.Sunum
             _analitikBagi?.Dispose();
             Oyuncu = _depo.Yukle(Veri.Parametreler, Simdi, out string uyari);
             _analitikBagi = AnalitikBaglayici.Bagla(Oyuncu, _analitik);
+            MetaIcerik.AlaniKur(Oyuncu);
+            MetaIcerik.HatOdulleriniVer(Oyuncu);
             if (uyari != null)
             {
                 Debug.LogWarning(uyari);
@@ -348,10 +368,30 @@ namespace CatRoyal.Sunum
             }
         }
 
+        /// <summary>
+        /// Oyun açıkken hafta ya da sezon biterse bölüm aralarında hemen eşitler: yeni dönemin puanları eski hatta
+        /// birikmez.
+        /// </summary>
+        private void DonemleriDenetle()
+        {
+            if (Oyuncu == null || Denetleyici == null || Denetleyici.Asama != BolumAsamasi.BolumOncesi || Denetleyici.MiniOyunAcik)
+            {
+                return;
+            }
+
+            var simdi = Simdi;
+            if ((Oyuncu.HaftaDonemi.Kimlik != null && simdi >= Oyuncu.HaftaDonemi.Bitis)
+                || (Oyuncu.SezonDonemi.Kimlik != null && simdi >= Oyuncu.SezonDonemi.Bitis))
+            {
+                SunucuylaEsitle();
+            }
+        }
+
         /// <summary>Değişen durum en geç iki saniye içinde diske yazılır; değişmediyse dosyaya dokunulmaz.</summary>
         private void LateUpdate()
         {
             PencereBaglayici?.Denetle();
+            DonemleriDenetle();
 
             if (Time.unscaledTime - _sonKayitDenetimi >= KayitAraligi)
             {
@@ -364,6 +404,11 @@ namespace CatRoyal.Sunum
         {
             if (duraklatildi)
             {
+                if (Denetleyici != null)
+                {
+                    Denetleyici.KazanimiGuvenceyeAl();
+                }
+
                 Kaydet();
             }
             else
@@ -431,18 +476,14 @@ namespace CatRoyal.Sunum
         // ------------------------------------------------------------------ Geliştirici kısayolları
 
         /// <summary>
-        /// Geliştirici kısayolu: bütün kapıları açacak kadar ilerlemiş sayar. Oyunun parçası değildir. Paket kipinde
-        /// oynanan bölüm değişmesin diye o anki bölüm geliştirici seçimi olarak tutulur.
+        /// Geliştirici kısayolu: bütün kapıları açacak kadar ilerlemiş sayar. Oyunun parçası değildir. Oynanan bölüm
+        /// değişmez: yerleşik kaynak bölüm sırasını ayrı tutar, paket kipinde o anki bölüm geliştirici seçimi olur.
         /// </summary>
         public void GelistiriciKapilariAc()
         {
-            bool paketKipi = PaketKaynagi != null && PaketKaynagi.PaketVar;
-            int simdiki = paketKipi ? PaketKaynagi.SiradakiNumara : 0;
+            int simdiki = PaketKaynagi != null ? PaketKaynagi.SiradakiNumara : 1;
             Oyuncu.EnYuksekBolum = 500;
-            if (paketKipi)
-            {
-                PaketKaynagi.GelistiriciSec(simdiki);
-            }
+            PaketKaynagi?.GelistiriciSec(simdiki);
         }
 
         /// <summary>Geliştirici kısayolu: canları parasız doldurur (deneme için). Oyunun parçası değildir.</summary>
@@ -457,6 +498,10 @@ namespace CatRoyal.Sunum
             {
                 // Yeni oyuncu 1. bölümden başlar; geliştirici seçimi bırakılır.
                 PaketKaynagi.GelistiriciSec(null);
+                if (Denetleyici != null)
+                {
+                    Denetleyici.BolumuYenile();
+                }
             }
         }
     }

@@ -35,6 +35,7 @@ namespace CatRoyal.Cekirdek.Yapilandirma
 
         // Yedek hamle hakkı ve ek hamle (GDD 3.8, 7.4)
         public const string YedekHamleEsigi = "yedek_hamle_esigi";
+        public const string KurtarmaBaslamaPayi = "kurtarma_baslama_payi";
         public const string YedekHamleSayisi = "yedek_hamle_sayisi";
         public const string EkHamleSayisi = "ek_hamle_sayisi";
 

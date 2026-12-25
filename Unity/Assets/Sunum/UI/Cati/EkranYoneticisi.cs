@@ -277,6 +277,7 @@ namespace CatRoyal.Sunum.Cati
             _pencereler.Add(pencere);
             pencere.transform.SetAsLastSibling();
             pencere.GosterIc();
+            BelirmeEfekti.Ekle(pencere.Icerik, 0f, 0.72f);
             GirdiDurumunuGuncelle();
             PencereAcildi?.Invoke(pencere);
         }

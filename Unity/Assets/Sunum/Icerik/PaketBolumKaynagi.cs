@@ -5,6 +5,7 @@ using CatRoyal.Cekirdek.Meta;
 using CatRoyal.Cekirdek.OlayIskeletleri;
 using CatRoyal.Cekirdek.Sunucu;
 using CatRoyal.Cekirdek.Tasarim;
+using CatRoyal.Cekirdek.Veri;
 using CatRoyal.Cekirdek.Yapilandirma;
 using UnityEngine;
 
@@ -26,13 +27,14 @@ namespace CatRoyal.Sunum.Icerik
     /// dosyasıdır ve olağan bölüm gibi oynanır (GDD 10.2.5).</item>
     /// </list>
     ///
-    /// Kitaplıkta hiç paket yoksa (bugünkü depo: <c>veri/paket_NNN</c> yok) bütün istekler verilen dosya sırası
-    /// kaynağına gider; böylece örnek bölümlerle oyun ve duman testi eskisi gibi çalışır. Paket kurulunca
+    /// Kitaplıkta hiç paket yoksa (bugünkü depo: <c>veri/paket_NNN</c> yok) bütün istekler yerleşik kaynağa
+    /// (<see cref="YerlesikBolumKaynagi"/>: örnek bölümler ve kurtarma bölümleri) gider. Paket kurulunca
     /// (<see cref="PaketKur"/>, <see cref="Esitle"/>) kaynak kendiliğinden paket kipine geçer ve <see cref="Degisti"/>
     /// yayınlanır.
     ///
-    /// Tema paketi kararı: dönüşümlü temaların paketlerini indiren düzen henüz yok (S.8). Tema paketi yoksa paket
-    /// beklenmez, hemen yedek bölüm kullanılır (<see cref="KurtarmaAkisi.YedegiKullan"/>). Ana tema uygulamayla gelir.
+    /// Kurtarma içeriği: paketin kendi kurtarma bölümü önceliklidir; pakette yoksa temanın uygulamayla gelen bölümü
+    /// oynanır (<see cref="OyunVerisi.KurtarmaOku"/>). Uygulamayla gelmeyen temaların paketlerini indiren düzen henüz
+    /// yok (S.8): paket beklenmez, hemen yedek bölüm kullanılır (<see cref="KurtarmaAkisi.YedegiKullan"/>).
     /// </summary>
     public sealed class PaketBolumKaynagi : IBolumKaynagi
     {
@@ -40,9 +42,11 @@ namespace CatRoyal.Sunum.Icerik
         private readonly Func<Oyuncu> _oyuncu;
         private readonly ZorlukEtiketTablosu _etiketler;
         private readonly ParametreTablosu _p;
-        private readonly IBolumKaynagi _dosyaSirasi;
+        private readonly YerlesikBolumKaynagi _yerlesik;
+        private readonly Func<int, BolumVerisi> _yerlesikKurtarma;
         private readonly Func<int, bool> _temaPaketiVar;
 
+        private KurtarmaTakvimi _takvim;
         private KurtarmaAkisi _kurtarma;
         private IReadOnlyList<int> _oneCekilen = Array.Empty<int>();
         private int? _secili;
@@ -51,27 +55,30 @@ namespace CatRoyal.Sunum.Icerik
         /// <param name="oyuncu">Oyuncu; kayıt silinince değişir, her seferinde okunur.</param>
         /// <param name="etiketler">Zorluk etiketi tablosu (GDD 8.8.1a).</param>
         /// <param name="parametreler">Parametreler (kurtarma takvimi).</param>
-        /// <param name="dosyaSirasi">Kitaplıkta paket yokken kullanılan kaynak; null ise paket yokken her bölüm "yayımlanmadı" olur.</param>
-        /// <param name="temaPaketiVar">Dönüşümlü kurtarma temasının paketi indirildi mi? Verilmezse hiçbiri indirilmemiş sayılır.</param>
+        /// <param name="yerlesik">Kitaplıkta paket yokken kullanılan kaynak; null ise paket yokken her bölüm "yayımlanmadı" olur.</param>
+        /// <param name="temaPaketiVar">Dönüşümlü kurtarma temasının paketi indirildi mi? Verilmezse yalnız uygulamayla gelen temalar var sayılır.</param>
+        /// <param name="yerlesikKurtarma">Temanın uygulamayla gelen kurtarma bölümü; yoksa null döner.</param>
         public PaketBolumKaynagi(
             BolumKitapligi kitaplik,
             Func<Oyuncu> oyuncu,
             ZorlukEtiketTablosu etiketler,
             ParametreTablosu parametreler,
-            IBolumKaynagi dosyaSirasi = null,
-            Func<int, bool> temaPaketiVar = null)
+            YerlesikBolumKaynagi yerlesik = null,
+            Func<int, bool> temaPaketiVar = null,
+            Func<int, BolumVerisi> yerlesikKurtarma = null)
         {
             _kitaplik = kitaplik;
             _oyuncu = oyuncu;
             _etiketler = etiketler;
             _p = parametreler;
-            _dosyaSirasi = dosyaSirasi;
-            _temaPaketiVar = temaPaketiVar ?? (_ => false);
+            _yerlesik = yerlesik;
+            _yerlesikKurtarma = yerlesikKurtarma ?? (_ => null);
+            _temaPaketiVar = temaPaketiVar ?? (tema => _yerlesikKurtarma(tema) != null);
             KurtarmaAkisiniKur(Array.Empty<int>());
 
-            if (_dosyaSirasi != null)
+            if (_yerlesik != null)
             {
-                _dosyaSirasi.Degisti += () =>
+                _yerlesik.Degisti += () =>
                 {
                     if (!PaketVar)
                     {
@@ -87,28 +94,21 @@ namespace CatRoyal.Sunum.Icerik
         /// <summary>Bölüm kitaplığı (kurulu paketler).</summary>
         public BolumKitapligi Kitaplik => _kitaplik;
 
-        /// <summary>Kitaplıkta en az bir paket kurulu mu? Değilse istekler dosya sırası kaynağına gider.</summary>
+        /// <summary>Kitaplıkta en az bir paket kurulu mu? Değilse istekler yerleşik kaynağa gider.</summary>
         public bool PaketVar => _kitaplik.KuruluPaketler.Count > 0;
 
         /// <summary>
-        /// Sıradaki bölümün numarası (paket kipinde): oyuncunun ilerlemesi, ya da geliştirici bir bölüm seçtiyse o.
+        /// Sıradaki bölümün numarası: oyuncunun ilerlemesi, ya da geliştirici bir bölüm seçtiyse o.
         /// </summary>
-        public int SiradakiNumara => _secili ?? Math.Max(1, _oyuncu().EnYuksekBolum);
+        public int SiradakiNumara =>
+            !PaketVar && _yerlesik != null ? _yerlesik.SiradakiNumara : _secili ?? Math.Max(1, _oyuncu().EnYuksekBolum);
 
         /// <summary>Geliştirici seçimi; ilerlemeye uyuluyorsa null.</summary>
         public int? GelistiriciSecimi => _secili;
 
         // ------------------------------------------------------------------ IBolumKaynagi
 
-        public BolumTanimi SiradakiBolum()
-        {
-            if (!PaketVar && _dosyaSirasi != null)
-            {
-                return _dosyaSirasi.SiradakiBolum();
-            }
-
-            return Tanimla(SiradakiNumara);
-        }
+        public BolumTanimi SiradakiBolum() => Tanimla(SiradakiNumara);
 
         /// <summary>
         /// Paket kipinde sıra oyuncunun ilerlemesinden çıkar: kazanılan bölüm ilerlemeyi zaten artırmıştır
@@ -116,9 +116,9 @@ namespace CatRoyal.Sunum.Icerik
         /// </summary>
         public void Ilerle()
         {
-            if (!PaketVar && _dosyaSirasi != null)
+            if (!PaketVar && _yerlesik != null)
             {
-                _dosyaSirasi.Ilerle();
+                _yerlesik.Ilerle();
                 return;
             }
 
@@ -137,9 +137,9 @@ namespace CatRoyal.Sunum.Icerik
         /// </summary>
         public void GelistiriciAtla(int fark)
         {
-            if (!PaketVar && _dosyaSirasi != null)
+            if (!PaketVar && _yerlesik != null)
             {
-                _dosyaSirasi.GelistiriciAtla(fark);
+                _yerlesik.GelistiriciAtla(fark);
                 return;
             }
 
@@ -149,21 +149,31 @@ namespace CatRoyal.Sunum.Icerik
         /// <summary>Kurtarma bölümünde özel ödül ve can kuralı (GDD 10.2.4, 10.2.8) <see cref="BolumAkisi.Kurtarma"/> ile konur.</summary>
         public void AkisiHazirla(BolumAkisi akis)
         {
-            if (!PaketVar && _dosyaSirasi != null)
+            if (!PaketVar && _yerlesik != null)
             {
-                _dosyaSirasi.AkisiHazirla(akis);
+                _yerlesik.AkisiHazirla(akis);
                 return;
             }
 
             akis.Kurtarma = _kitaplik.Erisim(akis.Bolum) == BolumErisimi.Hazir
                 && KurtarmaDurumu(akis.Bolum) == KurtarmaBolumuDurumu.KurtarmaBolumu;
+
+            // Paketin kendi kurtarma bölümü yenidir; uygulamayla gelen sahne ise tekrar döner ve hızlanır (GDD 10.2.14).
+            akis.KurtarmaTekrari = akis.Kurtarma && _kitaplik.KurtarmaBolumu(_kurtarma.Esleme.KurtarmaNo) == null
+                ? _kurtarma.Esleme.Tekrar
+                : 0;
         }
 
         // ------------------------------------------------------------------ Seçim ve tanım
 
-        /// <summary>Verilen ilerleme bölümünün tanımı (paket kipinde; dosya sırasına gitmez).</summary>
+        /// <summary>Verilen ilerleme bölümünün tanımı; paket yokken yerleşik kaynaktan.</summary>
         public BolumTanimi Tanimla(int numara)
         {
+            if (!PaketVar && _yerlesik != null)
+            {
+                return _yerlesik.Tanimla(numara);
+            }
+
             var etiket = _etiketler.Etiket(numara);
             var erisim = _kitaplik.Erisim(numara);
             if (erisim != BolumErisimi.Hazir)
@@ -182,7 +192,8 @@ namespace CatRoyal.Sunum.Icerik
                     return new BolumTanimi(numara, erisim, durum, null, etiket, miniOyun);
                 }
 
-                return new BolumTanimi(numara, erisim, durum, _kitaplik.KurtarmaBolumu(kurtarmaNo), etiket);
+                var bolum = _kitaplik.KurtarmaBolumu(kurtarmaNo) ?? _yerlesikKurtarma(_kurtarma.Esleme.Tema);
+                return new BolumTanimi(numara, erisim, durum, bolum, etiket);
             }
 
             return new BolumTanimi(numara, erisim, durum, _kitaplik.Bolum(numara), etiket);
@@ -191,7 +202,7 @@ namespace CatRoyal.Sunum.Icerik
         /// <summary>
         /// İlerleme bölümünün kurtarma durumu (GDD 10.2): normal akış, kurtarma bölümü ya da yedek bölüm. Tema paketi
         /// yoksa beklenmez, yedek bölüm kullanılır. Kurtarma bölümünün içeriği (eşleştirme ya da mini oyun dosyası)
-        /// pakette yoksa da yedek bölüm oynanır ve uyarı yazılır.
+        /// ne pakette ne uygulamada varsa da yedek bölüm oynanır ve uyarı yazılır.
         /// </summary>
         public KurtarmaBolumuDurumu KurtarmaDurumu(int numara)
         {
@@ -201,7 +212,7 @@ namespace CatRoyal.Sunum.Icerik
                 durum = KurtarmaBolumuDurumu.YedekBolum;
             }
 
-            if (durum == KurtarmaBolumuDurumu.KurtarmaBolumu && !KurtarmaIcerigiVar(_kurtarma.Esleme.KurtarmaNo))
+            if (durum == KurtarmaBolumuDurumu.KurtarmaBolumu && !KurtarmaIcerigiVar(_kurtarma.Esleme))
             {
                 Debug.LogWarning($"CatRoyal: {numara}. bölüme bağlı {_kurtarma.Esleme.KurtarmaNo}. kurtarma bölümü pakette yok; yedek bölüm oynanıyor.");
                 durum = KurtarmaBolumuDurumu.YedekBolum;
@@ -210,8 +221,31 @@ namespace CatRoyal.Sunum.Icerik
             return durum;
         }
 
-        private bool KurtarmaIcerigiVar(int kurtarmaNo) =>
-            _kitaplik.KurtarmaMiniOyunu(kurtarmaNo) != null || _kitaplik.KurtarmaBolumu(kurtarmaNo) != null;
+        private bool KurtarmaIcerigiVar(KurtarmaEslemesi esleme) =>
+            _kitaplik.KurtarmaMiniOyunu(esleme.KurtarmaNo) != null
+            || _kitaplik.KurtarmaBolumu(esleme.KurtarmaNo) != null
+            || _yerlesikKurtarma(esleme.Tema) != null;
+
+        /// <summary>Verilen bölümdeki ya da ondan sonraki ilk kurtarma bölümü (ana ekrandaki "kurtarmaya N bölüm").</summary>
+        public KurtarmaEslemesi SiradakiKurtarma(int numara) => _takvim.Siradaki(numara);
+
+        /// <summary>Her kurtarma temasının ilk geldiği bölüm ve içeriği (ana ekrandaki macera listesi), geliş sırasıyla.</summary>
+        public IReadOnlyList<(KurtarmaEslemesi Esleme, BolumVerisi Bolum)> Kurtarmalar()
+        {
+            const int TaranacakBolum = 200;
+            return _takvim.Eslemeler(TaranacakBolum)
+                .GroupBy(e => e.Tema)
+                .Select(g => (Esleme: g.First(), Bolum: _yerlesikKurtarma(g.Key)))
+                .Where(k => k.Bolum != null)
+                .OrderBy(k => k.Esleme.IlerlemeBolumu)
+                .ToList();
+        }
+
+        /// <summary>
+        /// İlerleme bölümünün oynanan verisi (engel tanıtımları önceki bölümlerin türlerine bakar); okunamıyorsa null.
+        /// </summary>
+        public BolumVerisi Bolum(int numara) =>
+            !PaketVar && _yerlesik != null ? _yerlesik.Bolum(numara) : _kitaplik.Bolum(numara);
 
         /// <summary>
         /// Geliştirici kısayolu: oyuncunun ilerlemesine dokunmadan oynanacak bölümü seçer; null ya da ilerlemeye eşit
@@ -219,6 +253,12 @@ namespace CatRoyal.Sunum.Icerik
         /// </summary>
         public void GelistiriciSec(int? numara)
         {
+            if (!PaketVar && _yerlesik != null)
+            {
+                _yerlesik.GelistiriciSec(numara);
+                return;
+            }
+
             _secili = numara.HasValue ? Math.Max(1, numara.Value) : (int?)null;
             if (_secili.HasValue && _secili.Value == Math.Max(1, _oyuncu().EnYuksekBolum))
             {
@@ -271,9 +311,6 @@ namespace CatRoyal.Sunum.Icerik
             return kurulan;
         }
 
-        /// <summary>Kaynağı dinleyenlere sıradaki bölümün değiştiğini bildirir (ör. kayıt silindi).</summary>
-        public void Yenile() => Degisti?.Invoke();
-
         /// <summary>
         /// Deney grubunda öne çekilen kurtarma bölümleri (GDD 10.2.6). Geçersiz liste uygulanmaz, eskisi kalır.
         /// </summary>
@@ -300,8 +337,8 @@ namespace CatRoyal.Sunum.Icerik
 
         private void KurtarmaAkisiniKur(IReadOnlyList<int> oneCekilen)
         {
-            var takvim = new KurtarmaTakvimi(_p, oneCekilen.Count == 0 ? null : oneCekilen.ToList());
-            _kurtarma = new KurtarmaAkisi(takvim, _temaPaketiVar, no => _kitaplik.KurtarmaMiniOyunu(no) != null);
+            _takvim = new KurtarmaTakvimi(_p, oneCekilen.Count == 0 ? null : oneCekilen.ToList());
+            _kurtarma = new KurtarmaAkisi(_takvim, _temaPaketiVar, no => _kitaplik.KurtarmaMiniOyunu(no) != null);
             _oneCekilen = oneCekilen.ToList();
         }
     }

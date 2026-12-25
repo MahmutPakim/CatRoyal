@@ -22,6 +22,9 @@ namespace CatRoyal.Sunum.Zamanlama
         /// <summary>Tahtaya yeni taş belirmesi: özel taş doğumu, yayılan tehlike, fırlatılan küre, takviye.</summary>
         public double Belirme { get; set; } = 0.14;
 
+        /// <summary>Dolum göstergesinden kalkan renk küresinin hücresine iniş süresi (GDD 3.7.5: bu sürede dokunma kapalıdır).</summary>
+        public double KureFirlatma { get; set; } = 0.55;
+
         /// <summary>Görünümün tahtadan yeniden okunması: katman bırakma, karıştırma.</summary>
         public double TahtaYenileme { get; set; } = 0.2;
 
@@ -76,9 +79,9 @@ namespace CatRoyal.Sunum.Zamanlama
                 case GrupPatladi _: return GrupPatlamasi;
                 case OzelTasDogdu _:
                 case TehlikeYayildi _:
-                case RenkKuresiFirlatildi _:
                 case TakviyeKondu _:
                     return Belirme;
+                case RenkKuresiFirlatildi _: return KureFirlatma;
                 case KatmanBirakildi _:
                 case TahtaKaristirildi _:
                     return TahtaYenileme;

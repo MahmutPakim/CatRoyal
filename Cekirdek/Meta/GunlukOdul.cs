@@ -100,6 +100,28 @@ namespace CatRoyal.Cekirdek.Meta
             return true;
         }
 
+        /// <summary>
+        /// Penceredeki hafta: hangi set ve kaç günü alınmış. Ödül alınabilirken sıradaki gün <c>Alinan</c>'dır (0
+        /// tabanlı); seri kırıldıysa ya da hafta dolduysa <see cref="Al"/>'ın geçeceği hafta gösterilir (GDD 9.5.6, 9.5.7).
+        /// </summary>
+        public (int Set, int Alinan) Hafta(DateTime sunucuZamani)
+        {
+            long gun = GunNumarasi(sunucuZamani);
+            if (!SonAlinanGun.HasValue || gun <= SonAlinanGun.Value)
+            {
+                return (SetSirasi, HaftalikSeri);
+            }
+
+            if (gun - SonAlinanGun.Value > 1)
+            {
+                return (SetSirasi, 0);
+            }
+
+            return HaftalikSeri >= _p.TamSayi(MetaParametreAdlari.HaftalikSeriUzunlugu)
+                ? ((SetSirasi + 1) % _p.TamSayi(MetaParametreAdlari.HaftalikSetSayisi), 0)
+                : (SetSirasi, HaftalikSeri);
+        }
+
         internal Dictionary<string, object?> DurumuYaz() => new Dictionary<string, object?>
         {
             ["son_alinan_gun"] = SonAlinanGun.HasValue ? (object)SonAlinanGun.Value : null,

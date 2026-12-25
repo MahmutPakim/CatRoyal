@@ -56,11 +56,11 @@ Verilen kararlar (GDD'de yazmayanlar):
 
 - **Toleranslar:** paket ortalamaları parametre değerinden %25'ten fazla saparsa uyarı; ortalamalar en az 10 olağan bölümle denetlenir; renk hedefli bölüm payı %25'i aşarsa uyarı. Sabitler `BolumDogrulayici` içinde.
 - **Hata / uyarı ayrımı:** tek bölümün sınırları (boyut, renk, hamle bandı, engel türü, hedef tutarlılığı, tanıtım kuralları) hata; ortalamalar, zor bölüm ritmi ve boş geçen tanıtım sırası uyarı.
-- **Tanıtım kayması:** takvimdeki tanıtım bölümü bonus ya da kurtarma bölümüne denk gelirse bir sonraki olağan bölüme kayar. Öneri değerlerle 37. bölümde böyle oluyor (tanıtım 38'e kayar).
+- **Tanıtım kayması:** takvimdeki tanıtım bölümü bonus ya da kurtarma bölümüne denk gelirse bir sonraki olağan bölüme kayar. Kurtarma sıklığı 6'da bire çıkınca 6'nın katlarına denk gelen her tanıtım kayar.
 - **Orta dönemin sonu:** parametre dosyasında yok; tanıtım takvimi orta dönem ritmini sürdürür, geç dönem denetlenmez.
 - **Para taşı** tanıtım ritmine girmez; bonus bölümünün mekaniğidir.
 - **Zor ritim ve etiket ayrı** (11.2.15): doğrulayıcı ritmi yalnızca hamle farkıyla denetler, etiket tablosuna bakmaz.
-- **Kurtarma teması:** ana tema her n. kurtarma bölümündedir (n = 1 / kurtarma_ana_tema_payi, yuvarlanır); öneri değerle 1., 4., 7. … Ana tema uygulamayla gelir, dönüşümlü temalar indirilir.
+- **Kurtarma teması:** ana tema her n. kurtarma bölümündedir (n = 1 / kurtarma_ana_tema_payi, yuvarlanır); 0,2 değeriyle 1., 6., 11. … Beş sahne sırayla döner: zindan, yumak, darphane, bal, pelikan. Beşi de uygulamayla gelir.
 - **Yedek bölüm:** o ilerleme bölümünün kendi olağan dosyasıdır ve olağan bölüm gibi oynanır. Yani kurtarma bağlı her ilerleme bölümünün de bir olağan dosyası olmalı.
 - **Kurtarma ödülü:** etikete bağlı para yerine `kurtarma_kazanma_parasi`; yıldız ve hat puanı olağan bölümdeki gibi.
 - **Öne çekme (10.2.6):** hangi bölümlere çekileceği sunucu yapılandırmasından liste olarak gelir (`OneCekilenKurtarmaBolumleri`).
@@ -68,6 +68,7 @@ Verilen kararlar (GDD'de yazmayanlar):
 Açık kalanlar:
 
 - **2.8 içerik ertelendi (karar, 2026-11-16):** ilk 50 bölüm ve kurtarma bölümleri elle tasarlanacak; zorluk ayarı önemli olduğu için üretilmeyecek. Tasarlanan bölümler doğrulayıcıdan geçirilir. Yer kararı açık: örnek bölümler testlerde kullanıldığı için gerçek paket ayrı bir klasöre konmalı.
+- **İlk beş kurtarma bölümü yapıldı (2026-12-24):** `veri/kurtarma/`, tasarımı `docs/kurtarma_bolumleri.md`. Kullanıcı kararıyla 2.8'deki "elle tasarlanacak" kuralının istisnası; olağan 50 bölüm hâlâ elle tasarlanacak.
 - **Unity bağlı değil:** oyun sahnesi hâlâ `veri/bolumler` klasöründeki dosyaları sırayla oynatıyor; bölüm kitaplığı, kurtarma akışı ve bonus işareti içerik gelince bağlanacak. İndirilen paketin diske yazılması da o zaman (`BolumPaketiVerisi.Yaz` hazır).
 - **Harita görseli** yalnızca kimlik olarak var (`harita_NNN`); görselin kendisi S.9.
 
@@ -80,9 +81,9 @@ Açık kalanlar:
 | 2.5 | Çok ekranlı bölümlerin açılış kapısı | 8.9.4 |
 | 2.6 | Bölüm paketleri, paket başına harita görseli, sunucudan yeni ve güncel bölüm indirme | 8.11.1, 8.11.2 |
 | 2.7 | **Kurtarma bölümleri (mantık):** "ilerleme bölümü → (kurtarma bölümü, tema)" eşleme tablosu, ritim, tema döngüsü, para ödülü, tema paketi yoksa yedek bölüm, kayıpta can düşmemesi ve tek hedef, deney grubunda öne çekme | 10.2.1–10.2.6, 10.2.8 |
-| 2.8 | İçerik üretimi: ilk bölüm paketini (parametre: bolum_paketi_uzunlugu = 50) doğrulayıcıdan geçen bölümlerle doldurmak; ilk kurtarma bölümü dahil (parametre: kurtarma_ilk_bolum = 12) | 8, 10.2.2 |
+| 2.8 | İçerik üretimi: ilk bölüm paketini (parametre: bolum_paketi_uzunlugu = 50) doğrulayıcıdan geçen bölümlerle doldurmak; kurtarma bölümleri dahil (6, 12, 18, 24 ve 30. bölümlerdeki beşi yapıldı) | 8, 10.2.2 |
 
-> **Neden kurtarma bölümleri burada:** ilk kurtarma bölümü 12. bölümde, yani ilk 50'lik paketin içinde geliyor. Sunucu gerektirmez, yalnızca bölüm akışına bağlanır. Aşama 5'e bırakılırsa ilk paket eksik çıkar.
+> **Neden kurtarma bölümleri burada:** ilk kurtarma bölümü 6. bölümde, yani ilk 50'lik paketin içinde geliyor. Sunucu gerektirmez, yalnızca bölüm akışına bağlanır. Aşama 5'e bırakılırsa ilk paket eksik çıkar.
 
 ## Aşama 3 — Meta sistemleri tamamla (GDD 9)
 
@@ -266,13 +267,13 @@ Kod tarafındaki Aşama 0 ve 1 ile **aynı anda** başlar. Kuralı bitmiş ekran
 | S.4 | Bölüm öncesi ekranı (takviye seçimi, zorluk etiketi), hamle bitti/ek hamle penceresi, sonuç ekranı, artan hamle gösterisi | 7.4, 7.6.2, 8.8.4, 9.3.2, 9.12 |
 | S.5 | Kullanılmayan 9 sunum parametresinin animasyonları: bomba başlangıç gecikmesi, renk ışını aralığı, küre tetik beklemesi, çift renk geçişi, küre+çizgi/bomba/güdümlü zamanlamaları, tahta temizleme halkaları, düşme ivmesi | 0.4, 3.3.2, 3.5.4, 4.3.7–4.3.10, 5.1.4 |
 | S.6 | Zor bölüm görünümü (bölüm içinde ayrı görünüm) | 8.8.4 |
-| S.7 | **Kurtarma bölümü ana teması:** sahne, karakterin mahsur kaldığı durum, geçiş efekti, müzik; Aşama 2.7 ile birlikte 12. bölüme yetişmeli | 10.2.3, 10.2.5 |
+| S.7 | **Kurtarma bölümü ana teması:** sahne, karakterin mahsur kaldığı durum, geçiş efekti, müzik; **yapıldı:** su basan zindan | 10.2.3, 10.2.5 |
 
 ### Sonra (kendi aşamasıyla birlikte)
 
 | # | İş | Aşama | GDD |
 |---|---|---|---|
-| S.8 | Dönüşümlü kurtarma temaları (parametre: kurtarma_tema_sayisi = 5): her biri için sahne, geçiş efekti, müzik; tema paketlerinin indirilmesi | 2.6 sonrası, ikinci kurtarma bölümünden (≈ 37. bölüm) önce | 10.2.3, 10.2.5 |
+| S.8 | Dönüşümlü kurtarma temaları (parametre: kurtarma_tema_sayisi = 4): **dördü yapıldı** (yumak, darphane, bal, pelikan). Kalan: sahnelere özel müzik, ileride yeni sahnelerin paketle indirilmesi | 2.6 sonrası | 10.2.3, 10.2.5 |
 | S.9 | Bölüm haritası ve paket görselleri | 2.6 | 8.11.2 |
 | S.10 | Meta ekranları: can ve gelen kutusu, günlük ödül, alan, albüm, hatların tam ekranı, para mağazası ve teklifler, tanıtım pencereleri | 3 | 9 |
 | S.11 | Olay ekranları | 4–7 | 10 |

@@ -263,5 +263,47 @@ namespace CatRoyal.Cekirdek.Testler.Kurallar
             Assert.That(secilen, Does.Contain(Mavi));
             Assert.That(secilen, Does.Contain(Sari));
         }
+
+        // ------------------------------------------------------------------ Hedef özeti
+
+        [TestCaseSource(nameof(OrnekBolumler))]
+        [Property("GDD", "7.1.2, 8.4")]
+        public void Hedef_ozeti_kurulan_tahtanin_sayacini_ve_ogenin_tanimini_verir(string dosya)
+        {
+            var veri = Oku(dosya);
+            var hedefler = Kur(veri, 1, new List<Olay>()).Hedefler;
+
+            foreach (var hedef in veri.Hedefler)
+            {
+                var ozet = HedefOzeti.Cikar(veri, hedef);
+                Assert.That(ozet.Hedef, Is.SameAs(hedef));
+                Assert.That(ozet.Adet, Is.GreaterThan(0), hedef.Tur);
+                if (hedef.Ekran == hedefler.GecerliEkran)
+                {
+                    Assert.That(ozet.Adet, Is.EqualTo(hedefler.Kalan(hedef.Tur)), hedef.Tur);
+                }
+
+                // Öğe ya bir renktir ya bir engel ya da bir katman; üçünden yalnız biri doludur.
+                bool renkli = hedef.Tur.StartsWith("renk:");
+                Assert.That(ozet.Renk.HasValue, Is.EqualTo(renkli), hedef.Tur);
+                Assert.That(ozet.Engel != null || ozet.Katman != null, Is.EqualTo(!renkli), hedef.Tur);
+                Assert.That(ozet.Engel == null || ozet.Katman == null, Is.True, hedef.Tur);
+                Assert.That(ozet.Engel?.HedefTuru ?? ozet.Katman?.HedefTuru ?? hedef.Tur, Is.EqualTo(hedef.Tur));
+                Assert.That(ozet.KatmanSayisi, Is.GreaterThanOrEqualTo(1), hedef.Tur);
+            }
+        }
+
+        [Test]
+        [Property("GDD", "7.1.2")]
+        public void Rastgele_renkli_tahtada_butun_kirmizilar_hedefinin_adedi_onceden_bilinmez()
+        {
+            string json = ProjeDosyalari.Oku("veri", "bolumler", "bolum_001.json").Replace("\"adet\": 12", "\"adet\": 0");
+            var veri = BolumYukleyici.JsondanOku(json, ProjeDosyalari.Parametreler);
+
+            var ozet = HedefOzeti.Cikar(veri, veri.Hedefler[1]);
+
+            Assert.That(ozet.Adet, Is.Null);
+            Assert.That(ozet.Renk, Is.EqualTo(1));
+        }
     }
 }

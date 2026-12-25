@@ -161,9 +161,9 @@ namespace CatRoyal.Sunum.EditorAraclari
 
             // Metin tablosu.
             Kosul(hatalar, Metinler.Al("bolum.baslik", 12) == "Bölüm 12", "bolum.baslik → " + Metinler.Al("bolum.baslik", 12));
-            Kosul(hatalar, Metinler.Al("can.sonraki", 3, 5) == " (+1: 3:05)", "can.sonraki → " + Metinler.Al("can.sonraki", 3, 5));
-            Kosul(hatalar, Metinler.Al("oyun.dolum", 12.0, 30.0) == "Dolum göstergesi: 12/30", "oyun.dolum biçimi");
-            Kosul(hatalar, Metinler.Al("arac.satin_al", "Satır", 40) == "Satır\n+40", "arac.satin_al satır sonu");
+            Kosul(hatalar, Metinler.Al("can.sure", 3, 5) == "3:05", "can.sure → " + Metinler.Al("can.sure", 3, 5));
+            Kosul(hatalar, Metinler.Al("oyun.dolum", 12.0, 30.0) == "12/30", "oyun.dolum biçimi");
+            Kosul(hatalar, Metinler.Al("arac.satin_al", "Satır", 40) == "40", "arac.satin_al yalnız fiyatı yazar");
             Kosul(hatalar, MetinAdlari.HedefTuru("renk:3") == "sarı" && MetinAdlari.HedefTuru("renk:9") == "renk:9", "hedef adı eşlemesi");
             Kosul(hatalar, MetinAdlari.Zorluk(CatRoyal.Cekirdek.Meta.ZorlukEtiketi.AsiriZor) == "Aşırı zor", "zorluk adı");
             Kosul(hatalar, !Metinler.Var("yok.boyle.anahtar") && Metinler.Al("yok.boyle.anahtar") == "[yok.boyle.anahtar]", "eksik anahtar [anahtar] döner");
@@ -246,13 +246,13 @@ namespace CatRoyal.Sunum.EditorAraclari
             var yonetici = EkranYoneticisi.Kur(null);
             try
             {
-                var ekran = UiPrefablari.EkranOrnekle<YerTutucuEkrani>(yonetici, "OyunGostergesiEkrani");
+                var ekran = UiPrefablari.EkranOrnekle<UiEkrani>(yonetici, "OyunGostergesiEkrani");
                 yonetici.EkranaGec(ekran);
                 Kosul(hatalar, ekran.Acik && ekran.Icerik != null && ekran.Icerik.GetComponent<GuvenliAlanUygulayici>() != null,
                     "ekran prefabı yöneticiye bağlandı ve açıldı, Icerik güvenli alanda");
 
-                var pencere = UiPrefablari.PencereAc<YerTutucuPenceresi>(yonetici, null, "CikisOnayiPenceresi");
-                var ikinci = UiPrefablari.PencereAc<YerTutucuPenceresi>(yonetici, null, "EkHamleTeklifiPenceresi");
+                var pencere = UiPrefablari.PencereAc<UiPencere>(yonetici, null, "CikisOnayiPenceresi");
+                var ikinci = UiPrefablari.PencereAc<UiPencere>(yonetici, null, "EkHamleTeklifiPenceresi");
                 Kosul(hatalar, yonetici.Pencereler.Count == 2 && yonetici.UstPencere == ikinci && !pencere.GirdiAlir && ikinci.GirdiAlir,
                     "iki pencere prefabı üst üste açıldı, yalnız üstteki girdi alır");
                 yonetici.UstPencereyiKapat();

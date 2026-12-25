@@ -140,7 +140,14 @@ namespace CatRoyal.Sunum.Icerik
             int[] miniOyunlu = kipi == DenemeKipi.MiniOyunluKurtarma ? new[] { 1 } : null;
             koku.Kitaplik.KuruluPaketler.TryGetValue(1, out int kurulu);
 
-            koku.Sunucu.PaketYayimla(Kur(koku.Veri, 1, son, miniOyunlu, kurulu + 1));
+            var paket = Kur(koku.Veri, 1, son, miniOyunlu, kurulu + 1);
+            if (koku.Veri.KurtarmaDosyalari.Count > 0)
+            {
+                // Örneklerden kurulan yer tutucular yerine uygulamayla gelen gerçek kurtarma bölümleri oynansın.
+                paket.KurtarmaBolumleri.Clear();
+            }
+
+            koku.Sunucu.PaketYayimla(paket);
             koku.SunucuylaEsitle(diskeYaz: false);
             if (!koku.PaketKaynagi.PaketVar)
             {

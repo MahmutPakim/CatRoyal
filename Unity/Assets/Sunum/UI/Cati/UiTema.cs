@@ -15,6 +15,18 @@ namespace CatRoyal.Sunum.Cati
         public const string DugmeMavi = "ui/dugme_mavi";
         public const string DugmeTuruncu = "ui/dugme_turuncu";
         public const string DugmeGri = "ui/dugme_gri";
+
+        // Araclar/GorselUret/arayuz_takimi.py çizer.
+        public const string IcKutu = "ui/ic_kutu";
+        public const string Plaket = "ui/plaket";
+        public const string GostergeZemin = "ui/gosterge_zemin";
+        public const string GostergeKenar = "ui/gosterge_kenar";
+        public const string Madalyon = "ui/madalyon";
+        public const string MadalyonOn = "ui/madalyon_on";
+        public const string MadalyonMaske = "ui/madalyon_maske";
+        public const string CubukYuva = "ui/cubuk_yuva";
+        public const string CubukDolgu = "ui/cubuk_dolgu";
+        public const string Rozet = "ui/rozet";
         public const string AracTekHucre = "ui/arac_tek_hucre";
         public const string AracSatir = "ui/arac_satir";
         public const string AracSutun = "ui/arac_sutun";
@@ -23,11 +35,11 @@ namespace CatRoyal.Sunum.Cati
         public const string SimgeOnay = "ui/simge_onay";
         public const string SimgeKupa = "ui/simge_kupa";
         public const string SimgeHamle = "ui/simge_hamle";
-        public const string KralMutlu = "ui/kral_mutlu";
-        public const string KralUzgun = "ui/kral_uzgun";
         public const string Panel = "ui/panel";
         public const string SimgePara = "ui/simge_para";
-        public const string KralKedi = "ui/kral_kedi";
+
+        /// <summary>Eklemli kralın parça dokusu.</summary>
+        public const string KralParcalar = "ui/kral_parcalar";
         public const string Logo = "ui/logo";
         public const string Arkaplan = "ui/arkaplan";
         public const string Serit = "ui/serit";
@@ -41,6 +53,25 @@ namespace CatRoyal.Sunum.Cati
         public const string SimgeMuzik = "ui/simge_muzik";
         public const string SimgeSes = "ui/simge_ses";
         public const string SimgeTitresim = "ui/simge_titresim";
+
+        // Araclar/SahneUret/simgeler_ana.py çizer.
+        public const string SekmeMagaza = "ui/sekme_magaza";
+        public const string SekmeSaray = "ui/sekme_saray";
+        public const string SekmeAna = "ui/sekme_ana";
+        public const string SekmeOyunlar = "ui/sekme_oyunlar";
+        public const string SekmeOduller = "ui/sekme_oduller";
+        public const string AnaGunluk = "ui/ana_gunluk";
+        public const string AnaSezon = "ui/ana_sezon";
+        public const string AnaHaftalik = "ui/ana_haftalik";
+        public const string AnaSandik = "ui/ana_sandik";
+        public const string AnaSandikAcik = "ui/ana_sandik_acik";
+        public const string AnaCekic = "ui/ana_cekic";
+        public const string AnaSonsuzCan = "ui/ana_sonsuz_can";
+        public const string KartFirlat = "ui/kart_firlat";
+        public const string KartKurtarma = "ui/kart_kurtarma";
+
+        /// <summary>Kurtarma sahnesinin kapak resmi: önek + sahne adı.</summary>
+        public const string KurtarmaKapagi = "ui/kapak_";
     }
 
     /// <summary>
@@ -156,6 +187,7 @@ namespace CatRoyal.Sunum.Cati
             hedef.sprite = sprite;
             hedef.type = sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
             hedef.color = Color.white;
+            DilimUyumu.Ekle(hedef);
             return true;
         }
 

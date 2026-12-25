@@ -59,7 +59,14 @@ namespace CatRoyal.Cekirdek.Bolum
         public HedefTakibi Hedefler { get; }
         public BolumDurumu Durum { get; private set; } = BolumDurumu.Oynaniyor;
 
-        /// <summary>Kalan hamle (GDD 7.2.5: bölüm verisinden gelir).</summary>
+        /// <summary>
+        /// Kurtarma bölümünün tehlikesi (GDD 10.2.9); olağan bölümde null. Doluysa bölümde hamle sınırı yoktur: hamle
+        /// sayacı düşmez, "hamle bitti" akışı ve ek hamle teklifi çalışmaz; bölüm hedefle kazanılır, tehlike krala
+        /// ulaşırsa kaybedilir.
+        /// </summary>
+        public Tehlike? Tehlike { get; set; }
+
+        /// <summary>Kalan hamle (GDD 7.2.5: bölüm verisinden gelir). Tehlikeli bölümde 0'dır ve anlam taşımaz.</summary>
         public int KalanHamle { get; private set; }
 
         public int YapilanHamle { get; private set; }
@@ -131,8 +138,15 @@ namespace CatRoyal.Cekirdek.Bolum
             // 7.2.2, 7.2.3: geçersiz ve imkânsız hamle, kaskad ve karıştırma sayaçtan düşmez.
             void SayaciDusur()
             {
-                KalanHamle = Math.Max(0, KalanHamle - 1);
                 YapilanHamle++;
+                if (Tehlike != null)
+                {
+                    // GDD 10.2.9: kurtarma bölümünde hamle sınırı yoktur; ilk hamle tehlikeyi başlatır.
+                    Tehlike.Baslat();
+                    return;
+                }
+
+                KalanHamle = Math.Max(0, KalanHamle - 1);
                 olaylar.Add(new HamleSayaciDegisti(KalanHamle, YapilanHamle));
             }
 
@@ -140,7 +154,7 @@ namespace CatRoyal.Cekirdek.Bolum
             {
                 // GDD 7.3.2: kazanma başladıktan sonra oyuncu hamle yapamaz. Sayaç 0'a indiyse hamle kalmamıştır;
                 // "hamle bitti" akışı tahta durulunca başlar (7.4.1).
-                if (Hedefler.HepsiTamam || KalanHamle == 0)
+                if (Hedefler.HepsiTamam || HamleKalmadi)
                 {
                     return HamleSonucu.Reddedildi;
                 }
@@ -159,7 +173,7 @@ namespace CatRoyal.Cekirdek.Bolum
                 {
                     _surenMotor = motor;
                     _bekleyenOyuncuHamlesi = true;
-                    DolumuDoldur(olaylar, ilkOlay);
+                    HamleninEtkisi(olaylar, ilkOlay);
                 }
 
                 return adimliSonuc;
@@ -191,7 +205,7 @@ namespace CatRoyal.Cekirdek.Bolum
             _surenMotor.OlaylariBagla(olaylar);
             if (TahtaDongusu.Adim(Baglam, _surenMotor, olaylar, dusme: true, tekGuncelleme: true))
             {
-                DolumuDoldur(olaylar, ilkOlay);
+                HamleninEtkisi(olaylar, ilkOlay);
                 return true;
             }
 
@@ -227,7 +241,7 @@ namespace CatRoyal.Cekirdek.Bolum
         /// <summary>GDD 5.7 adım 7–11: kazanma, "olası hamle yok", hamle sonu hareketliler, hamle bitti akışı.</summary>
         private void HamleSonrasi(List<Olay> olaylar, int ilkOlay, bool oyuncuHamlesi)
         {
-            DolumuDoldur(olaylar, ilkOlay);
+            HamleninEtkisi(olaylar, ilkOlay);
 
             if (BolumBittiMi(olaylar, ilkOlay))
             {
@@ -244,15 +258,92 @@ namespace CatRoyal.Cekirdek.Bolum
             DolumuFirlat(olaylar);
 
             int esik = P.TamSayi(ParametreAdlari.YedekHamleEsigi);
-            if (KalanHamle == 0)
+            if (HamleKalmadi)
             {
                 // GDD 7.4.1: hamle sayacı 0'a indi, bekleyen işlem kalmadı ve hedefler tamamlanmadı.
                 HamleBitti(olaylar);
             }
-            else if (esik > 0 && YedekHamleHakki && KalanHamle <= esik)
+            else if (Tehlike == null && esik > 0 && YedekHamleHakki && KalanHamle <= esik)
             {
                 // GDD 3.8.2: eşik 0'dan büyükse hak oyun sürerken, kalan hamle eşiğe indiği anda bir kez kullanılır.
                 YedekHakkiKullan(olaylar);
+            }
+        }
+
+        /// <summary>Hamle sınırı olan bölümde hamleler bitti mi? Kurtarma bölümünde (tehlike) hamle sınırı yoktur.</summary>
+        private bool HamleKalmadi => Tehlike == null && KalanHamle == 0;
+
+        /// <summary>Hamlenin olayları dolum göstergesini doldurur ve kurtarma bölümünde tehlikeyi geri iter.</summary>
+        private void HamleninEtkisi(List<Olay> olaylar, int ilkOlay)
+        {
+            DolumuDoldur(olaylar, ilkOlay);
+            TehlikeyiGeriIt(olaylar, ilkOlay);
+        }
+
+        // ------------------------------------------------------------------ Kurtarma bölümünün tehlikesi (GDD 10.2.9–10.2.12)
+
+        /// <summary>
+        /// Oynanabilir zaman geçti (GDD 10.2.10). Sunum bunu yalnız oyuncu hamle yapabilirken çağırır: patlama, düşme ve
+        /// uçuş animasyonları, açık pencere ve arka plandaki uygulama zamanı saymaz. Tahta durulurken, hedefler
+        /// tamamlandıktan sonra ya da bölüm bitince çağrı etkisizdir; bu yüzden süren bir hamlenin kazandırdığı bölüm
+        /// aynı anda kaybedilemez (10.2.12).
+        /// </summary>
+        /// <returns>Tehlike bu çağrıda krala ulaştı ve bölüm kaybedildiyse true.</returns>
+        public bool ZamanGecir(double saniye, List<Olay> olaylar)
+        {
+            if (Tehlike == null || !(saniye > 0) || Durum != BolumDurumu.Oynaniyor || DurulmaSuruyor || Hedefler.HepsiTamam)
+            {
+                return false;
+            }
+
+            if (!Tehlike.Ilerlet(saniye))
+            {
+                return false;
+            }
+
+            Durum = BolumDurumu.Kaybedildi;
+            olaylar.Add(new TehlikeUlasti());
+            olaylar.Add(new BolumKaybedildi(teklifSunulmadan: true));
+            return true;
+        }
+
+        /// <summary>
+        /// GDD 10.2.11: patlayan her eşleşme grubu ve etkinleşen her özel taş tehlikeyi geri iter; kombinasyon iki özel
+        /// taş sayılır. Kaskadlar da sayılır.
+        /// </summary>
+        private void TehlikeyiGeriIt(List<Olay> olaylar, int ilkOlay)
+        {
+            if (Tehlike == null)
+            {
+                return;
+            }
+
+            var tanim = Tehlike.Tanim;
+            double kalan = 1;
+            for (int i = ilkOlay; i < olaylar.Count; i++)
+            {
+                switch (olaylar[i])
+                {
+                    case GrupPatladi _:
+                        kalan *= 1 - tanim.GeriEslesme;
+                        break;
+                    case OzelTasEtkinlesti e when e.Tetik != Tetik.Kombinasyon:
+                        kalan *= 1 - tanim.GeriOzel;
+                        break;
+                    case RenkKuresiTetiklendi _:
+                        // Başka bir patlamayla çalışan küre OzelTasEtkinlesti vermez, yalnız bu olayı verir (3.5.3).
+                        kalan *= 1 - tanim.GeriOzel;
+                        break;
+                    case KombinasyonCalisti _:
+                        kalan *= (1 - tanim.GeriOzel) * (1 - tanim.GeriOzel);
+                        break;
+                }
+            }
+
+            if (kalan < 1)
+            {
+                double miktar = Tehlike.GeriIt(1 - kalan);
+                olaylar.Add(new TehlikeGeriledi(Tehlike.Deger, miktar));
             }
         }
 

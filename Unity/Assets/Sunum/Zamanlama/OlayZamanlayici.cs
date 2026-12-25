@@ -71,7 +71,7 @@ namespace CatRoyal.Sunum.Zamanlama
                 }
                 else if (olay is AdimliOlay)
                 {
-                    while (son < olaylar.Count && olaylar[son] is AdimliOlay) son++;
+                    while (son < olaylar.Count && (olaylar[son] is AdimliOlay || AradakiOlay(olaylar[son]))) son++;
                     saat = AdimlariZamanla(olaylar, i, son, saat, kayitlar, kureBeklemeleri);
                 }
                 else
@@ -88,6 +88,12 @@ namespace CatRoyal.Sunum.Zamanlama
         }
 
         public static bool DusmeOlayi(Olay olay) => olay is TasDustu || olay is TasGirdi || olay is TasCaprazKaydi;
+
+        /// <summary>
+        /// Patlamaların arasına yazılan sayaç olayı: kendi adımı yoktur, bağlı olduğu patlamanın anında bildirilir.
+        /// Dalgayı bölmez; bölseydi her hedef öğesi aynı halkadaki sonraki patlamayı geciktirirdi.
+        /// </summary>
+        private static bool AradakiOlay(Olay olay) => olay is HedefIlerledi || olay is KazanmaBasladi;
 
         // ------------------------------------------------------------------ Adımlı olaylar
 
@@ -116,7 +122,7 @@ namespace CatRoyal.Sunum.Zamanlama
             {
                 long numara = ((AdimliOlay)olaylar[i]).Adim;
                 int j = i + 1;
-                while (j < son && ((AdimliOlay)olaylar[j]).Adim == numara) j++;
+                while (j < son && (!(olaylar[j] is AdimliOlay a) || a.Adim == numara)) j++;
                 adimlar.Add(new Adim(numara, i, j));
                 i = j;
             }
@@ -191,6 +197,10 @@ namespace CatRoyal.Sunum.Zamanlama
                     double sure = adimSuresi;
                     switch (olay)
                     {
+                        case HedefIlerledi _:
+                        case KazanmaBasladi _:
+                            sure = _sabit.Sure(olay);
+                            break;
                         case RenkKuresiTetiklendi _:
                             sure = Sureler.RenkKuresiTetikBeklemesi;
                             break;

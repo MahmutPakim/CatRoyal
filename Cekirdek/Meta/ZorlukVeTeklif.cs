@@ -65,6 +65,9 @@ namespace CatRoyal.Cekirdek.Meta
             }
         }
 
+        /// <summary>Bütün bölümlerin deneme sayaçlarını siler; beceri ölçümü kalır.</summary>
+        internal void DenemeleriSil() => _denemeler.Clear();
+
         /// <summary>GDD 9.11.3: beceri ilk bölümlerde ölçülür (parametre: beceri_olcum_son_bolum).</summary>
         private bool Olculur(int bolum, bool ilkOynayis) =>
             ilkOynayis && bolum <= _p.TamSayi(MetaParametreAdlari.BeceriOlcumSonBolum);
